@@ -275,7 +275,7 @@ Henüz yiyemediğin (senden büyük) yayaya çarparsan yaya seni tekmeler: geriy
 
 ### ★ Hurda Kalkanı
 - **Gereken:** Geri Dönüşüm 5 + Zırh en az 1
-- **Ne yapar:** Blob'un etrafında dönen araba hurdası: lastik, ezik kapı, bükük tampon, paslı kaput (`build_scrap.py` → `Resources/FX/Scrap`; Zırh kalkanından ayrılsın diye paslı tonlar). 2 parçayla başlar, yutulan her araba +1 (en fazla **4**). Parça değdiği düşmana **15 hasar** + geri itme (parça başına 0.4 sn bekleme). Gelen **bir darbeyi tamamen yutar** ve kırılır (gri kırıntı); her kaynaktan darbe sayılır (ısırık dahil).
+- **Ne yapar:** Blob'un etrafında dönen araba hurdası: lastik, ezik kapı, bükük tampon, paslı kaput (`build_scrap.py` → `Resources/FX/Scrap`; Zırh kalkanından ayrılsın diye paslı tonlar). Crownreach'te tahta araba tekeri, kırık kalkan, ezik miğfer, fıçı kapağı (`FX_MedScrap*`, `MapTheme`). 2 parçayla başlar, yutulan her araba +1 (en fazla **4**). Parça değdiği düşmana **15 hasar** + geri itme (parça başına 0.4 sn bekleme). Gelen **bir darbeyi tamamen yutar** ve kırılır (gri kırıntı); her kaynaktan darbe sayılır (ısırık dahil).
 - **Kod:** `ScrapShieldEffect` → `ScrapOrbit` (`BlobHealth.AbsorbHit` kancası). Restart'ta `GameManager.ClearPreviousRunState` siler.
 
 ### ★ Geğirme

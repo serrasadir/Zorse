@@ -27,6 +27,8 @@ namespace BlobSurvivor.Entities.Blob
         private const string ScrapFolder = "FX/Scrap/";
         private const string MaterialPath = "FX/Shield/Mat_ShieldPalette";
         private static readonly string[] Meshes = { "FX_Scrap1_Tire", "FX_Scrap2_Door", "FX_Scrap3_Bumper", "FX_Scrap4_Hood" };
+        // Crownreach: tahta teker, kırık kalkan, ezik miğfer, fıçı kapağı (aynı palet).
+        private static readonly string[] MedMeshes = { "FX_MedScrap1_Wheel", "FX_MedScrap2_Shield", "FX_MedScrap3_Helmet", "FX_MedScrap4_Lid" };
         private static readonly Color DebrisA = new Color(0.55f, 0.58f, 0.62f), DebrisB = new Color(0.85f, 0.85f, 0.8f);
 
         private readonly Transform[] _pieces = new Transform[MaxPieces];
@@ -64,6 +66,7 @@ namespace BlobSurvivor.Entities.Blob
         private void Build()
         {
             Material material = Resources.Load<Material>(MaterialPath);
+            bool medieval = MapTheme.WeaponMaterial != null; // ortaçağ haritası
             _pivot = new GameObject("ScrapOrbit").transform;
             _pivot.SetParent(transform, false);
             for (int i = 0; i < MaxPieces; i++)
@@ -71,7 +74,8 @@ namespace BlobSurvivor.Entities.Blob
                 var go = new GameObject("Scrap" + i);
                 go.layer = gameObject.layer;
                 go.transform.SetParent(_pivot, false);
-                go.AddComponent<MeshFilter>().sharedMesh = Resources.Load<Mesh>(ScrapFolder + Meshes[i % Meshes.Length]);
+                Mesh mesh = medieval ? Resources.Load<Mesh>(ScrapFolder + MedMeshes[i % MedMeshes.Length]) : null;
+                go.AddComponent<MeshFilter>().sharedMesh = mesh != null ? mesh : Resources.Load<Mesh>(ScrapFolder + Meshes[i % Meshes.Length]);
                 var r = go.AddComponent<MeshRenderer>();
                 r.sharedMaterial = material;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
