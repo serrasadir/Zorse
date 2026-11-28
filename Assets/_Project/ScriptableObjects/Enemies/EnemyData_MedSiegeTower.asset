@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.EnemyData
   _displayName: SiegeTower
   _hudName: "KU\u015EATMA KULES\u0130"
-  _prefab: {fileID: 2072016075202350378, guid: 2ba703268cd5e49e5834949e3f51197c, type: 3}
+  _prefab: {fileID: 2072016075202350378, guid: f3945800df3264d328ae4cb199c4e993, type: 3}
   _maxHealth: 1200
   _damage: 20
   _moveSpeed: 3.2
@@ -26,7 +26,7 @@ MonoBehaviour:
   _attackHitInterval: 0.45
   _attackType: 1
   _projectilePrefab: {fileID: 7310000000000000005, guid: 3262f7a91ebd4f27a576b3286ea210d5, type: 3}
-  _aimLineMaterial: {fileID: 2100000, guid: 5db4a71ce5b8412fb29916ee1504ee4f, type: 2}
+  _aimLineMaterial: {fileID: 2100000, guid: 74ed76b5769ac4e7898d76806cd7100b, type: 2}
   _projectileSpeed: 10
   _projectileMaxDistance: 14
   _aimDuration: 0.9
@@ -48,8 +48,8 @@ MonoBehaviour:
   _replacedBy: {fileID: 0}
   _replaceStart: 0
   _replaceEnd: 0
-  _crumbColorA: {r: 0.18, g: 0.44, b: 0.75, a: 1}
-  _crumbColorB: {r: 0.23, g: 0.34, b: 0.66, a: 1}
+  _crumbColorA: {r: 0.4, g: 0.2509804, b: 0.14117648, a: 1}
+  _crumbColorB: {r: 0.8, g: 0.5803922, b: 0.32941177, a: 1}
   _introTitle: 
   _introSub: 
   _maxAlive: 0

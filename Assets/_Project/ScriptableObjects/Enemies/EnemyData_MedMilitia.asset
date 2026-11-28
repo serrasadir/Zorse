@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.EnemyData
   _displayName: Militia
   _hudName: 
-  _prefab: {fileID: 5896680904072327028, guid: 5ed70aae272a34f7ba480db65c947d23, type: 3}
+  _prefab: {fileID: 5896680904072327028, guid: 7651d607a25b94709b62bb5e667c7df9, type: 3}
   _maxHealth: 10
   _damage: 3
   _moveSpeed: 2
@@ -48,8 +48,8 @@ MonoBehaviour:
   _replacedBy: {fileID: 11400000, guid: e1aa7b7eedac7804c9ba0646176cfac9, type: 2}
   _replaceStart: 120
   _replaceEnd: 600
-  _crumbColorA: {r: 0.96, g: 0.77, b: 0.27, a: 1}
-  _crumbColorB: {r: 0.91, g: 0.79, b: 0.56, a: 1}
+  _crumbColorA: {r: 0.65882355, g: 0.41960785, b: 0.21960784, a: 1}
+  _crumbColorB: {r: 0.4, g: 0.2509804, b: 0.14117648, a: 1}
   _introTitle: 
   _introSub: 
   _maxAlive: 0

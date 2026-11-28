@@ -6,6 +6,7 @@ namespace BlobSurvivor.Entities.Blob
     // Seviyeyle form değişir: Form 0 Sv.1-2 çöp kutusu kapağı · 1 Sv.3 girilmez tabelası · 2 Sv.4 menhol · 3 Sv.5 altın menhol.
     // Zırh'ın düştüğü her darbede (BlobHealth.OnShieldHit) parlar ve şişer. Modeller: zorse-blender/build_armor_shields.py
     // → Resources/FX/Shield (tek palet materyali). ArmorEffect ekler/ayarlar; restart'ta GameManager siler.
+    // Crownreach'te (MapTheme) ortaçağ kalkanları: tahta → umbolu → armalı → altın (FX_MedShield*), aynı yerleşim.
     [RequireComponent(typeof(BlobHealth))]
     public class ArmorShield : MonoBehaviour
     {
@@ -14,6 +15,10 @@ namespace BlobSurvivor.Entities.Blob
         private static readonly string[] FormMeshes =
         {
             "FX_Shield1_TrashLid", "FX_Shield2_Sign", "FX_Shield3_Manhole", "FX_Shield4_Gold",
+        };
+        private static readonly string[] MedFormMeshes =
+        {
+            "FX_MedShield1_Wood", "FX_MedShield2_Boss", "FX_MedShield3_Crest", "FX_MedShield4_Gold",
         };
 
         // Yerleşim (blob yerel uzayı, gövde yarıçapı 0.5): gövdenin sağ yanında, yüzü dışa ve hafif yukarı bakar.
@@ -35,7 +40,7 @@ namespace BlobSurvivor.Entities.Blob
         private const float BobFrequency = 1.6f;
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        private static Mesh[] s_meshes;
+        private static Mesh[] s_meshes, s_medMeshes;
         private static Material s_material;
 
         private BlobHealth _health;
@@ -90,6 +95,9 @@ namespace BlobSurvivor.Entities.Blob
                 if (s_meshes[i] == null)
                     Debug.LogWarning($"[ArmorShield] Resources/{ShieldFolder}{FormMeshes[i]} bulunamadı.");
             }
+            s_medMeshes = new Mesh[MedFormMeshes.Length];
+            for (int i = 0; i < MedFormMeshes.Length; i++)
+                s_medMeshes[i] = Resources.Load<Mesh>(ShieldFolder + MedFormMeshes[i]);
             if (s_material == null)
                 Debug.LogWarning($"[ArmorShield] Resources/{MaterialPath} bulunamadı — kalkan görünmeyecek.");
             return s_material != null;
@@ -132,7 +140,8 @@ namespace BlobSurvivor.Entities.Blob
             if (form == _form) return;
             bool upgrade = _form >= 0;
             _form = form;
-            _shieldFilter.sharedMesh = s_meshes[form];
+            Mesh med = BlobSurvivor.Core.MapTheme.WeaponMaterial != null ? s_medMeshes[form] : null;
+            _shieldFilter.sharedMesh = med != null ? med : s_meshes[form];
             if (upgrade)
             {
                 _punch = 0.35f; // yeni form "pop" ile gelsin (ilk çıkış: _shown 0'dan büyür)

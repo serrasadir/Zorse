@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: PedestrianData_MedMale
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.PedestrianData
   _displayName: "K\xF6yl\xFC Male"
-  _prefab: {fileID: 209580712890757938, guid: bbb27b73544f74b24a3c522579704cdb, type: 3}
+  _prefab: {fileID: 209580712890757938, guid: 28ab105ae42f44c6586fa29d22d0b794, type: 3}
   _scoreValue: 5
   _massValue: 1
   _requiredTier: 2

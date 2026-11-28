@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: PedestrianData_MedMerchant
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.PedestrianData
   _displayName: "K\xF6yl\xFC Merchant"
-  _prefab: {fileID: 209580712890757938, guid: bb56a750f30704e42bf836b3c699116b, type: 3}
+  _prefab: {fileID: 209580712890757938, guid: dc610ef44b7d344a0ab6b87adddde08c, type: 3}
   _scoreValue: 7
   _massValue: 3
   _requiredTier: 3

@@ -135,7 +135,7 @@ Tablolarda her satır Sv.1 → Sv.5; ⭐ yeni yetenek açan seviye.
 
 #### ♻️ Çöp Fırlatma (aktif) — Cano'nun silahı
 - **Ne yapar:** Yenen her cansız nesne (eşya, araba; yaya ve düşman değil) **+1 çöp** cephanesi (depo 10). Depoda çöp varsa **1 sn'de bir**, boşken **3 sn'de bir** en yakın düşmana (havadaki hariç) yay çizerek çöp atar; çöp hedefin gideceği yere düşer, düştüğü yerde **alan hasarı** (yarıçap 1.2, blob'la büyür) + hafif itme + toz. Çok yiyen çok atar.
-- **Kod:** `TrashThrowEffect` (`FX_CopFirlatma.asset`) → `TrashWeapon` (cephane `BlobSkills.Ate` olayından; çöp ve leke havuzu run başına bir kez). Çöp modelleri yerdeki yiyeceklerden (`Art/City/Litter/J_*`), leke Kaygan Zemin'in balçık mesh'i.
+- **Kod:** `TrashThrowEffect` (`FX_CopFirlatma.asset`) → `TrashWeapon` (cephane `BlobSkills.Ate` olayından; çöp ve leke havuzu run başına bir kez). Çöp modelleri yerdeki yiyeceklerden (`Art/City/Litter/J_*`; Crownreach'te ortaçağ yerdeki yiyecekleri aynı boyda, `_medMeshes`, `MedievalSkinSetup` pişirir), leke Kaygan Zemin'in balçık mesh'i.
 
 | Sv.1 | Sv.2 | Sv.3 | Sv.4 | Sv.5 |
 |---|---|---|---|---|
@@ -144,7 +144,7 @@ Tablolarda her satır Sv.1 → Sv.5; ⭐ yeni yetenek açan seviye.
 #### 🌋 Yer Sarsıntısı (aktif) ⚠️ deneme
 - **Ne yapar:** **Darbe aldıkça dolar:** her X hasarda (kalkanın yuttuğu dahil) yere vurur; çevredeki düşmanlara alan hasarı + geri itme. Alan gövde yüzeyinden ölçülür, blob büyüdükçe büyür. Duvar arkasındakine vurmaz. İki sarsıntı arası en az 1.5 sn. Tetikçi gereken hasarı azaltır. Boss'lar sersemlemez.
 - **Durum:** Skill'in kendisinden emin değiliz; `skill-deneme`'de oynanıp kalsın / değişsin / çıksın kararı verilecek.
-- **Kod:** `GroundQuakeEffect` → `GroundQuake` (`BlobHealth.OnDamaged` + `OnShieldHit`). Görsel: beyaz şok dalgası (`SwingArcFx`) + yerden yükselip batan kırık asfalt halkası (`QuakeRingFx`, `Resources/FX/Quake`).
+- **Kod:** `GroundQuakeEffect` → `GroundQuake` (`BlobHealth.OnDamaged` + `OnShieldHit`). Görsel: beyaz şok dalgası (`SwingArcFx`) + yerden yükselip batan kırık asfalt halkası (`QuakeRingFx`, `Resources/FX/Quake`); Crownreach'te kaldırım taşı + çimenli toprak kesekleri (`FX_MedQuake` ← `zorse-blender/build_quake.py`).
 
 | Sv.1 | Sv.2 | Sv.3 | Sv.4 | Sv.5 |
 |---|---|---|---|---|
@@ -172,7 +172,7 @@ Tablolarda her satır Sv.1 → Sv.5; ⭐ yeni yetenek açan seviye.
 - **Ne yapar:** VS "Armor" gibi: gelen her darbeden sabit hasar düşer (polis, mermi, araba, hazard, ısırık). Darbenin en az %30'u yine geçer; Market Zırh'ıyla toplanır. Yenilenen kalkan yok. Düşülen hasarda kırmızı yerine kalkan parlar, ekran kenarı maviye döner.
 - **Neden böyle:** eski hali (kendini dolduran kalkan havuzu) kuşatmada fazla güçlüydü. Sabit düşüş küçük darbeleri (bekçi 3, köpek 4) neredeyse sıfırlar, geç oyunun ağır darbelerinde (polis ×3 hasar) etkisi azalır.
 - **Kod:** `ArmorEffect` (asset `FX_DamageReduction`) → `BlobHealth.SkillArmor`, `HitInvulnerabilityBonus`, `HitPushMultiplier`; görsel `ArmorShield`.
-- **Görsel:** blob'un sağ yanında süzülen sokak eşyası kalkan; form **Sv.1-2** çöp kutusu kapağı → **Sv.3** tabela → **Sv.4** menhol kapağı → **Sv.5** altın menhol kapağı (`build_armor_shields.py`, `Resources/FX/Shield`).
+- **Görsel:** blob'un sağ yanında süzülen sokak eşyası kalkan; form **Sv.1-2** çöp kutusu kapağı → **Sv.3** tabela → **Sv.4** menhol kapağı → **Sv.5** altın menhol kapağı (`build_armor_shields.py`, `Resources/FX/Shield`). Crownreach'te ortaçağ kalkanları: tahta → umbolu dikenli → armalı (taç) → altın (`FX_MedShield*`).
 
 | Sv.1 | Sv.2 | Sv.3 | Sv.4 | Sv.5 |
 |---|---|---|---|---|

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.EnemyData
   _displayName: TownGuard
   _hudName: 
-  _prefab: {fileID: 5896680904072327028, guid: d4ffd909067ef4869bfeebca3ee254f4, type: 3}
+  _prefab: {fileID: 5896680904072327028, guid: 87c6d94e2806a4cffa497286045743e4, type: 3}
   _maxHealth: 30
   _damage: 10
   _moveSpeed: 2.3
@@ -48,8 +48,8 @@ MonoBehaviour:
   _replacedBy: {fileID: 0}
   _replaceStart: 0
   _replaceEnd: 0
-  _crumbColorA: {r: 0.18, g: 0.44, b: 0.75, a: 1}
-  _crumbColorB: {r: 0.23, g: 0.34, b: 0.66, a: 1}
+  _crumbColorA: {r: 0.21960784, g: 0.36078432, b: 0.72156864, a: 1}
+  _crumbColorB: {r: 0.61960787, g: 0.6392157, b: 0.6784314, a: 1}
   _introTitle: 
   _introSub: 
   _maxAlive: 0

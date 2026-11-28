@@ -124,6 +124,7 @@ namespace BlobSurvivor.EditorTools
             EnemyWalkSetup.Setup("Enemy_Med");
             PedestrianRigSetup.Setup("Med");
             List<ConsumableData> litter = BuildLitter(med, log);
+            BakeTrash(log);
             BakeWeapons(med, log);
             SetupProjectiles(med, log);
             FerrisWheelFormSetup.SetupWindmill(med); // yel değirmeni dönüşümü
@@ -161,6 +162,7 @@ namespace BlobSurvivor.EditorTools
             if (cityPrefab == null || cityData == null) { log.AppendLine($"ATLANDI {e.Med}: {cityPrefabPath} / {cityDataPath} yok"); return; }
 
             float modelY = ModelY(cityPrefab);
+            Color crumbA = default, crumbB = default;
             // Prefab her seferinde şehirden taze kopyalanır (eski model parçaları/rig kalmasın).
             AssetDatabase.DeleteAsset(medPrefabPath);
             AssetDatabase.CopyAsset(cityPrefabPath, medPrefabPath);
@@ -174,6 +176,8 @@ namespace BlobSurvivor.EditorTools
             contents.name = $"Enemy_Med{e.Med}";
             Transform model = contents.transform.Find("Model");
             if (model != null && !Mathf.Approximately(e.ModelScale, 1f)) model.localScale *= e.ModelScale;
+            // Ölüm kırıntıları ortaçağ modelinin renklerinde (veri şehirden kopya: polis mavisi, robot gümüşü kalıyordu).
+            bool crumbs = model != null && EatEffectSetup.TryCrumbColors(model, out crumbA, out crumbB);
             var eb = contents.GetComponent<EnemyBase>();
             if (eb != null)
             {
@@ -187,6 +191,11 @@ namespace BlobSurvivor.EditorTools
             var d = new SerializedObject(medData);
             d.FindProperty("_displayName").stringValue = e.Med;
             if (e.Hud != null) d.FindProperty("_hudName").stringValue = e.Hud;
+            if (crumbs)
+            {
+                d.FindProperty("_crumbColorA").colorValue = crumbA;
+                d.FindProperty("_crumbColorB").colorValue = crumbB;
+            }
             d.FindProperty("_prefab").objectReferenceValue = medPrefab;
             if (e.Title != null)
             {
@@ -599,6 +608,53 @@ namespace BlobSurvivor.EditorTools
             return all;
         }
 
+        // Çöp Fırlatma'nın Crownreach mermileri: ortaçağ yerdeki yiyecek mesh'leri, şehir çöp mesh'leriyle aynı ortalama
+        // boyda (ortak çarpan, aralarındaki fark korunur), merkez orijinde. TrashThrowEffect._medMeshes'e yazılır.
+        private const string TrashEffectPath = "Assets/_Project/Data/Upgrades/FX_CopFirlatma.asset";
+
+        private static void BakeTrash(System.Text.StringBuilder log)
+        {
+            var fx = AssetDatabase.LoadAssetAtPath<BlobSurvivor.Systems.TrashThrowEffect>(TrashEffectPath);
+            if (fx == null) { log.AppendLine("UYARI Çöp Fırlatma: " + TrashEffectPath + " yok"); return; }
+            var so = new SerializedObject(fx);
+            SerializedProperty city = so.FindProperty("_meshes");
+            float citySum = 0f; int cityN = 0;
+            for (int i = 0; i < city.arraySize; i++)
+                if (city.GetArrayElementAtIndex(i).objectReferenceValue is Mesh m) { citySum += Longest(m.bounds.size); cityN++; }
+
+            var baked = new List<(Mesh src, Vector3[] v, Vector3[] nr, string name)>();
+            float medSum = 0f;
+            foreach (var (mesh, _, _) in Litter)
+            {
+                MeshFilter src = CityKitPipeline.LoadSourceMesh(mesh);
+                if (src == null) continue;
+                Vector3[] v = SourceVerts(src, out Vector3[] nr);
+                var b = new Bounds(v[0], Vector3.zero);
+                foreach (Vector3 p in v) b.Encapsulate(p);
+                for (int i = 0; i < v.Length; i++) v[i] -= b.center;
+                medSum += Longest(b.size);
+                baked.Add((src.sharedMesh, v, nr, mesh.Substring(5)));
+            }
+            if (cityN == 0 || baked.Count == 0) { log.AppendLine("UYARI Çöp Fırlatma: mesh yok"); return; }
+
+            float k = (citySum / cityN) / (medSum / baked.Count);
+            SerializedProperty list = so.FindProperty("_medMeshes");
+            list.arraySize = baked.Count;
+            for (int j = 0; j < baked.Count; j++)
+            {
+                var (src, v, nr, name) = baked[j];
+                for (int i = 0; i < v.Length; i++) v[i] *= k;
+                string path = $"{DragonRigFolder}/MedTrash_{name}.asset";
+                SaveMesh(src, v, nr, path);
+                list.GetArrayElementAtIndex(j).objectReferenceValue = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(fx);
+            log.AppendLine($"OK Çöp Fırlatma: {baked.Count} ortaçağ mermisi (×{k:0.00})");
+        }
+
+        private static float Longest(Vector3 s) => Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z));
+
         // Ortaçağ yiyeceklerinin ortalama en uzun kenarını şehirdekine (CityLitterSize) getiren çarpan.
         private static float LitterScale()
         {
@@ -684,6 +740,16 @@ namespace BlobSurvivor.EditorTools
                 d.FindProperty("_aimLineMaterial").objectReferenceValue = AimLineMaterial();
                 d.ApplyModifiedPropertiesWithoutUndo();
                 log.AppendLine("OK okçu: ok mermisi + kesik nişan çizgisi");
+                // Mancınık ve kuşatma kulesi de lazer yerine aynı kesik çizgiyle nişan alır (mermileri #87).
+                foreach (string boss in new[] { "Catapult", "SiegeTower" })
+                {
+                    var bd = AssetDatabase.LoadAssetAtPath<EnemyData>($"{DataFolder}/EnemyData_Med{boss}.asset");
+                    if (bd == null) continue;
+                    var bso = new SerializedObject(bd);
+                    if (bso.FindProperty("_aimLineMaterial").objectReferenceValue == null) continue;
+                    bso.FindProperty("_aimLineMaterial").objectReferenceValue = AimLineMaterial();
+                    bso.ApplyModifiedPropertiesWithoutUndo();
+                }
             }
             finally { Object.DestroyImmediate(bullet); }
         }

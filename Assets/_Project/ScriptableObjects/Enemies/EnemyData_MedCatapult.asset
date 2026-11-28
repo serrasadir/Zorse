@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.EnemyData
   _displayName: Catapult
   _hudName: MANCINIK
-  _prefab: {fileID: 2072016075202350378, guid: e876b30bf375a4155855fa88fdb41221, type: 3}
+  _prefab: {fileID: 2072016075202350378, guid: 10d773584c45a4c4b9834667fba237f8, type: 3}
   _maxHealth: 600
   _damage: 25
   _moveSpeed: 2.9
@@ -26,7 +26,7 @@ MonoBehaviour:
   _attackHitInterval: 0.4
   _attackType: 1
   _projectilePrefab: {fileID: 7310000000000000005, guid: 3262f7a91ebd4f27a576b3286ea210d5, type: 3}
-  _aimLineMaterial: {fileID: 2100000, guid: 5db4a71ce5b8412fb29916ee1504ee4f, type: 2}
+  _aimLineMaterial: {fileID: 2100000, guid: 74ed76b5769ac4e7898d76806cd7100b, type: 2}
   _projectileSpeed: 9
   _projectileMaxDistance: 14
   _aimDuration: 1.1
@@ -48,8 +48,8 @@ MonoBehaviour:
   _replacedBy: {fileID: 0}
   _replaceStart: 0
   _replaceEnd: 0
-  _crumbColorA: {r: 0.18, g: 0.44, b: 0.75, a: 1}
-  _crumbColorB: {r: 0.23, g: 0.34, b: 0.66, a: 1}
+  _crumbColorA: {r: 0.65882355, g: 0.41960785, b: 0.21960784, a: 1}
+  _crumbColorB: {r: 0.34901962, g: 0.36078432, b: 0.4, a: 1}
   _introTitle: 
   _introSub: 
   _maxAlive: 0

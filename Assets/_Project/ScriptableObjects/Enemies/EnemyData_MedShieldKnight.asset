@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.EnemyData
   _displayName: ShieldKnight
   _hudName: 
-  _prefab: {fileID: 5896680904072327028, guid: f1c6c9fbf79ef41888b469886060d236, type: 3}
+  _prefab: {fileID: 5896680904072327028, guid: 215144907c4fa4390b9927b31a8e254d, type: 3}
   _maxHealth: 120
   _damage: 12
   _moveSpeed: 1.8
@@ -48,8 +48,8 @@ MonoBehaviour:
   _replacedBy: {fileID: 0}
   _replaceStart: 0
   _replaceEnd: 0
-  _crumbColorA: {r: 0.25, g: 0.31, b: 0.37, a: 1}
-  _crumbColorB: {r: 0.62, g: 0.77, b: 0.85, a: 1}
+  _crumbColorA: {r: 0.61960787, g: 0.6392157, b: 0.6784314, a: 1}
+  _crumbColorB: {r: 0.34901962, g: 0.36078432, b: 0.4, a: 1}
   _introTitle: "KALKANLI \u015E\xD6VALYE!"
   _introSub: "\xD6nden vurma \xB7 arkas\u0131na ge\xE7!"
   _maxAlive: 5

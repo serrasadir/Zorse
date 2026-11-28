@@ -26,6 +26,15 @@ MonoBehaviour:
   - {fileID: -4029357260178500055, guid: 341f5154cedc749588b12a55e97db35c, type: 3}
   - {fileID: 2444750170112409726, guid: 630c349fe099147ada3c3bcd1a299077, type: 3}
   _material: {fileID: 2100000, guid: b38941ee63aa94647bb490e0720f0849, type: 2}
+  _medMeshes:
+  - {fileID: 4300000, guid: b9adfe5e0534c4a19a80b4f3fefa8234, type: 2}
+  - {fileID: 4300000, guid: a680bb755b519469896dd2ab308491ca, type: 2}
+  - {fileID: 4300000, guid: 77e111b78846945db85c9fa0ead4a979, type: 2}
+  - {fileID: 4300000, guid: b81ce4ac8221c4eb090ea6bc0afff98c, type: 2}
+  - {fileID: 4300000, guid: ba0c8320218d94782af9dde464185e85, type: 2}
+  - {fileID: 4300000, guid: 7c06b34cc747a456ba6e9a1b399c7ce8, type: 2}
+  - {fileID: 4300000, guid: 963d4bc6d3a3346bebba59d7231cb2ba, type: 2}
+  - {fileID: 4300000, guid: 0b577cfb0bb0a4eec9f1097b152a3604, type: 2}
   _damage: 12
   _radius: 1.2
   _range: 7

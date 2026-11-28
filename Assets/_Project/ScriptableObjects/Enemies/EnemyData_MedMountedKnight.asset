@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.EnemyData
   _displayName: MountedKnight
   _hudName: 
-  _prefab: {fileID: 5896680904072327028, guid: 141c969226b0646cfa47093afa1e88c2, type: 3}
+  _prefab: {fileID: 5896680904072327028, guid: d38136054884644db92af06c398edbc2, type: 3}
   _maxHealth: 70
   _damage: 14
   _moveSpeed: 2.6
@@ -48,8 +48,8 @@ MonoBehaviour:
   _replacedBy: {fileID: 0}
   _replaceStart: 0
   _replaceEnd: 0
-  _crumbColorA: {r: 0.95, g: 0.94, b: 0.92, a: 1}
-  _crumbColorB: {r: 0.23, g: 0.34, b: 0.66, a: 1}
+  _crumbColorA: {r: 0.8, g: 0.5803922, b: 0.32941177, a: 1}
+  _crumbColorB: {r: 0.21960784, g: 0.36078432, b: 0.72156864, a: 1}
   _introTitle: "ATLI \u015E\xD6VALYE!"
   _introSub: "M\u0131zra\u011F\u0131 indirince yana ka\xE7!"
   _maxAlive: 0
