@@ -9070,6 +9070,12 @@ MonoBehaviour:
   _minimapZ: {x: -135, y: 61}
   _keep: {x: 0.0000042915344, y: 50.910004}
   _minimap: UI/CrownreachMinimap
+  _texts:
+    GuardName: milis
+    PoliceName: "muhaf\u0131z"
+    GuardsArrived: "M\u0130L\u0130SLER GELD\u0130!"
+    LoseLine: "Muhaf\u0131zlar seni yakalad\u0131"
+    WinLine: "Ejderhay\u0131 yuttun, krall\u0131kta k\u0131r\u0131nt\u0131 kalmad\u0131"
 --- !u!114 &53160888
 MonoBehaviour:
   m_ObjectHideFlags: 0

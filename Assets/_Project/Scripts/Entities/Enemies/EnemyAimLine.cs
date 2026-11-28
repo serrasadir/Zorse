@@ -3,7 +3,7 @@ using UnityEngine.Rendering;
 
 namespace BlobSurvivor.Entities.Enemies
 {
-    // Elit polisin nişan lazeri. LineRenderer düşman başına bir kez oluşturulur ve pool'la birlikte
+    // Elit polisin nişan lazeri (okçuda kesik çizgi). LineRenderer düşman başına bir kez oluşturulur ve pool'la birlikte
     // yeniden kullanılır; sadece nişan alınırken açıktır.
     public class EnemyAimLine
     {
@@ -16,6 +16,7 @@ namespace BlobSurvivor.Entities.Enemies
 
             _line = lineObject.AddComponent<LineRenderer>();
             _line.sharedMaterial = material;
+            if (material != null && material.mainTexture != null) _line.textureMode = LineTextureMode.Tile; // kesik çizgi (ortaçağ okçu)
             _line.useWorldSpace = true;
             _line.positionCount = 2;
             _line.shadowCastingMode = ShadowCastingMode.Off;

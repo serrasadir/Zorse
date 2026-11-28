@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.EnemyData
   _displayName: SiegeTower
   _hudName: "KU\u015EATMA KULES\u0130"
-  _prefab: {fileID: 2072016075202350378, guid: a1521099a7fe847f8b5fbcad1ca93c74, type: 3}
+  _prefab: {fileID: 2072016075202350378, guid: 2ba703268cd5e49e5834949e3f51197c, type: 3}
   _maxHealth: 1200
   _damage: 20
   _moveSpeed: 3.2

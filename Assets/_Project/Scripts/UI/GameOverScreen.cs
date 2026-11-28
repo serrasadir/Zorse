@@ -74,7 +74,7 @@ namespace BlobSurvivor.UI
 
             _title.text = won ? "KAZANDIN!" : "GAME OVER";
             _title.color = won ? Gold : LoseTitle;
-            _subtitle.text = won ? "Helikopteri yuttun, şehirde kırıntı kalmadı" : "Polis seni yakaladı";
+            _subtitle.text = won ? MapTheme.Texts.WinLine : MapTheme.Texts.LoseLine;
             _time.text = $"{(int)t / 60:00}:{(int)t % 60:00}";
 
             _targetScore = score != null ? score.CurrentScore : 0;

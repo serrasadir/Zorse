@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.EnemyData
   _displayName: Archer
   _hudName: 
-  _prefab: {fileID: 2072016075202350378, guid: b4f766efc297e4893bc41aa678e0f63a, type: 3}
+  _prefab: {fileID: 2072016075202350378, guid: f0db68fbb51a146689a263bf7d46aead, type: 3}
   _maxHealth: 250
   _damage: 10
   _moveSpeed: 2.1
@@ -25,8 +25,8 @@ MonoBehaviour:
   _attackHitCount: 3
   _attackHitInterval: 0.3
   _attackType: 1
-  _projectilePrefab: {fileID: 7310000000000000005, guid: 72ea09cc756c4a21b9f53362ab72701a, type: 3}
-  _aimLineMaterial: {fileID: 2100000, guid: 5db4a71ce5b8412fb29916ee1504ee4f, type: 2}
+  _projectilePrefab: {fileID: 3792928435534468076, guid: 4f449ced9856040a6ba9c2cb806ebd99, type: 3}
+  _aimLineMaterial: {fileID: 2100000, guid: 74ed76b5769ac4e7898d76806cd7100b, type: 2}
   _projectileSpeed: 10
   _projectileMaxDistance: 12
   _aimDuration: 0.5

@@ -98,7 +98,7 @@ Run içinde kısa hedef; ekranda hep en fazla bir görev (`MissionSystem`, sahne
 | Hasar alma (kalkanın yuttuğu sayılmaz) | — | 30 sn | her zaman |
 | Sandığı kap: 22–38 birim öteye sandık düşer, ekranda ok (sandık ekrandaysa üstünde, değilse kenarda). Ödülü sandığın kendisi (35 coin + ekstra kart), görev ayrıca vermez. Süre dolarsa sandık kaybolur | — | 30 sn | her zaman |
 
-Bekçi, polis ve elit sayılır; robot köpek ve boss sayılmaz. Görev metni o anki çoğunluğa göre "bekçi" ya da "polis" der. Düşman yutma görevi yok (silahla öldürme görevine karıştığı için) (sıradan düşmanların yarıdan azı polisken bekçi, ~6. dk'ya kadar; `EnemySpawner.PoliceShare`). **Ödül:** `15 + dakika × 3` coin (`MissionSystem.CoinScale` çarpanıyla; kasaya giden coin gibi Market coin bonusu da işler) + bir bonus: %25 ekstra kart (sandıktaki gibi), yoksa can %90'ın altındaysa yarı yarıya can +%30 ya da kalkan +25, can doluysa kalkan +25. Bant: **GÖREV TAMAM!** + ödül.
+Bekçi, polis ve elit sayılır; robot köpek ve boss sayılmaz. Görev metni o anki çoğunluğa göre "bekçi" ya da "polis" der (Crownreach'te "milis" / "muhafız"). Düşman yutma görevi yok (silahla öldürme görevine karıştığı için) (sıradan düşmanların yarıdan azı polisken bekçi, ~6. dk'ya kadar; `EnemySpawner.PoliceShare`). **Ödül:** `15 + dakika × 3` coin (`MissionSystem.CoinScale` çarpanıyla; kasaya giden coin gibi Market coin bonusu da işler) + bir bonus: %25 ekstra kart (sandıktaki gibi), yoksa can %90'ın altındaysa yarı yarıya can +%30 ya da kalkan +25, can doluysa kalkan +25. Bant: **GÖREV TAMAM!** + ödül.
 - **Geçici kalkan** (görev ödülü, Geri Dönüşüm'ün can taşması): yenilenmez, hasarı candan önce yer. HUD'da can barının sağ ucunda can ölçeğinde açık mavi uzantı; azaldıkça kısalır.
 
 ---
@@ -227,8 +227,11 @@ Lobide Market'in sağındaki **HARİTA** düğmesi diğer haritanın sahnesini y
 - **Değirmen kanatları** ekrandayken döner (`MillSpin`).
 - **Düşmanlar** (davranış ve denge şehirle aynı, `MedievalSkinSetup` kopyaları): bekçi → milis, polis → muhafız, elit → okçu, çevik kuvvet → kalkanlı şövalye, motorlu → atlı şövalye, robot köpek → av köpeği, tanklar → kuşatma mancınığı / kuşatma kulesi, helikopter → **ejderha** (helikopterle aynı: uçar, alçalır, boyun yetince yutulur; kanat çırpar, `WingFlap`, ekran dışında poz yazmaz). Ejderhanın saldırısı ateş: nişan lazeri yerine ağzında ateş topu büyür (takipte küçük, kilitte tam boy, `MouthFire`), seri ağızdan çıkan ateş topları (`MedFireballBullet`, değince patlar); alan saldırısında yerde aynı kırmızı daire, ağızdan yay çizen büyük ateş topu. Pervane gölgesi ve projektör lekesi yok. Modeller `tools/medieval/kit_bosses.py` (gövde, iki kanat, ateş topu ayrı FBX). Boss bandı ve can barı kendi adlarını yazar: **MANCINIK / KUŞATMA KULESİ / EJDERHA GELDİ!** (`_hudName`, kurulum yazar; final bandı da boss adından).
 - **Köylüler** (yaya): köylü erkek, çiftçi, ozan (bordo tüylü şapka, ud), keşiş, balıkçı, demirci; başörtülü kadın, hasır şapkalı kadın (kırmızı elbise), sepetli kadın (yeşil elbise), şallı yaşlı kadın (baston), sütçü kız (iki kova); tüccar. Çocuk yaya yok. Yeni köylüler sadece kutudan, yumuşatmasız (az yüzey). **Yerdeki yiyecek:** ekmek kabuğu, elma koçanı, kemik, mum, şalgam, peynir, kupa, tavuk budu; şehirdekilerle aynı boyda (`Tools → Blob.io → Ortaçağ Yerdeki Yiyecekleri Yenile`). İki haritada da yerden biraz yüksekte süzülür, hafifçe sekip yavaşça döner (`PickupFloat`; yeme alanı aynı).
-- **Görünür silah:** dal → tahta kılıç (5. form meşale; kabza gövde yüzeyinde, `SwordGripOffset`), Havai Fişek atarı → omuz arbaleti (`MapTheme`).
-- Henüz yok: yel değirmeni dönüşümü (`FerrisWheelForm.WindmillSource` = `P_MedWindmill`; Crownreach değirmenleri `mill_*`).
+- **Metinler** (`CastleMap._texts` → `MapTheme.Texts`): ilk dalga bandı **MİLİSLER GELDİ!**, görevde milis/muhafız, oyun sonu "Muhafızlar seni yakaladı" / "Ejderhayı yuttun, krallıkta kırıntı kalmadı". Şehirde varsayılanlar (bekçi/polis/helikopter).
+- **Görünür silah:** dal → tahta kılıç (5. form meşale; kabza gövde yüzeyinde, `SwordGripOffset`), Havai Fişek atarı → omuz arbaleti (`MapTheme`). Havai Fişek mermisi alevli ok (`G_MedFlamingArrow` → `Resources/FX/Weapons/G_MedFireworkShot`, iz ve kıvılcım ateş renklerinde; Bayram Gecesi misketi de küçük alevli ok); havuz sahne değişiminde yaşadığı için görünüm atış anında haritaya göre seçilir.
+- **Hız görseli:** kaykay → tahta kızak, popodaki roket → barut fıçısı (`SpeedVisual`, `MapTheme`).
+- **Okçu** (elit): ok atar (`MedArrowBullet`, model `G_MedArrow` ← `kit_weapons.py`), nişanı kırmızı lazer yerine sıcak sarı kesik çizgi (`Mat_MedAimLine`, alpha clip). `MedievalSkinSetup` kurar; düşman ve köylü yürüyüş parçalarını da aynı kurulum yeniden böler.
+- **Yel değirmeni dönüşümü:** tarladaki iki değirmenden (`mill_*`, `FerrisWheelForm.WindmillSource`) biri yenince dönme dolap dönüşümünün aynısı, çark yerine değirmen kanatları (`Resources/Transformations/WindmillForm`), bant **YEL DEĞİRMENİ! · Ez geç!**; Çark-ı Felek rozetini de açar.
 
 ## 9. Ekonomi ve Market
 
@@ -341,7 +344,7 @@ Açılışta Game Center'a giriş istenir; reddeden oyuncuya lobideki düğmeye 
 | Dikkat Islak Zemin | Caution: Wet Floor | Kaygan Zemin'de toplam 20 robot köpek kaydır | 30 | `lnc_slip_dogs` |
 | Ben, Ben ve Yine Ben | Me, Myself & Me | Bölünme kartını al | 20 | `lnc_split` |
 | Full Paket | Fully Loaded | 3 aktif + 3 pasif slotun hepsi max | 50 | `lnc_fully_loaded` |
-| Çark-ı Felek (gizli) | Spin Cycle | Dönme dolaba dönüş | 20 | `lnc_ferris_wheel` |
+| Çark-ı Felek (gizli) | Spin Cycle | Dönme dolaba ya da yel değirmenine dönüş | 20 | `lnc_ferris_wheel` |
 | Rüzgar Gibi Geçti | Gone with the Wind | Topik ile kazan | 40 | `lnc_win_topik` |
 | Çekim Merkezi | Personal Magnetism | Mıknato ile kazan | 40 | `lnc_win_miknato` |
 | Kutlamaya Değer | Something to Celebrate | Fişek ile kazan | 40 | `lnc_win_fisek` |

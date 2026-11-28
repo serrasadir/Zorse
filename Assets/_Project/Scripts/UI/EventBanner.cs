@@ -167,7 +167,7 @@ namespace BlobSurvivor.UI
         private void OnWaveStarted(string waveName)
         {
             if (!IsPlaying() || waveName != "Guard") return;
-            Show("BEKÇİLER GELDİ!", "Seni durdurmak istiyorlar · yakala, yut!", BossColor, HoldBoss);
+            Show(MapTheme.Texts.GuardsArrived, "Seni durdurmak istiyorlar · yakala, yut!", BossColor, HoldBoss);
         }
 
         // Özel tür (kalkanlı, dalan) ilk kez doğdu: nasıl yenileceğini söyle.

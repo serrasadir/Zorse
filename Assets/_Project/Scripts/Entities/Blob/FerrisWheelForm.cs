@@ -16,10 +16,10 @@ namespace BlobSurvivor.Entities.Blob
     public class FerrisWheelForm : MonoBehaviour
     {
         public const string SourceName = "P_FerrisWheel";
-        public const string BannerTitle = "DÖNME DOLAP!"; // rozet takibi bununla tanır
+        public const string BannerTitle = "DÖNME DOLAP!"; // rozet takibi bununla (ve WindmillTitle ile) tanır
         private const string FormResource = "Transformations/FerrisWheelForm";
-        // Kale haritası: yel değirmeni yenince aynı dönüşüm, kanatlar çark yerine (FerrisWheelFormSetup.SetupWindmill).
-        public const string WindmillSource = "P_MedWindmill";
+        // Crownreach: yel değirmeni (prototipten "mill_NNNN") yenince aynı dönüşüm, kanatlar çark yerine (FerrisWheelFormSetup.SetupWindmill).
+        public const string WindmillSource = "mill_";
         public const string WindmillTitle = "YEL DEĞİRMENİ!";
         private const string WindmillResource = "Transformations/WindmillForm";
         private bool _windmill, _loadedWindmill;

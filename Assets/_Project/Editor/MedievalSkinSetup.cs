@@ -120,8 +120,12 @@ namespace BlobSurvivor.EditorTools
             else log.AppendLine("UYARI: " + MedNewsPath + " yok, haber bandı şehir manşetlerinde kalır.");
 
             foreach (var p in Pedestrians) SkinPedestrian(p.city, p.med, p.meshes, med, map, log);
+            // Prefab'lar şehirden taze kopyalandı, yaya rig'leri silindi: yürüyüş parçaları yeniden (şehirdekilere dokunmaz).
+            EnemyWalkSetup.Setup("Enemy_Med");
+            PedestrianRigSetup.Setup("Med");
             List<ConsumableData> litter = BuildLitter(med, log);
             BakeWeapons(med, log);
+            SetupProjectiles(med, log);
             FerrisWheelFormSetup.SetupWindmill(med); // yel değirmeni dönüşümü
 
             // Sahne: bütün bileşenlerdeki referanslar kopyalara.
@@ -634,6 +638,121 @@ namespace BlobSurvivor.EditorTools
             for (int f = 1; f <= 4; f++)
                 if (BakeIntoBox($"{WeaponFolder}/G_Firework_{f}.fbx", $"G_MedCrossbow_{f}", $"{WeaponFolder}/G_MedFirework_{f}.asset")) n++;
             log.AppendLine($"OK görünür silah: {n}/9 pişirildi");
+        }
+
+        // ---------- mermiler: Havai Fişek → alevli ok, okçu → ok + kesik nişan çizgisi ----------
+        private const string FireworkShotPath = WeaponFolder + "/G_MedFireworkShot.asset"; // FireworkProjectile runtime'da yükler
+        private const string ArrowShotPath = DragonRigFolder + "/MedArrowShot.asset";
+        private const string ArrowBulletPath = EnemyFolder + "/MedArrowBullet.prefab";
+        private const string AimLinePath = "Assets/_Project/Materials/Mat_MedAimLine.mat";
+        private const string AimDashPath = "Assets/_Project/Materials/MedAimDash.png";
+        private const float FireworkShotLength = 1.15f; // havai fişek roketinden biraz uzun: ok ince
+        private const float ArrowShotLength = 0.6f;     // elit mermisi 0.3 çaplı küre
+
+        private static void SetupProjectiles(Material med, System.Text.StringBuilder log)
+        {
+            MeshFilter rocket = CityKitPipeline.LoadSourceMesh("X_Firework");
+            float rocketLength = 1f;
+            if (rocket != null)
+            {
+                Bounds rb = rocket.sharedMesh.bounds;
+                Vector3 s = rocket.transform.lossyScale;
+                rocketLength = Mathf.Max(rb.size.x * s.x, rb.size.y * s.y, rb.size.z * s.z) * BulletModelSetup.ModelScale;
+            }
+            bool fw = BakeProjectile("G_MedFlamingArrow", rocketLength * FireworkShotLength, FireworkShotPath);
+            bool arrow = BakeProjectile("G_MedArrow", ArrowShotLength, ArrowShotPath);
+            log.AppendLine($"{(fw ? "OK" : "UYARI")} Havai Fişek mermisi: alevli ok");
+
+            var data = AssetDatabase.LoadAssetAtPath<EnemyData>($"{DataFolder}/EnemyData_MedArcher.asset");
+            Mesh arrowMesh = AssetDatabase.LoadAssetAtPath<Mesh>(ArrowShotPath);
+            if (!arrow || data == null || arrowMesh == null) { log.AppendLine("UYARI okçu: G_MedArrow ya da veri yok, mermi küre kaldı"); return; }
+
+            var bullet = new GameObject("MedArrowBullet") { layer = ProjectileLayer };
+            try
+            {
+                bullet.AddComponent<EnemyProjectile>(); // _hitRadius varsayılan 0.2: EnemyBullet ile aynı
+                var model = new GameObject("Model") { layer = ProjectileLayer };
+                model.transform.SetParent(bullet.transform, false);
+                model.AddComponent<MeshFilter>().sharedMesh = arrowMesh;
+                var mr = model.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = med;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+                GameObject saved = PrefabUtility.SaveAsPrefabAsset(bullet, ArrowBulletPath);
+                var d = new SerializedObject(data);
+                d.FindProperty("_projectilePrefab").objectReferenceValue = saved.GetComponent<EnemyProjectile>();
+                d.FindProperty("_aimLineMaterial").objectReferenceValue = AimLineMaterial();
+                d.ApplyModifiedPropertiesWithoutUndo();
+                log.AppendLine("OK okçu: ok mermisi + kesik nişan çizgisi");
+            }
+            finally { Object.DestroyImmediate(bullet); }
+        }
+
+        // Mermi mesh'i: en uzun eksen +Z'ye, sivri uç (eksene en yakın uç köşesi) önde, merkez orijinde, boy `length`.
+        private static bool BakeProjectile(string sourceMesh, float length, string outPath)
+        {
+            MeshFilter src = CityKitPipeline.LoadSourceMesh(sourceMesh);
+            if (src == null) return false;
+            Vector3[] v = SourceVerts(src, out Vector3[] nr);
+            var sb = new Bounds(v[0], Vector3.zero);
+            foreach (Vector3 p in v) sb.Encapsulate(p);
+            int axis = sb.size.x >= sb.size.y && sb.size.x >= sb.size.z ? 0 : sb.size.y >= sb.size.z ? 1 : 2;
+            float band = sb.size[axis] * 0.03f, rLo = float.MaxValue, rHi = float.MaxValue;
+            foreach (Vector3 p in v)
+            {
+                Vector3 off = p - sb.center;
+                off[axis] = 0f;
+                if (p[axis] <= sb.min[axis] + band) rLo = Mathf.Min(rLo, off.magnitude);
+                if (p[axis] >= sb.max[axis] - band) rHi = Mathf.Min(rHi, off.magnitude);
+            }
+            Vector3 dir = Vector3.zero;
+            dir[axis] = rHi <= rLo ? 1f : -1f;
+            Quaternion rot = Quaternion.FromToRotation(dir, Vector3.forward);
+            float scale = length / Mathf.Max(0.001f, sb.size[axis]);
+            for (int i = 0; i < v.Length; i++) v[i] = rot * ((v[i] - sb.center) * scale);
+            for (int i = 0; i < nr.Length; i++) nr[i] = rot * nr[i];
+            SaveMesh(src.sharedMesh, v, nr, outPath);
+            return true;
+        }
+
+        // Okçunun nişanı: kırmızı lazer yerine sıcak sarı kesik çizgi (alpha clip: saydamlık yok, mobilde ucuz).
+        // EnemyAimLine dokulu materyalde çizgiyi dünya birimiyle döşer (Tile).
+        private static Material AimLineMaterial()
+        {
+            if (!System.IO.File.Exists(AimDashPath))
+            {
+                var tex = new Texture2D(16, 2, TextureFormat.RGBA32, false);
+                for (int x = 0; x < 16; x++)
+                    for (int y = 0; y < 2; y++)
+                        tex.SetPixel(x, y, x < 10 ? Color.white : new Color(1f, 1f, 1f, 0f));
+                System.IO.File.WriteAllBytes(AimDashPath, tex.EncodeToPNG());
+                Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(AimDashPath);
+            }
+            var imp = (TextureImporter)AssetImporter.GetAtPath(AimDashPath);
+            imp.wrapMode = TextureWrapMode.Repeat;
+            imp.filterMode = FilterMode.Point;
+            imp.mipmapEnabled = false;
+            imp.alphaIsTransparency = true;
+            imp.textureCompression = TextureImporterCompression.Uncompressed;
+            imp.SaveAndReimport();
+            var dash = AssetDatabase.LoadAssetAtPath<Texture2D>(AimDashPath);
+
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(AimLinePath);
+            if (mat == null)
+            {
+                mat = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "Mat_MedAimLine" };
+                AssetDatabase.CreateAsset(mat, AimLinePath);
+            }
+            mat.SetTexture("_BaseMap", dash);
+            mat.SetTextureScale("_BaseMap", new Vector2(2.5f, 1f)); // dünya biriminde 2,5 çizgi
+            mat.SetColor("_BaseColor", new Color(1f, 0.86f, 0.45f));
+            mat.SetFloat("_AlphaClip", 1f);
+            mat.SetFloat("_Cutoff", 0.5f);
+            mat.EnableKeyword("_ALPHATEST_ON");
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         private static Mesh LoadFbxMesh(string path)

@@ -335,6 +335,19 @@ def flaming_arrow():
     return p.finish()
 
 
+def arrow():
+    """Okçu mermisi: alevsiz ok (ucu -Y). Uzaktan seçilsin diye biraz kalın, tüyler beyaz."""
+    p = Part("M_Arrow")
+    p.box((0.045, 0.55, 0.045), (0, 0.03, -0.0225), "wood_light")
+    tip = p.cyl(0.07, 0.15, (0, 0, 0), "iron_light", segments=4, radius_top=0.0, rot=_rx(math.pi / 2))
+    bmesh.ops.translate(p.bm, verts=_verts(tip), vec=Vector((0, -0.245, 0)))
+    for a in (0, math.pi / 2):
+        f = p.box((0.15, 0.13, 0.012), (0, 0, -0.006), "white")
+        _xf(p, f, _ry(a))
+        bmesh.ops.translate(p.bm, verts=_verts(f), vec=Vector((0, 0.24, 0)))
+    return p.finish()
+
+
 def catapult_rock():
     p = Part("M_CatapultRock")
     faces = _ico(p, 0.2, (0, 0, 0), "stone", sub=2, scale=(1.1, 0.95, 0.85), jitter=0.12, seed=4)
@@ -413,6 +426,6 @@ def iron_horseshoe():
 BUILDERS = {
     "M_Sword_1": sword_1, "M_Sword_2": sword_2, "M_Sword_3": sword_3, "M_Sword_4": sword_4, "M_Sword_5": sword_5,
     "M_Crossbow_1": crossbow_1, "M_Crossbow_2": crossbow_2, "M_Crossbow_3": crossbow_3, "M_Crossbow_4": crossbow_4,
-    "M_FlamingArrow": flaming_arrow, "M_CatapultRock": catapult_rock, "M_RottenTomato": rotten_tomato,
+    "M_FlamingArrow": flaming_arrow, "M_Arrow": arrow, "M_CatapultRock": catapult_rock, "M_RottenTomato": rotten_tomato,
     "M_RottenCabbage": rotten_cabbage, "M_IronHorseshoe": iron_horseshoe,
 }

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.EnemyData
   _displayName: Hound
   _hudName: 
-  _prefab: {fileID: 5896680904072327028, guid: 119ff3511683646c4b981fadfd63315c, type: 3}
+  _prefab: {fileID: 5896680904072327028, guid: f47169c6b736f40589021970c1ab44fb, type: 3}
   _maxHealth: 10
   _damage: 4
   _moveSpeed: 3.4

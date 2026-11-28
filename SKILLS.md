@@ -86,7 +86,7 @@ Tablolarda her satır Sv.1 → Sv.5; ⭐ yeni yetenek açan seviye.
 - **Ne yapar:** Hız çarpanını artırır.
 - **Formül:** `hız = 5 × çarpan / sıra^üs` (sıra: Tiny 1 … Giant 5, Dev 6). Üs sahnede `BlobController._tierSlowdownExponent`; Hızlı Metabolizma bunu küçültür.
 - **Kod:** `SpeedBoostEffect` → `BlobController.SetSpeedMultiplier`, roket `BlobSkills`.
-- **Görsel (bütün karakterlerde aynı):** **Sv.1-2** kaykay → **Sv.3-4** alevli kaykay → **Sv.5** alevli kaykay + **popoda roket** (alevi hıza göre uzar). Modeller `zorse-blender/build_speed.py` → `Resources/FX/Speed`; `SpeedVisual`. Topik'in rüzgar izi bundan ayrı, baştan var.
+- **Görsel (bütün karakterlerde aynı):** **Sv.1-2** kaykay → **Sv.3-4** alevli kaykay → **Sv.5** alevli kaykay + **popoda roket** (alevi hıza göre uzar). Modeller `zorse-blender/build_speed.py` → `Resources/FX/Speed`; `SpeedVisual`. Crownreach'te kaykay yerine **tahta kızak** (Sv.3-4 kızıl tahtalı, turuncu ayaklı, alev dilli kıvılcımlı kızak), roket yerine popoda **barut fıçısı** (alev aynı yerden çıkar; `S_MedSled_1/2`, `S_MedKeg`). Topik'in rüzgar izi bundan ayrı, baştan var.
 
 | Sv.1 | Sv.2 | Sv.3 | Sv.4 | Sv.5 |
 |---|---|---|---|---|
@@ -119,7 +119,7 @@ Tablolarda her satır Sv.1 → Sv.5; ⭐ yeni yetenek açan seviye.
 - **Ne yapar:** İkinci, otomatik silah. Uzun menzilli, yavaş, tek hedefe ağır roket; **her yöne** ateş eder, hedef önceliği **boss > elit > en yakın**. Havuzdaki tek uzaktan boss indiren silah.
 - **Temel:** 2 sn'de 1 atış × 25 hasar, menzil gövde yüzeyinden 8. Roket hızı 10, ömrü 1.6 sn (uçuşu görünsün diye yavaş).
 - **Kod:** `FireworkEffect` (`FX_Firework.asset`) → `FireworkWeapon` (`WeaponBase` alt sınıfı). Mermi `Prefabs/Weapons/FireworkRocket.prefab`, efektler `FireworkBurstFx`.
-- **Görünür atar:** sol omuzda (sol = saldırı, sağ = kalkan); form **Sv.1-2** tek tüp → **Sv.3** kalın tüp → **Sv.4** trafik konisi nişangahı → **Sv.5** çift tüp, altın bant (`build_firework.py`).
+- **Görünür atar:** sol omuzda (sol = saldırı, sağ = kalkan); form **Sv.1-2** tek tüp → **Sv.3** kalın tüp → **Sv.4** trafik konisi nişangahı → **Sv.5** çift tüp, altın bant (`build_firework.py`). Crownreach'te omuz arbaleti ve mermi alevli ok (iz ve kıvılcım ateş renklerinde).
 
 | Sv.1 | Sv.2 | Sv.3 | Sv.4 | Sv.5 |
 |---|---|---|---|---|

@@ -240,7 +240,7 @@ namespace BlobSurvivor.Systems.Social
 
         private void OnTransformation(string title, string sub)
         {
-            if (title == FerrisWheelForm.BannerTitle) Unlock(Achievements.FerrisWheel);
+            if (title == FerrisWheelForm.BannerTitle || title == FerrisWheelForm.WindmillTitle) Unlock(Achievements.FerrisWheel);
         }
 
         private void OnGameOver() => EndRun(false);

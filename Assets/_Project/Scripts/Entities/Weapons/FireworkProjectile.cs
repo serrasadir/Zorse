@@ -4,6 +4,7 @@ namespace BlobSurvivor.Entities.Weapons
 {
     // Havai fişek roketi: her atış sıradaki renkte (gövde + iz), durduğu yerde (düşman, duvar ya da menzil sonunda
     // havada) o renkte kıvılcım patlaması. Model X_Firework (beyaz gövde boyanır), Mermi Modellerini Uygula kurar.
+    // Crownreach'te (MapTheme) alevli ok: ortaçağ paletinde boyanmaz, iz ve kıvılcım ateş renklerinde.
     public class FireworkProjectile : Projectile
     {
         private static readonly Color[] Colors =
@@ -15,13 +16,27 @@ namespace BlobSurvivor.Entities.Weapons
             new Color(1f, 0.45f, 0.85f),  // pembe
             new Color(0.55f, 0.95f, 1f),  // camgöbeği
         };
+        private static readonly Color[] FireColors =
+        {
+            new Color(1f, 0.55f, 0.15f),  // turuncu
+            new Color(1f, 0.80f, 0.25f),  // sarı
+            new Color(1f, 0.32f, 0.12f),  // kızıl
+        };
+        private const string ThemedMesh = "FX/Weapons/G_MedFireworkShot"; // MedievalSkinSetup pişirir
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static int s_nextColor;
+        private static Mesh s_themedMesh;
 
         private Renderer _model;
         private TrailRenderer _trailRenderer;
         private MaterialPropertyBlock _block;
         private Color _color;
+        private bool _themed;
+        private MeshFilter _modelFilter;
+        private Mesh _cityMesh;
+        private Material _cityMaterial;
+        private Quaternion _cityRotation;
+        private Vector3 _cityScale;
 
         protected override void Awake()
         {
@@ -29,13 +44,39 @@ namespace BlobSurvivor.Entities.Weapons
             _model = GetComponentInChildren<MeshRenderer>(true);
             _trailRenderer = GetComponent<TrailRenderer>();
             _block = new MaterialPropertyBlock();
+            if (_model != null)
+            {
+                _modelFilter = _model.GetComponent<MeshFilter>();
+                _cityMesh = _modelFilter.sharedMesh;
+                _cityMaterial = _model.sharedMaterial;
+                _cityRotation = _model.transform.localRotation;
+                _cityScale = _model.transform.localScale;
+            }
+        }
+
+        // Havuz sahne değişiminde yaşar (PoolManager): görünüm atış anında haritaya göre, sadece değişince.
+        private void ApplyTheme()
+        {
+            Material themed = BlobSurvivor.Core.MapTheme.WeaponMaterial;
+            if (themed != null && s_themedMesh == null) s_themedMesh = Resources.Load<Mesh>(ThemedMesh);
+            Mesh mesh = themed != null ? s_themedMesh : null;
+            bool want = mesh != null;
+            if (_modelFilter == null || want == _themed) return;
+            _themed = want;
+            _modelFilter.sharedMesh = want ? mesh : _cityMesh;
+            _model.sharedMaterial = want ? themed : _cityMaterial;
+            _model.transform.localRotation = want ? Quaternion.identity : _cityRotation; // mesh +Z'ye pişirili, boyu roketinki kadar
+            _model.transform.localScale = want ? Vector3.one : _cityScale;
+            if (want) _model.SetPropertyBlock(null); // şehir rengi ortaçağ paletini boyamasın
         }
 
         protected override void OnLaunched()
         {
-            _color = Colors[s_nextColor];
+            ApplyTheme();
+            Color[] palette = _themed ? FireColors : Colors;
+            _color = palette[s_nextColor % palette.Length];
             s_nextColor = (s_nextColor + 1) % Colors.Length;
-            if (_model != null)
+            if (_model != null && !_themed)
             {
                 _block.SetColor(BaseColorId, _color);
                 _model.SetPropertyBlock(_block);

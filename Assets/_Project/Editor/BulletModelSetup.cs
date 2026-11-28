@@ -10,7 +10,7 @@ namespace BlobSurvivor.EditorTools
     {
         private const string PaletteMaterialPath = "Assets/_Project/Art/City/Mat_CityPalette.mat";
         private const string TrailMaterialPath = "Assets/_Project/Materials/Mat_BulletTrail.mat";
-        private const float ModelScale = 0.85f;
+        internal const float ModelScale = 0.85f; // MedievalSkinSetup ortaçağ mermisini buna göre boyar
 
         private struct Entry
         {

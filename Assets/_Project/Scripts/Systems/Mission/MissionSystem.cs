@@ -194,8 +194,8 @@ namespace BlobSurvivor.Systems
 
         private bool Begin(MissionType type, BlobTier tier)
         {
-            string foe = GuardEra ? "bekçi" : "polis";
-            string Foe = GuardEra ? "Bekçi" : "Polis";
+            string foe = GuardEra ? MapTheme.Texts.GuardName : MapTheme.Texts.PoliceName;
+            string Foe = MapTexts.Capitalized(foe);
             int level = _growth != null ? _growth.CurrentLevel : 0;
             string title = "GÖREV!";
             string sub;
