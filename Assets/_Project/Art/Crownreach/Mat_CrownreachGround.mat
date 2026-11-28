@@ -49,6 +49,9 @@ Material:
     - _CobbleTile: 2.5
     - _DirtSaturation: 1
     - _DirtTile: 7
+    - _GrassMacro: 1
+    - _GrassMacroPivot: 0.197
+    - _GrassMacroTile: 37
     - _GrassTile: 4
     - _StoneTile: 4
     m_Colors:

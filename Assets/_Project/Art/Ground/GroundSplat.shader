@@ -1,7 +1,8 @@
 // Tek yüzeyde çimen / toprak / arnavut / kaldırım (Crownreach zemini). _Control (CrownreachMapBuilder.BuildGroundControl):
 // R toprak, G arnavut, B kaldırım, A gölge; çimen = kalan. Geçişte doku parlaklığıyla karışır: çimen tutamları toprağa
 // taşar, kenar dağınık. Mobil: ağırlığı sıfır olan doku okunmaz (bölge içinde kontrol + 1 doku), normal map yok,
-// ışık Lambert + SH + gölge (URP Lit'ten ucuz).
+// ışık Lambert + SH + gölge (URP Lit'ten ucuz). Çimende büyük koyu/açık yamalar: aynı çim dokusu _GrassMacroTile
+// ölçeğinde düşük mip'ten okunur (yeni doku yok, sadece çim bölgesinde +1 okuma); açık yama sarıya, koyu yama maviye çalar.
 Shader "BlobSurvivor/GroundSplat"
 {
     Properties
@@ -13,6 +14,9 @@ Shader "BlobSurvivor/GroundSplat"
         _CobbleTex ("Arnavut kaldırımı (alfa = taş)", 2D) = "white" {}
         _FlagTex ("Kaldırım taşı", 2D) = "white" {}
         _GrassTile ("Çimen tekrarı (birim)", Float) = 4
+        _GrassMacroTile ("Çimen yaması ölçeği (birim)", Float) = 37
+        _GrassMacro ("Çimen yaması gücü", Range(0, 5)) = 1
+        _GrassMacroPivot ("Çimen ortalama parlaklığı (doğrusal)", Range(0.05, 1)) = 0.197
         _DirtTile ("Toprak tekrarı (birim)", Float) = 7
         _StoneTile ("Kaldırım tekrarı (birim)", Float) = 4
         _CobbleTile ("Arnavut tekrarı (birim)", Float) = 2.5
@@ -42,6 +46,9 @@ Shader "BlobSurvivor/GroundSplat"
             float4 _CobbleTex_ST;
             float4 _FlagTex_ST;
             float _GrassTile;
+            float _GrassMacroTile;
+            half _GrassMacro;
+            half _GrassMacroPivot;
             float _DirtTile;
             float _StoneTile;
             float _CobbleTile;
@@ -110,6 +117,10 @@ Shader "BlobSurvivor/GroundSplat"
                 {
                     float k = 1.0 / _GrassTile;
                     g = SAMPLE_TEXTURE2D_GRAD(_GrassTex, sampler_GrassTex, uv * k, dx * k, dy * k).rgb;
+                    float km = 1.0 / max(_GrassMacroTile, 1.0); // materyalde yoksa 0 gelir: yama kapalı kalsın
+                    half3 gm = SAMPLE_TEXTURE2D_LOD(_GrassTex, sampler_GrassTex, uv * km + 0.37, 4.5).rgb;
+                    half m = (Lum(gm) / max(_GrassMacroPivot, 0.05h) - 1.0h) * _GrassMacro;
+                    g *= half3(1.0h + m * 1.35h, 1.0h + m, 1.0h + m * 0.7h);
                     hg = wg + 0.05h + Lum(g) * 0.45h;
                 }
                 if (wd > 0.001h || wc > 0.001h)

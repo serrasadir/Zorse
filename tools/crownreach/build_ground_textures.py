@@ -1,6 +1,8 @@
 """Crownreach zemin dokuları: stilize, düşük kontrastlı çim ve toprak (low-poly objelerle aynı dil).
 
-Düz lekeler (posterize değer gürültüsü), seyrek ot tutamı / çakıl; iz, ayak izi, çapraz desen yok. Dokular kenardan
+Düz lekeler (posterize değer gürültüsü), seyrek ot tutamı / çakıl; çimende seyrek yonca kümesi ve minik çiçek
+(küçük: 4 birimlik tekrar göze batmasın; büyük koyu/açık yamalar GroundSplat'ta, dokunun bulanık büyük ölçekli
+okumasından). İz, ayak izi, çapraz desen yok. Dokular kenardan
 kenara döşenir (periyodik gürültü). Çıktı: Assets/_Project/Art/Crownreach/Ground_Grass.png, Ground_Dirt.png
 (GroundSplat: çim 4, toprak 7 birimde bir tekrar).
 
@@ -60,7 +62,44 @@ def grass(rng):
         dark = rng.random() < 0.55
         color = GRASS * (0.86 if dark else 1.13)
         stamp(img, x, y, blade, color, 0.55)
+    details(img)
     return img
+
+
+def cstamp(img, x, y, mask, color, alpha):
+    """stamp, ama (x, y) maskenin ortası."""
+    stamp(img, x - mask.shape[1] // 2, y - mask.shape[0] // 2, mask, color, alpha)
+
+
+def disc(r):
+    n = int(np.ceil(r))
+    yy, xx = np.mgrid[-n:n + 1, -n:n + 1]
+    return ((xx * xx + yy * yy) <= r * r).astype(np.float32)
+
+
+def details(img):
+    """Yonca kümeleri ve minik çiçekler. Ayrı rastgele dizi: toprak dokusu (aynı rng'nin devamı) değişmesin.
+    Boylar oyun kamerasına göre: doku ekranda ~3,5 kat küçülür, 2-3 px'lik ayrıntı kaybolur."""
+    rng = np.random.default_rng(20261129)
+    leaf, dot = disc(4.2), disc(2.0)
+    clover = GRASS * np.array([0.8, 0.93, 0.78], np.float32)       # koyu, hafif mavimsi yeşil
+    for _ in range(55):
+        cx, cy = rng.integers(0, SIZE, 2)
+        for _ in range(rng.integers(3, 7)):                         # küme: birkaç üç yapraklı yonca
+            x, y = cx + rng.integers(-16, 17), cy + rng.integers(-16, 17)
+            for dx, dy in ((0, -4), (-4, 2), (4, 2)):
+                cstamp(img, x + dx, y + dy, leaf, clover, 0.75)
+            cstamp(img, x, y, dot, GRASS * 1.12, 0.6)
+    petals = (np.array([246, 242, 228], np.float32), np.array([250, 214, 92], np.float32),
+              np.array([222, 160, 205], np.float32))
+    petal, center = disc(3.2), disc(1.3)
+    for _ in range(26):
+        cx, cy = rng.integers(0, SIZE, 2)
+        color = petals[rng.integers(0, len(petals))]
+        for _ in range(rng.integers(2, 5)):                         # 2-4 çiçeklik öbek
+            x, y = cx + rng.integers(-14, 15), cy + rng.integers(-14, 15)
+            cstamp(img, x, y, petal, color, 0.9)
+            cstamp(img, x, y, center, np.array([240, 190, 60], np.float32), 0.9)
 
 
 def dirt(rng):
@@ -83,7 +122,9 @@ def main():
     for name, fn in (("Ground_Grass", grass), ("Ground_Dirt", dirt)):
         img = np.clip(fn(rng), 0, 255).astype(np.uint8)
         Image.fromarray(img, "RGB").save(OUT / f"{name}.png")
-        print(name, img.reshape(-1, 3).mean(0).round())
+        lin = np.where(img / 255.0 <= 0.04045, img / 255.0 / 12.92, ((img / 255.0 + 0.055) / 1.055) ** 2.4)
+        lum = float((lin @ np.array([0.3, 0.59, 0.11])).mean())
+        print(name, img.reshape(-1, 3).mean(0).round(), f"doğrusal parlaklık {lum:.3f}")  # çimende _GrassMacroPivot
 
 
 if __name__ == "__main__":
