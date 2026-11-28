@@ -83,3 +83,7 @@ graphify-out.meta
 
 # build_atlas.py ara çıktısı (FBX'ler git'te)
 blender/Crownreach.blend
+
+# Python derleme önbelleği
+__pycache__/
+*.pyc
