@@ -416,7 +416,7 @@ namespace BlobSurvivor.EditorTools
             string summary = $"objeler={built} (bağlı {objs.Count - built}), zemin={groundObjects.Count}, sınırlar=[{string.Join(", ", zLines.Select(z => z.ToString("0.0", CultureInfo.InvariantCulture)))}], " +
                              $"side={side:0.0}, half={half:0}, ada z={zFirst}..{zLast}, başlangıç z={startZ}, burç={(keep != null ? keep.name : "yok")}, Ground={groundInfo}";
             System.IO.File.WriteAllText("Temp/crownreach_build.txt", summary + "\n" + report);
-            Debug.Log("[Crownreach] Kuruldu: " + summary + $", küçük obje (gölgesiz, uzakta çizilmez)={s_smallProps}. NavMesh bake bitince tekrar kaydet (Ctrl+S).");
+            Debug.Log("[Crownreach] Kuruldu: " + summary + $", küçük obje (gölgesiz)={s_smallProps}. NavMesh bake bitince tekrar kaydet (Ctrl+S).");
         }
 
         private static string Fmt(Vector3 v) => string.Format(CultureInfo.InvariantCulture, "({0:0.0},{1:0.0},{2:0.0})", v.x, v.y, v.z);
@@ -588,20 +588,20 @@ namespace BlobSurvivor.EditorTools
 
         // Zemin (Serra + harita kurulu: "patikalar kötü"): çimen, toprak yol, kaldırım taşı ve arnavut tek materyalde
         // (GroundSplat), kenarlar karışım haritasıyla dağınık geçer. Hiyerarşi: dar yollar toprak, geniş ana cadde ve surlu
-        // kasabanın sokakları kaldırım taşı, meydanlar arnavut. Diğerleri (tarla, kıyı, iskele, kale) palet.
+        // kasabanın sokakları kaldırım taşı, meydanlar da kaldırım taşı. Diğerleri (tarla, kıyı, iskele, kale) palet.
         private const float NarrowPath = 2.6f;      // prototip birimi: patikalar 1.9–2.4, caddeler 4.9+
         private const float MainRoad = 4f;          // bundan geniş toprak renkli yol (ana cadde, kuyu kavşağı) kaldırım taşı
         private const float StartProtoZ = 113f; // prototip z: limanda ana cadde, balık pazarı kavşağı (liman → lonca → tarla)
         private static readonly Vector2 TownZ = new Vector2(-8f, 19f); // surlu kasaba (prototip z): dar yol kuralı yok
         private const string GroundMaterialPath = Art + "Mat_CrownreachGround.mat";
         private const string StoneTextures = "Assets/_Project/Art/City/Textures/";
-        private enum GroundKind { Palette, Grass, Dirt, Cobble, Flag, Water, Drop }
+        private enum GroundKind { Palette, Grass, Dirt, Flag, Water, Drop }
         // Prototipin (Crownreach-Detayli.html) taş/avlu renkleri → zemin türü
         private static readonly (Color32 color, GroundKind kind)[] SurfaceKinds =
         {
             (new Color32(0xbe, 0xba, 0xa3, 0xff), GroundKind.Flag),   // townStone: kasaba sokakları
-            (new Color32(0xc4, 0xc1, 0xaa, 0xff), GroundKind.Cobble), // plazaStone: saat kulesi meydanı
-            (new Color32(0xc8, 0xbd, 0xa0, 0xff), GroundKind.Cobble), // paving: pazar meydanı
+            (new Color32(0xc4, 0xc1, 0xaa, 0xff), GroundKind.Flag),   // plazaStone: saat kulesi meydanı
+            (new Color32(0xc8, 0xbd, 0xa0, 0xff), GroundKind.Flag),   // paving: pazar meydanı
             (new Color32(0xb6, 0xb6, 0xa3, 0xff), GroundKind.Flag),   // kale avlusu (sur içi)
             (new Color32(0xd5, 0xcc, 0xaf, 0xff), GroundKind.Dirt),   // arena: mızrak dövüşü kumu (iç disk 3.5 platformunda, altında kalır)
             (new Color32(0xb3, 0xac, 0x93, 0xff), GroundKind.Dirt),   // garnizon talim avlusu
@@ -666,7 +666,6 @@ namespace BlobSurvivor.EditorTools
             // Çim ve toprak stilize (tools/crownreach/build_ground_textures.py), taşlar Med_* (elle boyanmış)
             mat.SetTexture("_GrassTex", AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "Ground_Grass.png"));
             mat.SetTexture("_DirtTex", AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "Ground_Dirt.png"));
-            mat.SetTexture("_CobbleTex", AssetDatabase.LoadAssetAtPath<Texture2D>(StoneTextures + "Med_Cobble.png"));
             mat.SetTexture("_FlagTex", AssetDatabase.LoadAssetAtPath<Texture2D>(StoneTextures + "Med_Flagstone.png"));
             EditorUtility.SetDirty(mat);
             return mat;
@@ -745,7 +744,7 @@ namespace BlobSurvivor.EditorTools
         }
 
         // Zeminin karışım haritası (GroundSplat._Control): parçalar dünya xz'sinde türlerine göre boyanır (üstteki kazanır),
-        // kenarlar bulanıklaştırılıp gürültüyle dalgalanır. R toprak, G arnavut, B kaldırım, A gölge (geniş lekeler +
+        // kenarlar bulanıklaştırılıp gürültüyle dalgalanır. R toprak, B kaldırım, A gölge (geniş lekeler +
         // döşeli alanın iç kenarı hafif koyu). Çimen ve palet = kalan.
         private sealed class GroundControl
         {
@@ -755,7 +754,8 @@ namespace BlobSurvivor.EditorTools
             private const float StoneOverDirt = 0.05f;
             private readonly float x0, z0;
             private readonly int w, h;
-            private readonly byte[] kind;            // 0 çimen/palet, 1 toprak, 2 arnavut, 3 kaldırım
+            private const byte Dirt = 1, Flag = 2;
+            private readonly byte[] kind;            // 0 = çimen/palet
             private readonly float[] top;
 
             public GroundControl(Rect area)
@@ -769,7 +769,7 @@ namespace BlobSurvivor.EditorTools
 
             public void Paint(GroundSource g, Comp c, GroundKind k)
             {
-                byte value = k == GroundKind.Dirt ? (byte)1 : k == GroundKind.Cobble ? (byte)2 : k == GroundKind.Flag ? (byte)3 : (byte)0;
+                byte value = k == GroundKind.Dirt ? Dirt : k == GroundKind.Flag ? Flag : (byte)0;
                 float priority = c.max.y - c.offset + LayerBias(c);
                 for (int t = 0; t + 2 < c.tris.Count; t += 3)
                 {
@@ -797,8 +797,8 @@ namespace BlobSurvivor.EditorTools
                     int idx = j * w + i;
                     // Kavşakta toprak yol ile taş aynı yükseklikte: taş kazanır (ana cadde kesintisiz).
                     bool wins = priority >= top[idx];
-                    if (kind[idx] == 1 && value >= 2 && priority > top[idx] - StoneOverDirt) wins = true;
-                    if (kind[idx] >= 2 && value == 1 && priority < top[idx] + StoneOverDirt) wins = false;
+                    if (kind[idx] == Dirt && value == Flag && priority > top[idx] - StoneOverDirt) wins = true;
+                    if (kind[idx] == Flag && value == Dirt && priority < top[idx] + StoneOverDirt) wins = false;
                     if (!wins) continue;
                     top[idx] = priority;
                     kind[idx] = value;
@@ -809,9 +809,9 @@ namespace BlobSurvivor.EditorTools
 
             public Texture2D Bake(string path)
             {
-                var weights = new float[3][];
+                var weights = new float[2][]; // toprak, kaldırım
                 float[] broad = Noise(4f, 1), small = Noise(1.2f, 2), fine = Noise(0.5f, 3);
-                for (int ch = 0; ch < 3; ch++)
+                for (int ch = 0; ch < 2; ch++)
                 {
                     var mask = new float[w * h];
                     for (int i = 0; i < mask.Length; i++) mask[i] = kind[i] == ch + 1 ? 1f : 0f;
@@ -821,7 +821,7 @@ namespace BlobSurvivor.EditorTools
                         // Toprak yol taş caddeye girdiği yerde taşın altında sürer (sonra taş keser): kavşakta çim boşluğu kalmaz.
                         var near = (float[])mask.Clone();
                         Blur(near, Mathf.RoundToInt(2f * DirtSoft / Px));
-                        for (int i = 0; i < mask.Length; i++) if (kind[i] >= 2 && near[i] > 0.01f) mask[i] = 1f;
+                        for (int i = 0; i < mask.Length; i++) if (kind[i] == Flag && near[i] > 0.01f) mask[i] = 1f;
                     }
                     Blur(mask, Mathf.Max(1, Mathf.RoundToInt((dirt ? DirtSoft : StoneSoft) / Px)));
                     float amp = dirt ? 0.22f : 0.07f, lo = dirt ? 0.32f : 0.42f, hi = dirt ? 0.68f : 0.58f;
@@ -835,11 +835,8 @@ namespace BlobSurvivor.EditorTools
                 var paved = new float[w * h];
                 for (int i = 0; i < paved.Length; i++)
                 {
-                    float sum = weights[0][i] + weights[1][i] + weights[2][i];
-                    weights[0][i] *= 1f - Mathf.Min(1f, weights[1][i] + weights[2][i]); // taş toprağın üstünde
-                    sum = weights[0][i] + weights[1][i] + weights[2][i];
-                    if (sum > 1f) for (int ch = 0; ch < 3; ch++) weights[ch][i] /= sum;
-                    paved[i] = Mathf.Min(1f, sum);
+                    weights[0][i] *= 1f - weights[1][i]; // taş toprağın üstünde
+                    paved[i] = weights[0][i] + weights[1][i];
                 }
                 var pavedBlur = (float[])paved.Clone();
                 Blur(pavedBlur, Mathf.RoundToInt(0.9f / Px));
@@ -849,7 +846,7 @@ namespace BlobSurvivor.EditorTools
                 {
                     float shade = 0.86f + 0.14f * Mathf.Clamp01((macroA[i] * 0.65f + macroB[i] * 0.35f - 0.15f) / 0.7f);
                     shade *= 1f - 0.35f * Mathf.Clamp01(paved[i] - pavedBlur[i]);
-                    pixels[i] = new Color32(Byte(weights[0][i]), Byte(weights[1][i]), Byte(weights[2][i]), Byte(shade));
+                    pixels[i] = new Color32(Byte(weights[0][i]), 0, Byte(weights[1][i]), Byte(shade));
                 }
                 var tex = new Texture2D(w, h, TextureFormat.RGBA32, false, true);
                 tex.SetPixels32(pixels);
@@ -1124,18 +1121,13 @@ namespace BlobSurvivor.EditorTools
         // ---------- objeler ----------
 
         // Küçük objeler (fıçı, sandık, fener, kova...) her biri tek tek yenir, tek mesh'e birleştirilemez. Mobil yükü
-        // için gölge atmazlar ve ekranda çok küçülünce (kamera uzaklaşınca) çizilmezler. Yenince obje pasif olur.
+        // için gölge atmazlar. Ekranda küçülünce gizlenmezler (LODGroup yok): telefonda tarla bir anda boşalıyordu ama yeniyordu.
         private const float SmallProp = 1.5f;        // dünya birimi: en uzun kenar bundan kısa
-        private const float SmallPropCull = 0.015f;  // ekran yüksekliğinin bu oranından küçükse çizilmez
         private static int s_smallProps;
 
         private static void MakeSmallProp(GameObject root)
         {
-            var renderers = root.GetComponentsInChildren<MeshRenderer>();
-            foreach (MeshRenderer r in renderers) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            var lod = root.AddComponent<LODGroup>();
-            lod.SetLODs(new[] { new LOD(SmallPropCull, renderers) });
-            lod.RecalculateBounds();
+            foreach (MeshRenderer r in root.GetComponentsInChildren<MeshRenderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             s_smallProps++;
         }
 
@@ -1158,11 +1150,11 @@ namespace BlobSurvivor.EditorTools
                     var mr = model.AddComponent<MeshRenderer>();
                     mr.sharedMaterial = palette;
                     if (part.kind == "MillBlades") AddMillSpin(model);
-                    else if (o.kind != "animal") GameObjectUtility.SetStaticEditorFlags(model, StaticEditorFlags.BatchingStatic);
+                    else if (!Wanders(o)) GameObjectUtility.SetStaticEditorFlags(model, StaticEditorFlags.BatchingStatic);
                     if (slurp == null) slurp = p.mesh;
                     index++;
                 }
-            if (o.kind != "animal") GameObjectUtility.SetStaticEditorFlags(root, StaticEditorFlags.BatchingStatic);
+            if (!Wanders(o)) GameObjectUtility.SetStaticEditorFlags(root, StaticEditorFlags.BatchingStatic);
 
             // Tam boy (riders dahil): yeme alanı ve yükseklik.
             Bounds full = o.bounds;
@@ -1207,7 +1199,7 @@ namespace BlobSurvivor.EditorTools
                 so.FindProperty("_obstacle").objectReferenceValue = obstacle.GetComponent<BoxCollider>();
             }
 
-            if (o.kind == "animal") AddWander(root, o); // gezer: yürüyüş engeli, NavMesh deliği ve sabit yeme alanı yok
+            if (Wanders(o)) AddWander(root, o); // gezer: yürüyüş engeli, NavMesh deliği ve sabit yeme alanı yok
             else if (zoneWall)
             {
                 // Yenince yol açılsın: kalıcı delik yerine taşıyıcı engel (kale halka duvarları gibi).
@@ -1241,7 +1233,7 @@ namespace BlobSurvivor.EditorTools
             }
 
             // Görünür boy ayak izinden çok büyükse (ağaç tacı, bayraklı burç) görünür boy kadar tetikleyici yeme alanı.
-            if (!building && o.kind != "animal" && boxes.Count == 1 && full.size.x * full.size.z > boxes[0].size.x * boxes[0].size.z * 1.5f)
+            if (!building && !Wanders(o) && boxes.Count == 1 && full.size.x * full.size.z > boxes[0].size.x * boxes[0].size.z * 1.5f)
             {
                 var zoneGo = new GameObject(CityConsumable.EatZoneName) { layer = root.layer };
                 zoneGo.transform.SetParent(root.transform, false);
@@ -1257,8 +1249,12 @@ namespace BlobSurvivor.EditorTools
             return root;
         }
 
-        // ---------- gezinen hayvanlar ----------
+        // ---------- gezinenler: hayvanlar ve cadı ----------
         private const float AnimalReach = 2f;     // alan, hayvanın yerinden her yöne en fazla bu kadar
+        private const float WitchReach = 3f;
+
+        private static bool Wanders(Obj o) => o.kind == "animal" || o.kind == "witch";
+
         private const float AnimalStep = 0.1f;
 
         private static void AddWander(GameObject root, Obj o)
@@ -1272,6 +1268,7 @@ namespace BlobSurvivor.EditorTools
         // Yüz: ayakların ortasından en yüksek noktalara (baş, boynuz, ibik) doğru.
         private static Vector3 FaceOf(Obj o)
         {
+            if (o.kind == "witch") return Vector3.back; // şapkanın ucu arkaya kıvrık; prototipte yüzü +z
             float lo = o.bounds.min.y + o.bounds.size.y * 0.1f, hi = o.bounds.max.y - o.bounds.size.y * 0.06f;
             Vector3 feet = Vector3.zero, head = Vector3.zero;
             int nf = 0, nh = 0;
@@ -1291,8 +1288,8 @@ namespace BlobSurvivor.EditorTools
             s_animalAreas.Clear();
             Rect Foot(Bounds b) => Rect.MinMaxRect(b.min.x, b.min.z, b.max.x, b.max.z);
             float Half(Obj a) => a.verts.Max(v => new Vector2(v.x - a.bounds.center.x, v.z - a.bounds.center.z).magnitude); // dönünce de sığsın
-            List<Obj> animals = objs.Where(o => o.kind == "animal" && o.supporter == null).ToList();
-            List<Rect> solid = objs.Where(o => o.kind != "animal" && o.supporter == null).Select(o => Foot(o.bounds)).ToList();
+            List<Obj> animals = objs.Where(o => Wanders(o) && o.supporter == null).ToList();
+            List<Rect> solid = objs.Where(o => !Wanders(o) && o.supporter == null).Select(o => Foot(o.bounds)).ToList();
             var areas = animals.Select(a => new Rect(a.bounds.center.x, a.bounds.center.z, 0f, 0f)).ToList();
             for (bool grew = true; grew;)
             {
@@ -1304,7 +1301,8 @@ namespace BlobSurvivor.EditorTools
                         if (side == 0) r.xMin -= AnimalStep; else if (side == 1) r.xMax += AnimalStep;
                         else if (side == 2) r.yMin -= AnimalStep; else r.yMax += AnimalStep;
                         Vector3 c = animals[i].bounds.center;
-                        if (c.x - r.xMin > AnimalReach || r.xMax - c.x > AnimalReach || c.z - r.yMin > AnimalReach || r.yMax - c.z > AnimalReach) continue;
+                        float reach = animals[i].kind == "witch" ? WitchReach : AnimalReach;
+                        if (c.x - r.xMin > reach || r.xMax - c.x > reach || c.z - r.yMin > reach || r.yMax - c.z > reach) continue;
                         Rect Grown(Rect q, float m) => Rect.MinMaxRect(q.xMin - m, q.yMin - m, q.xMax + m, q.yMax + m);
                         Rect body = Grown(r, Half(animals[i]));
                         if (solid.Any(s => s.Overlaps(body))) continue;

@@ -119,7 +119,7 @@ for(let z=northEdge+1;z<56;z+=2)terrainStrip(z);
 const floor=new T.Mesh(new T.PlaneGeometry(1500,1500),new T.ShadowMaterial({opacity:.15}));floor.rotation.x=-Math.PI/2;floor.position.y=-2.89;floor.receiveShadow=true;scene.add(floor);
 function mill(x,z){place(x,ground(z),z,.12,()=>{cyl(0,2.2,0,3.35,4.4,3.35,cream);cyl(0,4.9,0,2.83,1.55,2.83,cream);shape('cone',0,6.42,0,3.7,2.2,3.7,red);cyl(0,3.9,0,3.5,.23,3.5,wood);box(0,.95,1.6,.85,1.9,.22,wood);moving(0,4.85,1.89,'mill',()=>{for(let i=0;i<4;i++){let t=i*Math.PI/2;function blade(x,y,w,h,c){box(x*Math.cos(t)-y*Math.sin(t),x*Math.sin(t)+y*Math.cos(t),0,w,h,.16,c,0,0,t)}blade(0,1.8,.19,3.6,wood);blade(.75,2.28,.10,2.46,oak);blade(.38,2.28,.74,2.4,'#f8e5b5');for(let j=0;j<4;j++)blade(.38,1.25+j*.65,.79,.09,oak)}cyl(0,0,.13,.53,.45,.53,dark,Math.PI/2)})})}
 function fountain(x,z,well=false){place(x,ground(z),z,0,()=>{const r=well?1.38:2;cyl(0,.24,0,r*2+.45,.45,r*2+.45,shade);cyl(0,.65,0,r*2,.59,r*2,stone);cyl(0,.96,0,r*1.62,.07,r*1.62,well?'#426f75':water);for(let i=0;i<12;i++){let a=i*Math.PI/6;box(Math.sin(a)*r,.98,Math.cos(a)*r,r*.56,.27,.31,'#c5c3a7',0,a)}if(well){for(let a of [-1,1])box(a*1.1,1.88,0,.25,2.5,.27,wood);box(0,3.14,0,2.8,.27,.3,oak);box(.35,2.13,0,.055,1.9,.055,wood);barrel(.35,0,.48)}else{cyl(0,1.63,0,.76,1.38,.76,stone);cyl(0,2.28,0,2.1,.31,2.1,stone);cyl(0,2.46,0,1.76,.09,1.76,water);for(let i=0;i<5;i++)ball(Math.sin(i)*.3,2.75+i*.09,Math.cos(i)*.3,.24,.6,.24,'#c9e9d9')}})}
-function stall(x,z,c,angle=0){place(x,ground(z),z,angle,()=>{box(0,.92,0,3.2,.27,1.7,oak);for(let a of [-1,1])for(let b of [-1,1])box(a*1.4,1.25,b*.68,.17,2.5,.17,wood);for(let i=0;i<7;i++){let k=i%2?cream:c;box((i-3)*.5,2.64,0,.51,.18,2.44,k,-.13);box((i-3)*.5,2.59,1.18,.5,.33,.13,k)}for(let i=0;i<10;i++)food((i%5-2)*.49,1.23,(i<5?-.3:.3),pick(['#d99437','#c44f2d','#e4bf69','#8d9f46']),.43);barrel(1.99,.37,.73)})}
+function stall(x,z,c,angle=0,keg=[1.99,.37]){place(x,ground(z),z,angle,()=>{box(0,.92,0,3.2,.27,1.7,oak);for(let a of [-1,1])for(let b of [-1,1])box(a*1.4,1.25,b*.68,.17,2.5,.17,wood);for(let i=0;i<7;i++){let k=i%2?cream:c;box((i-3)*.5,2.64,0,.51,.18,2.44,k,-.13);box((i-3)*.5,2.59,1.18,.5,.33,.13,k)}for(let i=0;i<10;i++)food((i%5-2)*.49,1.23,(i<5?-.3:.3),pick(['#d99437','#c44f2d','#e4bf69','#8d9f46']),.43);if(keg)barrel(keg[0],keg[1],.73)})}
 function animal(x,z,type){let big=type==='cow'?1.45:type==='chicken'?.47:1,c=({cow:'#e4d5af',chicken:'#f6e3bf',sheep:'#ede1c1',pig:'#d89787'})[type];place(x,ground(z),z,rand()*6,()=>{for(let a of [-1,1])for(let b of [-1,1])box(a*.36*big,.29*big,b*.23*big,.18*big,.57*big,.18*big,dark);box(0,.76*big,0,1.16*big,.68*big,.74*big,c);box(.67*big,1.04*big,0,.52*big,.55*big,.53*big,c);box(.81*big,1.1*big,.28*big,.1*big,.09*big,.035,dark);if(type==='cow'){box(-.24*big,.8*big,.38*big,.4*big,.4*big,.04,wood);for(let a of [-1,1])box(.56*big,1.4*big,a*.19*big,.12,.27,.12,cream)}if(type==='chicken'){box(.78*big,1.37*big,0,.19,.15,.14,red);box(big,1.02*big,0,.17,.12,.14,gold)}})}
 // Layout helpers in world units: every lane is given by its edges so pieces meet flush and never overlap
 // another colour (overlapping coplanar ground flickers in Unity).
@@ -161,7 +161,9 @@ function innsign(x,z,ang=0){at(x,ground(z),z,ang,()=>{post(0,0,2.8);box(.45,2.6,
 function tables(x,z){at(x,ground(z),z,0,()=>{box(0,.72,0,1.5,.12,.8,oak);for(const a of [-1,1]){box(a*.6,.35,0,.12,.7,.6,wood);box(0,.42,a*.72,1.4,.1,.3,oak)}for(const u of [-.4,.3])cyl(u,.86,.1,.18,.24,.18,'#a5703f');barrel(1.3,.5,.7);barrel(1.3,-.4,.7)})}
 function planters(x,z,w,d,h){at(x,ground(z),z,0,()=>{for(const b of [-1,1]){box(b*w*.32,h*.39+.08,d/2+.16,w*.2,.18,.22,wood);for(let i=0;i<3;i++)ball(b*w*.32+(i-1)*w*.06,h*.39+.24,d/2+.16,.17,.17,.17,flowerC[(i+(b>0?1:0)+Math.abs(Math.round(x)))%4])}})}
 function lamppost(x,z,ang=0){at(x,ground(z),z,ang,()=>{box(0,.15,0,.55,.3,.55,stone);box(0,1.7,0,.28,3.3,.28,wood);box(0,1.15,0,.36,.32,.36,iron);box(.72,3.28,0,1.75,.22,.22,oak);box(.38,2.85,0,.95,.15,.15,oak,0,0,.72);box(1.42,3.02,0,.04,.32,.04,dark);shape('cone',1.42,2.74,0,.56,.3,.56,dark);box(1.42,2.38,0,.42,.52,.42,'#ffd86a');for(const a of [-1,1])for(const b of [-1,1])box(1.42+a*.21,2.38,b*.21,.06,.54,.06,dark);box(1.42,2.08,0,.52,.08,.52,dark)})}
-function crates(x,z){at(x,ground(z),z,0,()=>{crate(0,0,.88);crate(1,0,.88);crate(0,1,.88);barrel(1,1,.8)})}
+// Sandık öbeği: [tür k sandık / f fıçı, dx, dz, açı]. Verilmezse konuma göre düzensiz bir öbek (ızgara değil; rand() yok).
+const crateMix=[[['k',0,0,.35],['k',.8,.15,-.6],['f',.45,.8]],[['k',0,0,-.5],['k',.35,.8,.9],['f',.95,.3]],[['k',.1,0,.2],['f',.85,-.1],['f',.6,.65]]];
+function crates(x,z,list=crateMix[Math.abs(Math.round(x*3+z))%3]){at(x,ground(z),z,0,()=>{for(const [t,u,v,a=0] of list)t==='k'?at(u,0,v,a,()=>crate(0,0,.88)):barrel(u,v,.8)})}
 // Farmland: two worked fields round the well junction. The gate farms sell at their door; the north farms keep
 // their stock in closed pens with hay beside them.
 lane(-2.96,19.5,2.96,72.4);lane(-2.96,83,2.96,127.8);   // main road, split around the guild square
@@ -170,7 +172,7 @@ cyl(0,.12,31,cityX(11),.22,11,'#e4cc98');fountain(0,31,true);
 for(let side of [-1,1]){let cx=side*12;place(cx,0,40,0,()=>{box(0,.14,0,14.3,.28,10.8,'#986f3e');for(let i=0;i<12;i++){let x=(i-5.5)*1.08;box(x,.28,0,.77,.16,10.2,'#ac8349');for(let j=0;j<14;j++){let z=(j-6.5)*.7;if(side<0){let h=.83+rand()*.36;box(x,h/2+.32,z,.19,h,.2,'#cca342');box(x,.48+h,z,.33,.55,.31,pick(['#e7be50','#f2d16c','#e9ae40']));box(x+.15,.64,z,.13,.57,.16,'#b99839',0,0,-.4)}else{let c=i<4?'#709b53':i<7?'#e48a35':i<10?'#d77c39':'#d9cfad';ball(x,.52,z,.64,.57,.62,c);box(x,.82,z,.13,.24,.15,'#719044')}}}fence(0,5.65,14.8);fence(side*7.45,0,11.3,Math.PI/2);fence(-3.9,-5.65,6.8);box(0,1.2,0,.18,2.4,.19,wood);box(0,1.68,0,1.4,.24,.22,oak);box(0,1.83,0,.61,.74,.49,red);ball(0,2.43,0,.62,.62,.6,cream);cyl(0,2.72,0,.94,.16,.94,gold)})}
 mill(-23.5,42);mill(24,39);
 house(P(-24.2),26,4.4,5,2.85,red);house(P(24.2),26,4.7,5.2,2.9,'#be6744');stall(P(-19.8),26,red);stall(P(18.9),26,blue);
-basket(P(-16.6),26.3,'#c55630');basket(P(15.9),26.3,'#d2a250');crates(-25,21.6);crates(23.5,21.6);laundry(-28.6,26,3.4,Math.PI/2);cart(P(28.9),25.5);
+basket(P(-16.6),26.3,'#c55630');basket(P(15.9),26.3,'#d2a250');crates(-25,21.6);crates(23.5,21.6,[['k',0,.04,2.27],['k',1,0],['k',0,.94,1.92]]);laundry(-28.6,26,3.4,Math.PI/2);cart(P(28.9),25.5);
 for(let [x,z] of [[-24,34],[-25,30],[-25,38],[29.1,44.0],[17.36,58.4]])tree(x,z,.87,true);   // doğudaki ikisi şapele yer açtı
 house(P(-18.6),51.5,3.6,3.2,2,'#b45e3e');house(P(18.6),51.5,3.5,3.1,1.9,'#916345');
 pen(-12.2,51.3,7,5,[[-2,-1,'sheep'],[.5,1,'sheep'],[2,-.8,'sheep']]);hay(-9.45,55.35,3);
@@ -206,7 +208,7 @@ lane(-6.05,0,6.05,.9,plazaStone);lane(-6.05,7.1,6.05,8,plazaStone);lane(-4.66,.9
  for(let i=0;i<150;i++){const x=-5.9+hash(i,5)*11.8,z=.15+hash(i,6)*7.7,w=.38+hash(i,7)*.38;if(Math.abs(x)<2&&Math.abs(z-4)<2)continue;
   box(x,1.13,z,w,.028,.3,['#a9aa98','#d0cab4','#bab9a4'][Math.floor(hash(i,8)*3)])}}
 for(let i=0;i<190;i++){let z=-6+rand()*23,x=rand()*4.65-2.33,w=.38+rand()*.38,c=pick(['#a9aa98','#d0cab4','#bab9a4']);if(z>-.4&&z<8.4)continue;box(cityX(x),1.13,z,w,.028,.3,c)}
-clocktower(0,4,0,.85);at(0,1,4,0,()=>{bench(cityX(-3),0);bench(cityX(3),0)});
+clocktower(0,4,0,.85);
 for(const s of [-1,1]){
  const a=s<0?Math.PI:0;
  if(s<0)alchemist(-11,13.2,0,.85);else tavern(10.6,13.1,0,.92);   // güneybatı simyacı, güneydoğu han: ikisi de sokağa ve kameraya dönük   // güneydoğu evi han: önü sokağa ve kameraya açıkgarden(P(s*15.35),13.2,3,3.1,a);
@@ -217,7 +219,7 @@ for(const s of [-1,1]){
 house(P(-23),12.4,3.7,5.8,2.7,'#956645');fountain(P(-23),7.2,true);house(P(-22.9),-1.5,4,4,3.1,'#668587');
 house(P(23),13.1,4,4.6,3.2,'#bc6144');house(P(23),6.9,3.1,4.2,2.7,blue);
 for(const s of [-1,1]){planters(s*11,7.7,4.7,4.1,3.4);planters(s*11,-1,4.5,5.5,3.6)}planters(-23,12.4,3.7,5.8,2.7);planters(-22.9,-1.5,4,4,3.1);planters(23,13.1,4,4.6,3.2);planters(23,6.9,3.1,4.2,2.7);tower(cityX(18.7),-2.6,1,3.1,6.6,true);
-stall(P(-6.6),13.2,'#ad803a',Math.PI/2);crates(-6.6,8.6);crates(21.3,1);forge(-6.3,-2.95,0,.68);anvil(-4.5,-.7,0,.68);grindstone(-7.9,-.7,0,.68);oven(6,-2.6);breadtable(6,-.75);laundry(11,10.55,3.4);tavernset(7.1,12.6,.3,0,.68);tavernset(7.1,14.7,0,1,.68);spit(7.3,10.1,0,.7);
+stall(P(-6.6),13.2,'#ad803a',Math.PI/2,null);crates(-6.6,8.6,[['k',-.09,.17,2.09],['k',1,0],['f',.53,.83]]);crates(21.3,1,[['k',1,.04,-.35],['f',.14,.07]]);forge(-6.3,-2.95,0,.68);anvil(-4.5,-.7,0,.68);grindstone(-7.9,-.7,0,.68);oven(6,-2.6);breadtable(6,-.75);laundry(11,10.55,3.4);tavernset(7.1,12.6,.3,0,.68);tavernset(7.1,14.7,0,1,.68);spit(7.3,10.1,0,.7);
 place(P(-22.9),1,1.9,0,()=>{for(let i=0;i<6;i++)cyl(i%3*.47,Math.floor(i/3)*.42+.25,0,.43,1.1,.43,oak,Math.PI/2);for(let i=0;i<3;i++)ball(-1.2+i*.48,.41,0,.65,.86,.65,'#c4ae84')});
 for(const z of [-3.5,10,14.5])for(const s of [-1,1])lamppost(s*3.75,z,s<0?0:Math.PI);
 // Street lamps along the main road (the arm reaches over the road).
@@ -225,7 +227,7 @@ for(const [x,z] of [[-3.6,37],[3.6,43],[-3.6,66],[3.6,66],[3.6,87.5],[3.6,99.5],
 
 // Garrison: lateral service lanes leave the middle open for a siege encounter.
 path(0,-20,36,21,'#b3ac93');for(let z of [-11.5,-25.3])path(0,z,40,2.1,'#cac2a8');for(let s of [-1,1]){wall(cityX(s*21),-20,24,4.2,Math.PI/2,2);tower(cityX(s*21),-9,2,3.35,5.5);tower(cityX(s*21),-30.5,2,3.6,6.45);house(s*15.7,-17,4.9,8.5,3.4,s<0?'#87563d':'#657b80');flag(cityX(s*12),5,-18,red)}
-at(0,2,0,0,()=>{for(let i=0;i<4;i++){let x=cityX(-8.8+i*1.8);box(x,.85,-21,.18,1.7,.2,wood);for(let j=0;j<3;j++)shape('round',x,1.95,-21+j*.06,1.38-j*.44,.11,1.38-j*.44,[cream,red,gold][j],Math.PI/2)}for(let i=0;i<4;i++){let x=cityX(-8.8+i*1.8);for(const [u,v] of [[.18,.14],[-.2,-.08],[.05,-.28]].slice(0,2+i%2)){box(x+u,1.95+v,-20.62,.04,.04,.55,wood);box(x+u,1.95+v,-20.38,.12,.12,.06,i%2?red:cream)}}for(let i=0;i<3;i++){let x=cityX(-9+i*2.05);box(x,1,-16,.21,2,.24,wood);box(x,1.48,-16,1.32,.23,.24,wood);box(x,1.56,-16,.67,.89,.56,'#ae8b55');ball(x,2.27,-16,.65,.67,.64,oak)}for(let i=0;i<8;i++)crate(cityX(13.5)+i%4*1.17,-23.1-Math.floor(i/4)*1.2,1.05);for(let i=0;i<3;i++)barrel(cityX(18.7),-22.5-i,.88);for(let x of [cityX(8.5)-1.5,cityX(8.5)+1.5]){box(x,.82,-14,.16,1.6,.23,wood)}box(cityX(8.5),1.2,-14,3.25,.21,.28,wood);for(let i=0;i<5;i++){box(cityX(8.5)-1.2+i*.55,1.26,-13.8,.09,2.53,.09,wood);shape('cone',cityX(8.5)-1.2+i*.55,2.65,-13.8,.27,.46,.27,shade)}
+at(0,2,0,0,()=>{for(let i=0;i<4;i++){let x=cityX(-8.8+i*1.8);box(x,.85,-21,.18,1.7,.2,wood);for(let j=0;j<3;j++)shape('round',x,1.95,-21+j*.06,1.38-j*.44,.11,1.38-j*.44,[cream,red,gold][j],Math.PI/2)}for(let i=0;i<4;i++){let x=cityX(-8.8+i*1.8);for(const [u,v] of [[.18,.14],[-.2,-.08],[.05,-.28]].slice(0,2+i%2)){box(x+u,1.95+v,-20.62,.04,.04,.55,wood);box(x+u,1.95+v,-20.38,.12,.12,.06,i%2?red:cream)}}for(let i=0;i<3;i++){let x=cityX(-9+i*2.05);box(x,1,-16,.21,2,.24,wood);box(x,1.48,-16,1.32,.23,.24,wood);box(x,1.56,-16,.67,.89,.56,'#ae8b55');ball(x,2.27,-16,.65,.67,.64,oak)}for(const [u,v,a] of [[16.4,-23.1,.3],[17.2,-23.35,-.5],[16.85,-24.1,.9],[18.7,-24.2,.15],[19.4,-23.6,-.7]])at(u,0,v,a,()=>crate(0,0,1.05));for(let i=0;i<3;i++)barrel(cityX(18.7),-22.5-i,.88);for(let x of [cityX(8.5)-1.5,cityX(8.5)+1.5]){box(x,.82,-14,.16,1.6,.23,wood)}box(cityX(8.5),1.2,-14,3.25,.21,.28,wood);for(let i=0;i<5;i++){box(cityX(8.5)-1.2+i*.55,1.26,-13.8,.09,2.53,.09,wood);shape('cone',cityX(8.5)-1.2+i*.55,2.65,-13.8,.27,.46,.27,shade)}
 for(const x of [cityX(-15),cityX(-8)]){for(let i=0;i<6;i++)box(x,.3+i*.32,-26,(4.1-i*.6),.39,3.9,i%2?'#c3a56f':'#ddc495');box(x,.64,-23.99,.84,1.25,.07,dark)}
 });cart(10,-23);
 // Sökülmüş mancınık: açık ahşap, güverte yok, bir teker çıkmış (köşe takozda), kolu yerde. Boss mancınığıyla karışmaz.
@@ -279,9 +281,9 @@ for(const [x,z,w,d,h,color] of [
  [-20.57,85.8,4.9,5.4,3.3,'#a85b43'],[-9.68,86.3,4.4,5.3,3.7,'#708783'],
  [9.68,86.3,4.7,5.1,3.4,'#ad684c'],[20.57,86,4,5.3,2.9,'#657e86']
 ])house(P(x),z,w,d,h,color);
-for(const [x,c] of [[-16.2,red],[-11.7,'#668b79'],[-7.2,'#d29b41'],[6.6,blue],[11.1,'#5d8d74'],[15.6,'#bd9041']])stall(P(x),74.2,c);
-for(const [x,c] of [[-16.2,'#5d8d74'],[-11.7,gold],[-7.2,red],[6.6,'#bd9041'],[11.1,red],[15.6,blue]])stall(P(x),81.2,c,Math.PI);   // facing row
-fountain(0,77.7,true);at(0,0,77.7,0,()=>{bench(-3.6,0);bench(3.6,0)});
+for(const [x,c,keg] of [[-16.2,red,[6.86,-.66]],[-11.7,'#668b79'],[-7.2,'#d29b41'],[6.6,blue],[11.1,'#5d8d74',[-1.61,-.5]],[15.6,'#bd9041',[-5.98,.37]]])stall(P(x),74.2,c,0,keg);
+for(const [x,c,keg] of [[-16.2,'#5d8d74'],[-11.7,gold,[6.04,.76]],[-7.2,red],[6.6,'#bd9041',null],[11.1,red],[15.6,blue]])stall(P(x),81.2,c,Math.PI,keg);   // facing row
+fountain(0,77.7,true);for(const s of [-1,1])at(s*2.1,0,77.7,Math.PI/2,()=>bench(0,0));
 basket(P(-18.6),77.7,'#c55630');basket(P(18.6),77.7,'#d2a250');for(const x of [-18.9,18.9])for(const z of [72.9,82.5])flag(x,0,z,x<0?red:blue);
 garden(P(14.3),68,3,3.1);garden(P(-16),85.8,3,3.1,Math.PI);laundry(-9.68,89.4,3.4);laundry(20.57,89.2,3);
 // Çömlekçiler (batı): fırın, çark, kurutma rafı, küp yığınları. Boyahane (doğu yolu boyunca): askılar ve tekneler.
@@ -529,10 +531,10 @@ function thatchcottage(x,z,w,d,h,roof,angle=0){place(x,ground(z),z,angle,()=>{
  barrel(w*.62,d*.3,.66);
 })}
 // Liman meyhanesi bahçesi: fener dizisi, balık ızgarası, musluklu fıçı sehpası (masalar tavernset).
-function lanternline(x,z,len=11,ang=0){at(x,ground(z),z,ang,()=>{const n=Math.round(len/3);for(let i=0;i<n;i++)lanternspan(-len/2+i*len/n,len/n,i===0)})}
-// Fener dizisinin bir aralığı (direk + sarkan ip + 3 fener): her aralık ayrı yenebilir, uzun dizi Giant olmasın.
-function lanternspan(a,L,first){at(a,0,0,0,()=>{
- if(first)post(0,0,2.8);post(L,0,2.8);const m=6;
+function lanternline(x,z,len=11,ang=0){at(x,ground(z),z,ang,()=>{const n=Math.round(len/3);for(let i=0;i<n;i++)lanternspan(-len/2+i*len/n,len/n)})}
+// Fener dizisinin bir aralığı (iki direk + sarkan ip + 3 fener): her aralık ayrı yenebilir, uzun dizi Giant olmasın.
+function lanternspan(a,L){at(a,0,0,0,()=>{
+ post(0,0,2.8);post(L,0,2.8);const m=6;
  for(let k=0;k<m;k++){const t0=k/m,t1=(k+1)/m,y0=2.62-.42*Math.sin(Math.PI*t0),y1=2.62-.42*Math.sin(Math.PI*t1);
   box(L*(t0+t1)/2,(y0+y1)/2,0,Math.hypot(L/m,y1-y0)+.02,.05,.05,dark,0,0,Math.atan2(y1-y0,L/m))}
  for(const t of [.25,.5,.75]){const u=L*t,y=2.62-.42*Math.sin(Math.PI*t)-.28;box(u,y+.17,0,.03,.14,.03,dark);cyl(u,y,0,.26,.3,.26,cEmber);shape('cone',u,y+.2,0,.36,.14,.36,dark)}
@@ -639,21 +641,33 @@ function alchemist(x,z,ang=0,s=1){at(x,ground(z),z,ang,()=>{_scale(s);
  ball(-1.25,1.05,fz+1.1,.42,.42,.42,'#a2d4ca');ball(-1.25,1.0,fz+1.1,.32,.25,.32,'#b35bd1');box(-.95,1.25,fz+1.1,.5,.05,.05,'#a2d4ca',0,0,-.35);ball(-.62,.95,fz+1.1,.24,.26,.24,'#a6d3c8');
  shape('cone',-1.25,.86,fz+1.1,.14,.16,.14,cFire);
 })}
-// Şapel (cadının karşı ucunda) ve mezarlık.
-function chapel(x,z,ang=0){at(x,ground(z),z,ang,()=>{
- const w=3.6,d=5,h=2.9,y0=.35,yt=y0+h;
- box(0,y0/2,0,w+.3,y0,d+.3,shade);box(0,y0+h/2,0,w,h,d,'#d0cab4');
- for(const v of [-d/2,0,d/2])for(const s of [-1,1])box(s*(w/2+.12),y0+h*.45,v*.92,.3,h*.9,.36,'#b7b8a1');
- for(const s of [-1,1])at(s*(w/2+.02),0,0,s*Math.PI/2,()=>{for(const u of [-1.3,1.3]){box(u,y0+1.75,.03,.55,1.3,.06,'#4e7c8a');ball(u,y0+2.4,.03,.55,.45,.06,'#4e7c8a');box(u,y0+1.75,.07,.05,1.3,.03,dark)}});
- at(0,0,0,Math.PI/2,()=>_gable(d,w,yt,1.9,cSlate,cSlateD,.3,'#d0cab4'));
- // ön: kemerli kapı, yuvarlak pencere; kapının üstünde çan kulesi
- const fz=d/2+.03;box(0,y0+.9,fz,1.1,1.8,.1,'#b7b8a1');box(0,y0+.85,fz+.04,.85,1.7,.06,'#765043');ball(0,y0+1.7,fz+.04,.85,.6,.06,'#765043');box(0,y0+.85,fz+.08,.04,1.6,.03,dark);
- shape('round',0,yt+.7,fz+.02,.9,.08,.9,'#b7b8a1',Math.PI/2);shape('round',0,yt+.7,fz+.06,.62,.06,.62,'#d8546a',Math.PI/2);box(0,yt+.7,fz+.1,.05,.6,.03,dark);box(0,yt+.7,fz+.1,.6,.05,.03,dark);
- box(0,.25,fz+.45,1.6,.2,.7,stone);
- const bz=d/2-.6;box(0,yt+1.95,bz,1.5,1.3,1.3,'#d0cab4');for(const a of [-1,1])for(const b of [-1,1])box(a*.62,yt+3.05,bz+b*.52,.22,.9,.22,'#d0cab4');box(0,yt+2.6,bz,1.6,.14,1.4,'#b7b8a1');
- shape('cone',0,yt+3.1,bz,.6,.55,.6,gold);box(0,yt+3.52,bz,1.7,.14,1.5,'#b7b8a1');shape('spire',0,yt+4.4,bz,1.6,1.7,1.4,cSlate);
- box(0,yt+5.55,bz,.08,.7,.08,gold);box(0,yt+5.7,bz,.4,.08,.08,gold);
- for(const s of [-1,1])for(let i=0;i<2;i++)ball(s*(w/2+.5),.3,fz-.4-i*.6,.4,.36,.4,i?'#9cb67c':'#739d55');
+// Şapel (cadının karşı ucunda) ve mezarlık: kum taşı nef, batıda yan kol + yarım kule, arkada kare çan kulesi, koyu çatı.
+function _arch(x,y,z,w,h,c,t=.08){box(x,y,z,w,h,t,c);shape('round',x,y+h/2,z,w,t,w,c,Math.PI/2)}
+function chapel(x,z,ang=0){at(x,ground(z),z,ang,()=>{_scale(.95);
+ const a='#b8925e',b='#a07d4e',c='#c9a671',r='#3b383d',r2='#47434a',k='#2b2725',door='#5a4330';
+ const win=(u,y,v,ry,w=.5,h=.7)=>at(u,0,v,ry,()=>{_arch(0,y,.02,w+.2,h+.06,b,.06);_arch(0,y,.05,w,h,k,.06)});
+ // nef (ön +z)
+ box(0,.12,.7,3.7,.24,4.7,b);box(0,1.55,.7,3.4,2.7,4.4,a);at(0,0,.7,Math.PI/2,()=>_gable(4.4,3.4,2.9,1.75,r,r2,.32,a));
+ for(const s of [-1,1]){box(s*1.02,3.83,3.02,2.55,.2,.2,r,0,0,-s*.8);
+  box(s*1.72,.85,2.98,.5,1.5,.46,b);box(s*1.72,.28,3.04,.66,.56,.6,r2);box(s*1.72,1.66,3,.6,.16,.56,r)}
+ _arch(0,.95,2.93,1.7,1.5,c,.12);_arch(0,.85,2.98,1.15,1.35,door,.1);for(const u of [-.35,-.12,.12,.35])box(u,.95,3.04,.07,1.5,.04,k);box(.2,.95,3.07,.1,.1,.04,gold);
+ win(0,3.1,2.92,0,.5,.62);win(1.72,1.55,1.7,Math.PI/2);win(-1.72,1.55,2,-Math.PI/2);
+ for(const [u,v,w,q] of [[-1.25,.6,.55,c],[1.2,1.1,.6,b],[-1.2,1.75,.5,b],[1.25,2.1,.5,c],[-.95,2.6,.55,c],[.95,2.75,.5,b],[-.6,3.5,.45,b],[.65,3.45,.4,c]])box(u,v,2.92,w,.26,.05,q);
+ for(const [v,y,w,q] of [[2.3,.7,.6,c],[.4,1,.6,b],[2.4,2.2,.5,b],[.3,2.4,.6,c]])for(const s of [-1,1])box(s*1.72,y,v,.05,.26,w,q);
+ // batı kolu + yarım kule
+ box(-2.55,.1,-.5,2.5,.2,2.6,b);box(-2.5,1.15,-.5,2.3,1.9,2.4,a);at(-2.55,0,-.5,0,()=>_gable(2.2,2.4,2.1,1.25,r,r2,.28,a));
+ win(-2.5,1.2,.72,0);for(const [u,y,w,q] of [[-3.2,.6,.5,c],[-1.95,.7,.45,b],[-3.15,1.75,.45,b],[-1.9,1.7,.4,c]])box(u,y,.72,w,.24,.05,q);
+ cyl(-3.75,.9,-.5,1.8,1.6,1.8,b);cyl(-3.75,1.76,-.5,2.1,.16,2.1,r);shape('cone',-3.75,2.15,-.5,1.9,.75,1.9,r2);
+ at(-3.75,0,-.5,-Math.PI/4,()=>{_arch(0,.95,.88,.34,.5,k,.08)});
+ // kısa doğu kolu
+ box(1.75,1,-.6,1,1.8,2,a);at(1.75,0,-.6,0,()=>_gable(.8,2,1.9,1,r,r2,.25,a));
+ // çan kulesi
+ box(0,2.35,-1.5,2.2,4.7,2.2,a);box(0,4.75,-1.5,2.55,.26,2.55,r);box(0,5.55,-1.5,2,1.5,2,a);
+ for(const q of [0,1,2,3])at(0,0,-1.5,q*Math.PI/2,()=>{for(const u of [-.45,.45]){_arch(u,5.45,1.0,.62,.75,c,.06);_arch(u,5.45,1.03,.46,.75,k,.06)}});
+ at(0,0,-1.5,0,()=>{box(-.7,4.35,1.11,.5,.24,.05,c);box(.6,4.2,1.11,.45,.24,.05,b)});
+ box(0,6.38,-1.5,2.65,.2,2.65,r);shape('spire',0,7.25,-1.5,2.6,1.6,2.6,r2);shape('cone',0,8.05,-1.5,.36,.36,.36,r);
+ box(0,8.6,-1.5,.17,1,.17,k);box(0,8.72,-1.5,.62,.17,.17,k);
+ box(0,.16,3.3,1.5,.2,.5,c);
 })}
 function graveyard(x,z,ang=0){at(x,ground(z),z,ang,()=>{
  const w=3.8,d=2.8;for(const s of [-1,1])box(s*w/2,.25,0,.3,.5,d,'#a7a088');box(0,.25,-d/2,w,.5,.3,'#a7a088');for(const s of [-1,1])box(s*(w/2-.65),.25,d/2,1.3,.5,.3,'#a7a088');
@@ -695,39 +709,49 @@ function wellside(x,z,ang=0){at(x,ground(z),z,ang,()=>{
 })}
 // Cadı kulübesi renkleri (koyu ahşap, mor vurgu, iksir yeşili).
 const wPlum='#5e4a6b',wPlumD='#46384f',wBrew='#8fd65a',wMoss='#739d55',wStraw='#dab352',wFire='#f08a3a',wEmber='#ffd86a',wSoot='#3d3a40';
-// Cadı şapkası çatı: yukarıdan en tanınır silüet. Koyu ahşap gövde, mor vurgu (bütünüyle mor değil).
-function witchhut(x,z,ang=0){at(x,ground(z),z,ang,()=>{_scale(1.4);
- box(0,.1,0,4.2,.2,3.8,'#6b6151');
- for(const [u,v] of [[-1.5,-1.3],[1.5,-1.3],[-1.5,1.3],[1.5,1.3]])box(u,.45,v,.3,.9,.3,dark);
- box(0,.95,0,3.6,.18,3.2,wood);
- box(0,1.9,0,3.2,1.8,2.8,'#6a5446',0,0,.04);
- for(const a of [-1,1]){box(a*1.6,1.9,1.42,.16,1.85,.14,dark,0,0,.04);box(a*1.6,1.9,-1.42,.16,1.85,.14,dark,0,0,.04)}
- for(let i=0;i<6;i++)box(-1.35+i*.54,1.25+(i%2)*.04,1.41,.5,.08,.04,'#5a4636');
- // kapı: mor, yuvarlak üst, yeşil fener
- box(-.5,1.75,1.43,.8,1.45,.1,dark);box(-.5,1.72,1.48,.62,1.3,.06,wPlum);ball(-.5,2.38,1.47,.62,.42,.1,wPlum);
- box(-.3,1.7,1.53,.08,.08,.05,gold);box(-.5,.75,1.85,.9,.14,.55,wood);box(-.5,.4,2.1,.9,.12,.4,wood);
- // yuvarlak pencere + panjurlu pencere
- cyl(.85,2.15,1.42,.78,.12,.78,dark,Math.PI/2);cyl(.85,2.15,1.46,.58,.08,.58,wBrew,Math.PI/2);
- box(.85,2.15,1.5,.06,.58,.04,dark);box(.85,2.15,1.5,.58,.06,.04,dark);
- box(.85,1.66,1.55,.85,.08,.25,wood);for(const [u,c] of [[.6,'#b35bd1'],[.85,wBrew],[1.08,'#e05c5c']])cyl(u,1.79,1.57,.14,.2,.14,c);
- // şapka: geniş siper, eğik sivri gövde, kıvrık uç, altın tokalı bant
- // siperin önü yukarı kıvrık: 45° kameradan kapı ve pencere görünür
- cyl(0,2.95,-.15,4.4,.16,4.0,wPlumD,-.2);cyl(0,3.03,-.15,4.0,.08,3.6,wPlum,-.2);
- at(0,3.0,0,0,()=>{cyl(0,.2,0,2.75,.4,2.55,wPlumD);box(0,.21,1.2,.5,.42,.14,gold);box(0,.21,1.27,.26,.22,.06,wPlumD);
-  // gövde + iki eğik parça: her parçanın tabanı bir öncekinin içinde (kopuk durmaz)
-  let bx=0,by=.05,ang=0,r=1.45,h=2.7;
-  for(const [k,turn,col] of [[0,0,wPlum],[1,-.55,wPlum],[2,-.7,wPlumD]]){
-   if(k){const t=.62;bx+=-Math.sin(ang)*h*t;by+=Math.cos(ang)*h*t;r=r*(1-t)*1.05;ang+=turn;h=h*.62}
-   shape('cone',bx-Math.sin(ang)*h/2,by+Math.cos(ang)*h/2,0,r/.56,h,r/.56,col,0,0,ang)}
-  const tx=bx-Math.sin(ang)*h,ty=by+Math.cos(ang)*h;ball(tx,ty,0,.26,.26,.26,gold)});
- // eğik baca, karga
- box(-1.3,3.2,-.8,.5,1.5,.5,stone,0,0,-.15);box(-1.42,4.0,-.8,.62,.14,.62,shade,0,0,-.15);
- at(-1.45,4.1,-.8,0,()=>{ball(0,.18,0,.3,.28,.42,'#2b2a33');ball(0,.4,.18,.2,.2,.2,'#2b2a33');shape('cone',0,.4,.33,.1,.16,.1,gold,Math.PI/2);box(0,.15,-.28,.18,.05,.24,'#2b2a33',.4)});
- // asılı otlar, süpürge, mantarlar, balkabakları
- for(let i=0;i<4;i++){box(-1.25+i*.3,2.55,1.55,.03,.25,.03,dark);ball(-1.25+i*.3,2.36,1.55,.16,.26,.16,i%2?wMoss:'#9c7448')}
- box(1.95,1.6,.9,.08,1.9,.08,oak,0,0,.22);shape('cone',1.75,.72,.9,.4,.6,.4,wStraw,0,0,.22);
- for(const [u,v,s] of [[-1.9,1.9,1],[-1.55,2.2,.7],[1.9,-1.6,.85],[-2,-1.2,.6]]){cyl(u,.16*s,v,.12*s,.32*s,.12*s,cream);shape('cone',u,.4*s,v,.48*s,.24*s,.48*s,'#c44f2d');ball(u+.08*s,.43*s,v+.12*s,.07,.05,.07,cream)}
- for(const [u,v,s] of [[1.2,2.25,1],[1.75,2.05,.75]]){ball(u,.3*s,v,.68*s,.55*s,.68*s,'#e48a35');box(u,.62*s,v,.07,.16*s,.07,wMoss)}
+// Cadı evi: yukarı doğru genişleyen mor duvarlar, dik arduvaz çatı, açık mor saçaklar, ışıklı pencereler.
+function witchhut(x,z,ang=0){at(x,ground(z),z,ang,()=>{_scale(1.15);
+ const p='#6a4a8c',pd='#573b75',t='#8f63c6',s='#4a4754',sd='#55525f',g='#ffb02e',g2='#ffd86a',k='#2f2a35';
+ const pane=(u,y,v,ry,w,h)=>at(u,0,v,ry,()=>{_arch(0,y,.02,w+.22,h+.1,sd,.1);_arch(0,y,.07,w,h,g,.06);box(0,y+.1,.11,.06,h+.3,.04,k);box(0,y+.06,.11,w,.06,.04,k)});
+ const eye=(u,y,v,ry,d)=>at(u,0,v,ry,()=>{shape('round',0,y,.02,d+.28,.12,d+.28,s,Math.PI/2);shape('round',0,y,.07,d,.08,d,g,Math.PI/2);shape('round',0,y,.09,d*.55,.08,d*.55,g2,Math.PI/2);box(0,y,.14,.08,d,.04,k);box(0,y,.14,d,.08,.04,k)});
+ box(0,.35,0,3.1,.7,2.7,s);for(let i=0;i<9;i++)if(Math.abs(i-4)>1)box((i-4)*.34,.35,1.37,.26,.6,.06,sd);box(0,.74,0,3.3,.14,2.9,sd);
+ box(0,1.15,0,2.7,.8,2.4,pd);box(0,1.8,0,2.95,.7,2.6,p);box(0,2.45,0,3.2,.75,2.8,p);
+ at(0,0,0,Math.PI/2,()=>_gable(2.8,3.2,2.8,2.6,s,sd,.34,p));
+ for(const q of [-1,1])for(const u of [-1,1]){box(u*.98,3.88,q*1.72,3.75,.28,.2,t,0,0,-u*1.02);box(u*1.95,2.33,q*1.6,.7,.36,.55,t)}
+ box(0,5.46,0,.32,.2,3.5,t);ball(0,5.72,1.55,.5,.5,.5,'#4d5347');
+ eye(0,3.62,1.4,0,.8);
+ _arch(0,1.5,1.36,1.0,1.4,sd,.14);_arch(0,1.45,1.43,.74,1.3,'#7a4a2e',.1);for(const u of [-.18,.06])box(u,1.5,1.49,.04,1.5,.03,'#5a3521');ball(.22,1.45,1.53,.12,.12,.12,gold);
+ for(const u of [-.98,.98])pane(u,1.7,1.32,0,.42,.4);
+ box(0,.46,1.75,1.3,.3,.55,sd);box(0,.18,2.1,1.6,.36,.6,s);
+ // doğu kanadı
+ box(2.15,.35,-.2,1.7,.7,1.9,s);box(2.1,1.55,-.2,1.5,1.7,1.7,pd);at(2.1,0,-.2,0,()=>_gable(1.5,1.9,2.4,1.6,s,sd,.28,p));
+ box(2.2,2.42,.95,1.9,.26,.3,t);for(const v of [-1,1])box(2.95,3.2,-.2+v*.6,.18,.24,2.05,t,v*.95);
+ at(2.1,0,.66,0,()=>{box(0,1.6,.02,.86,1,.08,sd);box(0,1.6,.06,.66,.82,.06,g);box(0,1.6,.1,.07,.82,.04,k);box(0,1.6,.1,.66,.07,.04,k)});
+ eye(2.86,2.9,-.2,Math.PI/2,.42);
+ // çatıda küçük kule
+ box(.75,4.9,-.35,.95,1.5,.95,p);box(.75,4.32,-.35,1.2,.18,1.2,t);eye(.75,5.15,.12,0,.36);at(.75,0,-.35,Math.PI/2,()=>_gable(.95,.95,5.65,.75,s,sd,.22,p));box(.75,6.52,-.35,.18,.14,1.4,t);
+ for(const v of [-1,1])shape('cone',.75,6.7,-.35+v*.6,.2,.32,.2,t);
+})}
+// Oyulmuş balkabağı (ayrı yenir): yüzü +z.
+function pumpkin(x,z,s=1,ang=0){at(x,ground(z),z,ang,()=>{_scale(s);
+ ball(0,.42,0,1,.84,1,'#e48a35');for(const u of [-1,1])ball(u*.2,.42,.02,.68,.8,.98,'#ee9a41');
+ box(0,.9,0,.14,.26,.14,'#709b53',.2);for(const u of [-1,1]){shape('cone',u*.17,.55,.45,.18,.18,.12,'#ffd86a',.2);box(u*.13,.27,.47,.16,.09,.08,'#ffd86a',0,0,u*.45)}box(0,.24,.49,.16,.1,.06,'#ffd86a');
+})}
+// Evin yanında dolanan tek cadı (AnimalWander; yüzü +z): mor şapka ve cübbe, uzun ak sakal, yeşil taşlı asa.
+function witch(x,z){at(x,ground(z),z,0,()=>{_scale(.88);
+ const p='#75557f',pd='#54395f',m='#5d2f4d',o='#e08a45',br='#5a3526',bd='#e9e4d2',hr='#9aa5aa',sk='#f0c09a';
+ for(const u of [-1,1])box(u*.2,.1,.07,.26,.2,.42,'#3f2a22');
+ shape('cone',0,1,0,1.2,1.9,1.02,p);cyl(0,.2,0,1.18,.12,1.0,bd);cyl(0,.31,0,1.12,.1,.95,o);
+ box(0,.72,.36,.36,.95,.1,bd,-.22);for(const u of [-1,1])box(u*.22,.72,.35,.09,.95,.1,o,-.22,0,-u*.06);
+ box(0,1.2,0,.66,.5,.46,p);box(0,1.0,.02,.72,.12,.56,br);box(0,1.0,.31,.14,.14,.05,gold);
+ box(0,1.42,0,.92,.16,.58,m);box(0,1.32,0,.96,.07,.6,o);
+ for(const u of [-1,1]){box(u*.52,1.14,.05,.26,.48,.32,pd,0,0,u*.28);box(u*.62,.9,.05,.34,.12,.38,bd,0,0,u*.28);box(u*.65,.78,.07,.18,.18,.2,br);box(u*.65,.67,.07,.15,.1,.16,sk)}
+ box(0,1.66,0,.46,.4,.42,sk);box(0,1.63,.25,.11,.16,.14,'#e0a67e');for(const u of [-1,1]){box(u*.12,1.76,.22,.17,.06,.06,'#3a2c3f',0,0,u*.25);box(u*.11,1.68,.215,.06,.07,.02,dark)}
+ box(0,1.55,-.2,.54,.55,.16,hr);shape('cone',0,1.2,-.26,.56,.8,.2,bd,Math.PI);for(const u of [-1,1])box(u*.26,1.58,.0,.08,.4,.36,hr);
+ shape('cone',0,1.17,.27,.52,.85,.26,bd,Math.PI-.08);for(const u of [-1,1])box(u*.12,1.52,.27,.2,.09,.1,bd,0,0,-u*.35);
+ at(0,.13,-.04,0,()=>{cyl(0,1.88,0,1.26,.07,1.18,pd);cyl(0,1.93,0,1.02,.06,.96,p);cyl(0,2.02,0,.64,.16,.6,br);box(0,2.02,.31,.22,.2,.06,gold);box(0,2.02,.35,.1,.09,.04,br);
+ shape('cone',0,2.42,0,.6,.75,.56,p);shape('gem',0,2.3,.17,.16,.24,.08,bd);shape('cone',0,2.74,-.12,.26,.42,.26,pd,-.95);shape('cone',0,2.74,-.32,.17,.32,.17,pd,-2.1)});
+ box(.72,.9,.14,.07,1.8,.07,br,0,0,-.04);ball(.76,1.86,.14,.24,.24,.24,'#8fd65a');for(const u of [-1,1])box(.76+u*.11,1.78,.14,.06,.2,.06,br,0,0,-u*.4);
 })}
 function cauldron(x,z,ang=0){at(x,ground(z),z,ang,()=>{
  for(let i=0;i<5;i++){const a=i*Math.PI*2/5;box(Math.sin(a)*.55,.12,Math.cos(a)*.55,.75,.16,.16,wood,0,a)}
@@ -750,7 +774,7 @@ for(const [x,z] of [[-25,101],[-25,109],[-22,122],[-16,126],[17,99]])pine(x,z,.9
 witchhut(-30,50.4);cauldron(-25.9,52,-.4);pine(P(-24),51.2,.62);
 // Tarla: kapının doğusunda arı kovanları ve bal tezgâhı, tarlalarda korkuluk, kuyu meydanında yalak ve kovalar.
 // Hikâye köşeleri: doğu kıyısında şapel ve mezarlık (cadının karşısı), meydanda pranga; garnizonda okçuluk ve gözetleme kulesi; kale arenasında mızrak dövüşü.
-chapel(31.7,49.4);graveyard(28.9,45.2);pillory(4.4,1.5,-.3);archerygear(-13.2,-18.4,.2);watchtower(-13.9,-26.4);
+chapel(32.1,49.4);graveyard(28.9,45.2);pillory(4.4,1.5,-.3);archerygear(-13.2,-18.4,.2);watchtower(-13.9,-26.4);
 tiltbarrier(0,3.46,-43.2,12);grandstand(0,3.46,-46.6,7.6);for(const [u,c] of [[-6.8,red],[6.8,blue]])pennant(u,3.46,-43.2,c);
 beehive(7.2,21.4,.2);beehive(8.7,22.5,-.15);beehive(7.1,23.3,.1);honeystall(5.3,24.6);scarecrow(-8.6,43.4,.25);scarecrow(9.2,36.4,-.3);wellside(3.4,27.7,.3);wellside(-3.7,27.9,-.2);
 // Boş çim alanlarına ağaçlar (otomatik boşluk taraması, 35 nokta; dünya birimi). Build'in en sonunda: rand() kaymaz.
@@ -805,6 +829,7 @@ for(const [t,x,z,a] of [
 ])t==='b'?fishbasket(x,z):t==='k'?fishcrate(x,z,a):at(0,ground(z),0,0,()=>barrel(x,z,.85));
 // Sökülmüş mancınığın çıkan tekeri ve yedek kalasları.
 function siegewheel(x,z,ang=0){at(x,ground(z),z,ang,()=>{_scale(1.6);shape('round',0,.14,0,1.17,.28,1.17,wood);shape('round',0,.16,0,.4,.34,.4,'#d9b98a')})}
+pumpkin(-31.6,52.2,1,.4);pumpkin(-28.4,52.1,.85,-.3);pumpkin(-27.6,50.6,1.05,-.6);witch(-29.6,54.6);
 siegewheel(10.1,-15.2);planks(10.4,-19.9,.5);
 flush();
 

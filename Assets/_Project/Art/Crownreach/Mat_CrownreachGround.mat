@@ -23,10 +23,6 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
-    - _CobbleTex:
-        m_Texture: {fileID: 2800000, guid: d1207ecc10511874c8aa23932679b8f8, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
     - _Control:
         m_Texture: {fileID: 2800000, guid: d15d2f8ad00ff4728bc88275bf5be558, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -46,7 +42,6 @@ Material:
     m_Ints: []
     m_Floats:
     - _BlendDepth: 0.1
-    - _CobbleTile: 2.5
     - _DirtSaturation: 1
     - _DirtTile: 7
     - _GrassMacro: 1

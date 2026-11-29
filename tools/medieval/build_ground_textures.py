@@ -1,5 +1,5 @@
 """Kale haritası zemin dokuları (tekrar eden, düz renkli low-poly görünüm): python build_ground_textures.py
-Çıktı: Assets/_Project/Art/City/Textures/Med_{Grass,Dirt,Cobble,Flagstone}.png (Repeat + mipmap: CityKitImportSettings).
+Çıktı: Assets/_Project/Art/City/Textures/Med_{Grass,Dirt,Flagstone}.png (Repeat + mipmap: CityKitImportSettings).
 Renkler MedievalPalette ile aynı (build_medieval.PALETTE). Bir doku = 4×4 birim zemin (CastleSceneBuilder.GroundTile)."""
 import os
 import random
@@ -58,22 +58,6 @@ def dirt():
     return im
 
 
-def cobble():
-    im = Image.new("RGB", (S, S), COL["stone_dark"])
-    d = ImageDraw.Draw(im)
-    r = random.Random(3)
-    n = 8
-    cell = S // n
-    for j in range(n):
-        off = (cell // 2) if j % 2 else 0
-        for i in range(n + 1):
-            x = i * cell + off + r.randint(-2, 2)
-            y = j * cell + r.randint(-2, 2)
-            col = r.choice((COL["stone"], COL["stone"], COL["stone_light"]))
-            wrap_rect(d, x + 3, y + 3, cell - 7, cell - 7, col)
-    return im
-
-
 def flagstone():
     im = Image.new("RGB", (S, S), COL["stone_dark"])
     d = ImageDraw.Draw(im)
@@ -94,7 +78,7 @@ def flagstone():
 
 
 os.makedirs(OUT, exist_ok=True)
-for name, fn in (("Grass", grass), ("Dirt", dirt), ("Cobble", cobble), ("Flagstone", flagstone)):
+for name, fn in (("Grass", grass), ("Dirt", dirt), ("Flagstone", flagstone)):
     path = os.path.join(OUT, "Med_%s.png" % name)
     fn().save(path)
     print("yazıldı:", path)

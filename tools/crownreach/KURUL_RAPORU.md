@@ -141,7 +141,7 @@ Kurul (sanat yönetmeni, oyun/seviye tasarımcısı, tema ve anlatı sorumlusu, 
 
 ## 4. Önceliklendirilmiş iş listesi
 
-✅ = yapıldı (parantezde commit); §1–3 rapor günündeki durumu anlatır.
+✅ = yapıldı (parantezde commit), ◐ = kısmen; §1–3 rapor günündeki durumu anlatır.
 
 ### Yüksek
 1. ✅ (cbb58e16) **Crownreach: ortaçağ düşmanları ve köylüler yürümüyor (rig kurulumu siliniyor)**
@@ -180,7 +180,7 @@ Kurul (sanat yönetmeni, oyun/seviye tasarımcısı, tema ve anlatı sorumlusu, 
 9. ✅ (8cb6357d) **Mancınık ve kuşatma kulesinde lazer yerine ortaçağ telegraph'ı**
    - Ne: `_aimLineMaterial` → kesik yay çizgisi ya da yerde hedef işareti. Mermi modelleri #87'de.
    - Blender gerekmez (materyal). Mobil etki yok.
-10. **#86 devamı: liman, lonca, tarla, kasaba, kale süslemesi**
+10. ◐ **#86 devamı: liman, lonca, tarla, kasaba, kale süslemesi** (liman ve tarla yapıldı; lonca, kasaba, kale #86'da)
     - Ne: §2.1'deki tablo. Yenmeyen süsler detay mesh'ine pişirilir; yenebilirler `MakeSmallProp` ile, bölge başına en fazla ~+40.
     - Dosya: `Crownreach-Detayli.html` → `extract_atlas.cjs` → `build_atlas.py` → `Crownreach Haritasını Kur`.
     - **Blender gerekir** (yeni kit parçaları). Mobil etki: yenmeyenler sıfır, yenebilirler düşük.
@@ -188,17 +188,17 @@ Kurul (sanat yönetmeni, oyun/seviye tasarımcısı, tema ve anlatı sorumlusu, 
     - Ne: `GroundSplat` çim dokusunda ya da kontrol haritasında yonca/çiçek lekeleri ve koyu çim yamaları.
     - Dosya: `build_ground_textures.py`, `Mat_CrownreachGround`.
     - Blender gerekmez. Mobil etki sıfır (aynı doku) ya da +1 doku okuması.
-12. **Atlı şövalye ve av köpeği bacak animasyonu**
+12. **Atlı şövalye ve kurt bacak animasyonu** (#96)
     - Ne: 4 bacaklı `LimbWalk` varyantı; Blender'da bacaklar ayrı parça çıkar.
     - Dosya: `EnemyWalkSetup`, `kit_*.py`.
     - **Blender gerekir.** Mobil etki şehir polisiyle aynı.
 
 ### Düşük
-13. ✅ **Su renklerini birleştir:** hendek ve liman havuzu materyali deniz paletine yaklaştırılır (ya da deniz açılır). Blender gerekmez. Mobil etki yok.
-14. ✅ **Garnizondaki statik kuşatma aracı boss'la karışmasın:** rengi ve silüeti farklılaşsın (açık ahşap, örtü) ya da yerine kırık/sökülmüş bir mancınık. Blender: küçük iş.
-15. ✅ **Liman ve lonca için "geri dön" sebebi:** limanda deniz feneri dışında Large/Giant bir ödül obje ya da yoğun Small yiyecek kümesi. Düzen değişmez, sadece içerik.
-16. **Harita başına ambiyans sesi:** #77'ye not olarak eklenir.
-17. **`Yenebilir Boyut Raporu`'nu Crownreach'te çalıştırıp tier sapmalarını listele** (ölçüm işi).
+13. ✅ (d20d2573) **Su renklerini birleştir:** hendek ve liman havuzu materyali deniz paletine yaklaştırılır (ya da deniz açılır). Blender gerekmez. Mobil etki yok.
+14. ✅ (d20d2573) **Garnizondaki statik kuşatma aracı boss'la karışmasın:** rengi ve silüeti farklılaşsın (açık ahşap, örtü) ya da yerine kırık/sökülmüş bir mancınık. Blender: küçük iş.
+15. ✅ (d20d2573) **Liman ve lonca için "geri dön" sebebi:** limanda deniz feneri dışında Large/Giant bir ödül obje ya da yoğun Small yiyecek kümesi. Düzen değişmez, sadece içerik.
+16. **Harita başına ambiyans sesi:** #77'de.
+17. **`Yenebilir Boyut Raporu`'nu Crownreach'te çalıştırıp tier sapmalarını listele** (ölçüm işi, #97).
 
 ---
 
