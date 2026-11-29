@@ -296,13 +296,14 @@ def render(objs, path):
 # Poligon ~2–3.5×. Zemin karosu (L_) ve efekt parçaları dokunulmaz.
 SOFT_WIDTH = {"kit_buildings": 0.05, "kit_walls": 0.045, "kit_props": 0.025, "kit_characters": 0.02,
               "kit_bosses": 0.035, "kit_weapons": 0.015, "kit_village": 0.04}
+HARD = {"M_Wolf", "M_Archer", "M_Militia", "M_TownGuard", "M_ShieldKnight", "M_MountedKnight"}   # düşmanlar yuvarlatılmaz: kalabalık gelir, yuvarlatma üçgeni 3-4 katına çıkarır
 AO_FLOOR = 0.6     # en koyu köşe (1 = karartma yok)
 AO_SAMPLES = 32
 
 
 def soften(obj, module, all_objs):
     width = SOFT_WIDTH.get(module)
-    if width is None or obj.name.startswith("M_Tile"):
+    if width is None or obj.name in HARD or obj.name.startswith("M_Tile"):
         # Yuvarlatma yok ama shader köşe rengini çarpar: beyaz (karartmasız) köşe rengi şart.
         me = obj.data
         col = me.color_attributes.get("Col") or me.color_attributes.new("Col", "BYTE_COLOR", "CORNER")

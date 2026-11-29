@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.EnemyData
   _displayName: Hound
   _hudName: 
-  _prefab: {fileID: 5896680904072327028, guid: 94876993d51b44b3ab6986a23527420a, type: 3}
+  _prefab: {fileID: 5896680904072327028, guid: d047bed181d4c44f18c59291a3a4f3ff, type: 3}
   _maxHealth: 10
   _damage: 4
   _moveSpeed: 3.4
@@ -48,8 +48,8 @@ MonoBehaviour:
   _replacedBy: {fileID: 0}
   _replaceStart: 0
   _replaceEnd: 0
-  _crumbColorA: {r: 0.65882355, g: 0.41960785, b: 0.21960784, a: 1}
-  _crumbColorB: {r: 0.98039216, g: 0.9490196, b: 0.85882354, a: 1}
+  _crumbColorA: {r: 0.34901962, g: 0.36078432, b: 0.4, a: 1}
+  _crumbColorB: {r: 0.18039216, g: 0.16078432, b: 0.16078432, a: 1}
   _introTitle: 
   _introSub: 
   _maxAlive: 0

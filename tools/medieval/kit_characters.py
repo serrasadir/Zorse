@@ -398,9 +398,9 @@ def town_guard():
     top = head(p)
     hair(p, "wood", fringe=False, cap=False)
     # kettle miğfer: geniş kenar + kubbe
-    p.cyl(0.4, 0.05, (0, 0, top - 0.1), "iron_light", segments=8, radius_top=0.36)
-    p.cyl(0.32, 0.18, (0, 0, top - 0.05), "iron_light", segments=8, radius_top=0.25)
-    p.cyl(0.25, 0.07, (0, 0, top + 0.13), "iron_light", segments=8, radius_top=0.1)
+    p.cyl(0.43, 0.05, (0, 0, top - 0.1), "iron_light", segments=8, radius_top=0.39)
+    p.cyl(0.36, 0.18, (0, 0, top - 0.06), "iron_light", segments=8, radius_top=0.27)
+    p.cyl(0.27, 0.08, (0, 0, top + 0.12), "iron_light", segments=8, radius_top=0.1)
     # mızrak: sağ elde dik
     x = -hx
     p.cyl(0.03, 1.75, (x, -0.11, 0.08), "wood", segments=6)
@@ -544,28 +544,48 @@ def mounted_knight():
     return p.finish()
 
 
-def hunting_hound():
-    p = Part("M_HuntingHound")
-    # gövde 0.75 uzun, omuz ~0.48
+def wolf():
+    """Savaş kurdu: alçak kafa, açık çene, kızıl göz, sırtta dik yele, dikenli tasma."""
+    p = Part("M_Wolf")
+    # bacaklar: önler kalın, geriler arkaya kırık; pençeler
     for sx in (-1, 1):
-        for sy, col in ((-0.24, "cream"), (0.24, "wood")):
-            p.box((0.1, 0.11, 0.26), (sx * 0.1, sy, 0.0), col)
-    p.box((0.3, 0.72, 0.24), (0, 0, 0.24), "wood")
-    p.box((0.24, 0.3, 0.06), (0, -0.16, 0.22), "cream")                  # göğüs/karın
-    p.box((0.26, 0.2, 0.26), (0, -0.33, 0.22), "cream")                  # göğüs önü
-    p.box((0.32, 0.2, 0.06), (0, -0.28, 0.46), "blue")                   # tasma
-    p.box((0.06, 0.03, 0.06), (0, -0.39, 0.42), "gold")
-    # kafa
-    p.box((0.3, 0.28, 0.28), (0, -0.38, 0.5), "wood")
-    p.box((0.08, 0.2, 0.2), (0, -0.44, 0.55), "cream")                  # alın şeridi
-    p.box((0.18, 0.18, 0.13), (0, -0.56, 0.5), "cream")                  # ağız
-    p.box((0.08, 0.04, 0.06), (0, -0.66, 0.58), "dark")                  # burun
+        p.box((0.13, 0.14, 0.34), (sx * 0.15, -0.27, 0.0), "iron")
+        p.box((0.11, 0.13, 0.2), (sx * 0.13, 0.36, 0.0), "iron")
+        p.box((0.14, 0.2, 0.2), (sx * 0.13, 0.3, 0.16), "iron")
+        for sy in (-0.35, 0.29):
+            p.box((0.11, 0.07, 0.04), (sx * 0.14, sy - 0.02, 0.0), "cream")
+    # gövde: iri omuz, ince bel
+    p.box((0.42, 0.42, 0.36), (0, -0.2, 0.28), "iron")
+    p.box((0.3, 0.5, 0.26), (0, 0.2, 0.3), "iron")
+    p.box((0.26, 0.5, 0.06), (0, -0.05, 0.26), "stone_dark")
+    # yele: sırt boyunca arkaya yatık dikenler
+    for y, r, h in ((-0.34, 0.15, 0.24), (-0.16, 0.16, 0.26), (0.03, 0.12, 0.2), (0.2, 0.09, 0.16), (0.36, 0.07, 0.12)):
+        p.cyl(r, h, (0, y, 0.6 if y < 0 else 0.53), "dark", segments=4, radius_top=0.0, rot=rx(-0.7))
     for sx in (-1, 1):
-        p.box((0.04, 0.03, 0.05), (sx * 0.08, -0.53, 0.66), "dark")      # göz
-        p.box((0.06, 0.12, 0.22), (sx * 0.17, -0.36, 0.48), "wood_dark")  # sarkık kulak
-    # kuyruk (yukarı kalkık)
-    p.box((0.06, 0.06, 0.12), (0, 0.38, 0.44), "wood")
-    p.box((0.06, 0.06, 0.12), (0, 0.42, 0.54), "cream")
+        for y in (-0.32, -0.12):
+            p.cyl(0.11, 0.2, (sx * 0.19, y, 0.54), "dark", segments=4, radius_top=0.0, rot=rx(-0.6) @ ry(sx * 0.7))
+    # dikenli demir tasma
+    p.box((0.38, 0.1, 0.34), (0, -0.42, 0.34), "wood_dark")
+    for sx in (-1, 1):
+        p.cyl(0.045, 0.13, (sx * 0.18, -0.42, 0.52), "iron_light", segments=4, radius_top=0.0, rot=ry(sx * 1.57))
+        p.cyl(0.045, 0.13, (sx * 0.1, -0.42, 0.67), "iron_light", segments=4, radius_top=0.0, rot=ry(sx * 0.3))
+    # kafa öne uzanır
+    p.box((0.34, 0.28, 0.28), (0, -0.58, 0.42), "iron")
+    p.box((0.2, 0.28, 0.12), (0, -0.82, 0.5), "stone_dark")               # üst çene
+    p.box((0.1, 0.06, 0.07), (0, -0.96, 0.57), "dark")                    # burun
+    p.box((0.17, 0.24, 0.06), (0, -0.78, 0.36), "stone_dark")             # alt çene (açık)
+    p.box((0.13, 0.2, 0.1), (0, -0.76, 0.41), "red")                      # ağız içi
+    for sx in (-1, 1):
+        for y, h in ((-0.93, 0.17), (-0.83, 0.12), (-0.74, 0.12)):
+            p.cyl(0.042, h, (sx * 0.095, y, 0.53), "white", segments=4, radius_top=0.0, rot=rx(math.pi))
+        p.cyl(0.038, 0.12, (sx * 0.07, -0.88, 0.4), "white", segments=4, radius_top=0.0)
+        p.box((0.11, 0.09, 0.08), (sx * 0.12, -0.72, 0.6), "red")          # göz
+        p.box((0.06, 0.09, 0.05), (sx * 0.12, -0.735, 0.62), "fire")
+        p.box((0.16, 0.07, 0.05), (sx * 0.1, -0.645, 0.68), "dark", rot_z=sx * 0.4)   # çatık kaş
+        p.cyl(0.075, 0.24, (sx * 0.12, -0.52, 0.66), "dark", segments=4, radius_top=0.0, rot=rx(-0.55) @ ry(sx * 0.3))   # kulak
+    # alçak, gür kuyruk
+    p.box((0.13, 0.22, 0.13), (0, 0.53, 0.38), "iron")
+    p.cyl(0.1, 0.3, (0, 0.62, 0.42), "dark", segments=4, radius_top=0.0, rot=rx(-2.0))
     return p.finish()
 
 
@@ -587,5 +607,5 @@ BUILDERS = {
     "shield_knight": shield_knight,
     "archer": archer,
     "mounted_knight": mounted_knight,
-    "hunting_hound": hunting_hound,
+    "wolf": wolf,
 }

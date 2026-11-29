@@ -42,7 +42,7 @@ namespace BlobSurvivor.EditorTools
                             Title = "KALKANLI ŞÖVALYE!", Sub = "Önden vurma · arkasına geç!" },
             new EnemySkin { Data = "EnemyData_MotorPolice", Prefab = "Enemy_MotorPolice", Med = "MountedKnight", Mesh = "H_MedMountedKnight", ModelScale = 1f,
                             Title = "ATLI ŞÖVALYE!", Sub = "Mızrağı indirince yana kaç!" },
-            new EnemySkin { Data = "EnemyData_RobotDog", Prefab = "Enemy_RobotDog", Med = "Hound", Mesh = "H_MedHuntingHound", ModelScale = 1.2f },
+            new EnemySkin { Data = "EnemyData_RobotDog", Prefab = "Enemy_RobotDog", Med = "Hound", Mesh = "H_MedWolf", ModelScale = 1.2f },
             new EnemySkin { Data = "EnemyData_Miniboss_Stage1", Prefab = "Enemy_Miniboss", Med = "Catapult", Mesh = "X_MedSiegeCatapult", ModelScale = 2.3f, Hud = "MANCINIK" },
             new EnemySkin { Data = "EnemyData_Miniboss_Stage2", Prefab = "Enemy_Miniboss", Med = "SiegeTower", Mesh = "X_MedSiegeTower", ModelScale = 2.05f, Hud = "KUŞATMA KULESİ" },
         };
