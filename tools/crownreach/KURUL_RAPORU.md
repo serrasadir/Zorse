@@ -141,48 +141,50 @@ Kurul (sanat yönetmeni, oyun/seviye tasarımcısı, tema ve anlatı sorumlusu, 
 
 ## 4. Önceliklendirilmiş iş listesi
 
+✅ = yapıldı (parantezde commit); §1–3 rapor günündeki durumu anlatır.
+
 ### Yüksek
-1. **Crownreach: ortaçağ düşmanları ve köylüler yürümüyor (rig kurulumu siliniyor)**
+1. ✅ (cbb58e16) **Crownreach: ortaçağ düşmanları ve köylüler yürümüyor (rig kurulumu siliniyor)**
    - Ne: `MedievalSkinSetup.Apply` sonunda `EnemyWalkSetup.Setup("Enemy_Med")` ve `PedestrianRigSetup.Setup("Med")` otomatik çağrılsın. Sonra Play'de yürüyüş kontrol edilir.
    - Dosya/menü: `Editor/MedievalSkinSetup.cs`, `Editor/EnemyWalkSetup.cs`, `Editor/PedestrianRigSetup.cs`.
    - Blender gerekmez. Mobil etki şehirle aynı (sıfır ek).
-2. **Crownreach: yel değirmeni dönüşümü tetiklenmiyor + Çark-ı Felek rozeti**
+2. ✅ (cbb58e16) **Crownreach: yel değirmeni dönüşümü tetiklenmiyor + Çark-ı Felek rozeti**
    - Ne: `mill_*` değirmeni dönüşüme bağlansın; rozet hem `BannerTitle` hem `WindmillTitle` ile açılsın. OYUN.md'deki "henüz yok" satırı güncellenir.
    - Dosya: `BlobConsumption.cs:216`, `AchievementTracker.cs:243`, gerekirse `CrownreachMapBuilder` (isim/etiket).
    - Blender gerekmez (`WindmillForm` hazır). Mobil etki yok.
-3. **Crownreach: arayüz metinleri haritaya göre**
+3. ✅ (cbb58e16) **Crownreach: arayüz metinleri haritaya göre**
    - Ne: bekçi bandı, görevdeki düşman adı, oyun sonu alt yazıları. Metinler `CastleMap`'e ya da bir asset'e taşınır.
    - Dosya: `EventBanner.cs:170`, `MissionSystem.cs:197`, `GameOverScreen.cs:77`.
    - Blender gerekmez. Mobil etki yok (metin değer değişince güncelleniyor).
-4. **#89 alt maddeleri: Hız görseli + Havai Fişek mermisi/Bayram Gecesi**
+4. ✅ (cbb58e16) **#89 alt maddeleri: Hız görseli + Havai Fişek mermisi/Bayram Gecesi**
    - Ne: kaykay → kızak (Sv.1–4), roket → barut fıçısı (Sv.5); havai fişek roketi → renkli arbalet oku; misket → küçük ateşli ok. `MapTheme` "Med önekli Resources varyantı" yükleyecek şekilde genelleşir.
    - Dosya: `SpeedVisual`, `FireworkProjectile`, `MapTheme.cs`, `tools/medieval/kit_*.py`.
    - **Blender gerekir.** Mobil etki sıfır (run başında mesh değişimi, havuz aynı).
-5. **Crownreach: okçu nişanı ve mermisi**
+5. ✅ (cbb58e16) **Crownreach: okçu nişanı ve mermisi**
    - Ne: kırmızı lazer → kesik/soluk ok yolu çizgisi materyali; küre mermi → ok mesh'i (`EnemyBullet` kopyası `MedArrowBullet`). #87 sadece miniboss mermilerini kapsıyor, bu ayrı iş.
    - Dosya: `MedievalSkinSetup` (`EnemyData_MedArcher`).
    - **Blender gerekir** (ok). Mobil etki yok.
 
 ### Orta
-6. **#89 alt maddeleri: Zırh kalkanları, Yer Sarsıntısı halkası**
+6. ✅ (8cb6357d) **#89 alt maddeleri: Zırh kalkanları, Yer Sarsıntısı halkası**
    - Ne: tahta → umbolu → armalı → altın kalkan; asfalt halkası → kaldırım taşı/toprak kesekleri.
    - Dosya: `ArmorShield`, `QuakeRingFx`, `Resources/FX/Shield|Quake`.
    - **Blender gerekir.** Mobil etki sıfır.
-7. **Çöp Fırlatma Crownreach'te ortaçağ yiyeceklerini atsın**
+7. ✅ (8cb6357d) **Çöp Fırlatma Crownreach'te ortaçağ yiyeceklerini atsın**
    - Ne: `TrashWeapon.Setup`'a giden mesh listesi haritaya göre `LitterMed` mesh'leri olsun.
    - Dosya: `TrashThrowEffect`, `MapTheme`.
    - Blender gerekmez (mesh'ler var). Mobil etki yok.
-8. **Ortaçağ düşman kırıntı renkleri**
+8. ✅ (8cb6357d) **Ortaçağ düşman kırıntı renkleri**
    - Ne: `EnemyData_Med*._crumbColorA/B` model paletinden (milis kahve, muhafız kırmızı/gri, okçu yeşil, köpek kahve…); `SkinEnemy` yazar.
    - Blender gerekmez. Mobil etki yok.
-9. **Mancınık ve kuşatma kulesinde lazer yerine ortaçağ telegraph'ı**
+9. ✅ (8cb6357d) **Mancınık ve kuşatma kulesinde lazer yerine ortaçağ telegraph'ı**
    - Ne: `_aimLineMaterial` → kesik yay çizgisi ya da yerde hedef işareti. Mermi modelleri #87'de.
    - Blender gerekmez (materyal). Mobil etki yok.
 10. **#86 devamı: liman, lonca, tarla, kasaba, kale süslemesi**
     - Ne: §2.1'deki tablo. Yenmeyen süsler detay mesh'ine pişirilir; yenebilirler `MakeSmallProp` ile, bölge başına en fazla ~+40.
     - Dosya: `Crownreach-Detayli.html` → `extract_atlas.cjs` → `build_atlas.py` → `Crownreach Haritasını Kur`.
     - **Blender gerekir** (yeni kit parçaları). Mobil etki: yenmeyenler sıfır, yenebilirler düşük.
-11. **Çimen yüzeyinde ton/çiçek varyasyonu**
+11. ✅ (9397c0f2) **Çimen yüzeyinde ton/çiçek varyasyonu**
     - Ne: `GroundSplat` çim dokusunda ya da kontrol haritasında yonca/çiçek lekeleri ve koyu çim yamaları.
     - Dosya: `build_ground_textures.py`, `Mat_CrownreachGround`.
     - Blender gerekmez. Mobil etki sıfır (aynı doku) ya da +1 doku okuması.
@@ -192,9 +194,9 @@ Kurul (sanat yönetmeni, oyun/seviye tasarımcısı, tema ve anlatı sorumlusu, 
     - **Blender gerekir.** Mobil etki şehir polisiyle aynı.
 
 ### Düşük
-13. **Su renklerini birleştir:** hendek ve liman havuzu materyali deniz paletine yaklaştırılır (ya da deniz açılır). Blender gerekmez. Mobil etki yok.
-14. **Garnizondaki statik kuşatma aracı boss'la karışmasın:** rengi ve silüeti farklılaşsın (açık ahşap, örtü) ya da yerine kırık/sökülmüş bir mancınık. Blender: küçük iş.
-15. **Liman ve lonca için "geri dön" sebebi:** limanda deniz feneri dışında Large/Giant bir ödül obje ya da yoğun Small yiyecek kümesi. Düzen değişmez, sadece içerik.
+13. ✅ **Su renklerini birleştir:** hendek ve liman havuzu materyali deniz paletine yaklaştırılır (ya da deniz açılır). Blender gerekmez. Mobil etki yok.
+14. ✅ **Garnizondaki statik kuşatma aracı boss'la karışmasın:** rengi ve silüeti farklılaşsın (açık ahşap, örtü) ya da yerine kırık/sökülmüş bir mancınık. Blender: küçük iş.
+15. ✅ **Liman ve lonca için "geri dön" sebebi:** limanda deniz feneri dışında Large/Giant bir ödül obje ya da yoğun Small yiyecek kümesi. Düzen değişmez, sadece içerik.
 16. **Harita başına ambiyans sesi:** #77'ye not olarak eklenir.
 17. **`Yenebilir Boyut Raporu`'nu Crownreach'te çalıştırıp tier sapmalarını listele** (ölçüm işi).
 

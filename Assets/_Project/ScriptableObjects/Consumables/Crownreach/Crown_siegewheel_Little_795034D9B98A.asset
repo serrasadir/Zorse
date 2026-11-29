@@ -10,15 +10,15 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e8e5d2fd3fea44742bb673b7ccf0e379, type: 3}
-  m_Name: Crown_siege_Colossal_795034493A2A
+  m_Name: Crown_siegewheel_Little_795034D9B98A
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.ConsumableData
-  _displayName: siege
+  _displayName: siegewheel
   _prefab: {fileID: 0}
-  _scoreValue: 80
-  _massValue: 80
-  _requiredTier: 7
+  _scoreValue: 3
+  _massValue: 3
+  _requiredTier: 2
   _isHazard: 0
   _hazardAmount: 0
   _spawnYOffset: 0.15
   _crumbColorA: {r: 0.4745098, g: 0.3137255, b: 0.20392157, a: 1}
-  _crumbColorB: {r: 0.28627452, g: 0.22745098, b: 0.16470589, a: 1}
+  _crumbColorB: {r: 0.8509804, g: 0.7254902, b: 0.5411765, a: 1}

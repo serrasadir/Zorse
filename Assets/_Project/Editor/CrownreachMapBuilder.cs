@@ -35,7 +35,6 @@ namespace BlobSurvivor.EditorTools
         internal const string ScenePath = "Assets/_Project/Scenes/CrownreachScene.unity";
         private const string MinimapAsset = "Assets/_Project/Resources/UI/CrownreachMinimap.png";
         private const string MinimapResource = "UI/CrownreachMinimap";
-        private const string WaterMaterialPath = "Assets/_Project/Art/City/Textures/Mat_Water.mat";
         private const string RootName = "Crownreach_Level";
         private static readonly string[] Districts = { "01_Farmland", "02_WalledTown", "03_Garrison", "04_RoyalCastle" };
         private static readonly string[] OldRoots = { "Castle_Level", "City_Level01", "CityShore", "RoadNetwork", RootName };
@@ -384,7 +383,7 @@ namespace BlobSurvivor.EditorTools
             SetInt<ConsumableSpawner>("_initialSpawnCount", InitialFood);
             SetInt<ConsumableSpawner>("_maxActive", MaxFood);
 
-            // Başlangıç: lonca pazar meydanı, kuzey tezgâh sırası ile kuyu arasındaki açık yol (Serra: kenarda değil, ortada).
+            // Başlangıç: limandaki ana cadde, adanın güney ucundan içeride (Serra).
             GameObject blob = GameObject.FindWithTag("Blob");
             float startZ = -StartProtoZ * SpreadScale;
             if (blob != null) blob.transform.position = new Vector3(0f, blob.transform.position.y, startZ);
@@ -591,11 +590,11 @@ namespace BlobSurvivor.EditorTools
         // kasabanın sokakları kaldırım taşı, meydanlar arnavut. Diğerleri (tarla, kıyı, iskele, kale) palet.
         private const float NarrowPath = 2.6f;      // prototip birimi: patikalar 1.9–2.4, caddeler 4.9+
         private const float MainRoad = 4f;          // bundan geniş toprak renkli yol (ana cadde, kuyu kavşağı) kaldırım taşı
-        private const float StartProtoZ = 66f; // prototip z: pazarın kuzeyinde ana cadde (kuyu kameranın arkasında kalır)
+        private const float StartProtoZ = 113f; // prototip z: limanda ana cadde, balık pazarı kavşağı (liman → lonca → tarla)
         private static readonly Vector2 TownZ = new Vector2(-8f, 19f); // surlu kasaba (prototip z): dar yol kuralı yok
         private const string GroundMaterialPath = Art + "Mat_CrownreachGround.mat";
         private const string StoneTextures = "Assets/_Project/Art/City/Textures/";
-        private enum GroundKind { Palette, Grass, Dirt, Cobble, Flag, Drop }
+        private enum GroundKind { Palette, Grass, Dirt, Cobble, Flag, Water, Drop }
         // Prototipin (Crownreach-Detayli.html) taş/avlu renkleri → zemin türü
         private static readonly (Color32 color, GroundKind kind)[] SurfaceKinds =
         {
@@ -606,6 +605,9 @@ namespace BlobSurvivor.EditorTools
             (new Color32(0xd5, 0xcc, 0xaf, 0xff), GroundKind.Dirt),   // arena: mızrak dövüşü kumu (iç disk 3.5 platformunda, altında kalır)
             (new Color32(0xb3, 0xac, 0x93, 0xff), GroundKind.Dirt),   // garnizon talim avlusu
             (new Color32(0xca, 0xc2, 0xa8, 0xff), GroundKind.Flag),   // garnizon servis yolları
+            (new Color32(0x5c, 0xae, 0xb3, 0xff), GroundKind.Water),  // liman havuzu, hendek: denizin materyali
+            (new Color32(0xa6, 0xd3, 0xc8, 0xff), GroundKind.Drop),   // havuz ve hendek köpük çizgileri (denizde köpük yok)
+            (new Color32(0xa2, 0xd4, 0xca, 0xff), GroundKind.Drop),
         };
 
         private static Texture2D s_paletteRead;
@@ -674,18 +676,22 @@ namespace BlobSurvivor.EditorTools
         {
             var paletteComps = new List<Comp>();
             var groundComps = new List<Comp>();
+            var waterComps = new List<Comp>();
             foreach (Comp c in keep)
             {
                 GroundKind k = KindOfGround(g, c);
                 if (k == GroundKind.Drop) continue;
-                (k == GroundKind.Palette ? paletteComps : groundComps).Add(c);
+                bool flatWater = k == GroundKind.Water;
+                (flatWater ? waterComps : k == GroundKind.Palette ? paletteComps : groundComps).Add(c);
                 // Su (hendek, liman) karışım haritasında taş: kenarında çim saçağı yerine ince taş rıhtım.
-                control.Paint(g, c, k == GroundKind.Palette && IsWater(PaletteColor(g, c)) ? GroundKind.Flag : k);
+                control.Paint(g, c, flatWater || k == GroundKind.Palette && IsWater(PaletteColor(g, c)) ? GroundKind.Flag : k);
             }
             var result = new List<GameObject>();
             GameObject go = GroundObject(g, paletteComps, false, palette, parent, "Palette");
             if (go != null) result.Add(go);
             go = GroundObject(g, groundComps, true, ground, parent, "Ground");
+            if (go != null) result.Add(go);
+            go = GroundObject(g, waterComps, true, SeaMaterial(), parent, "Water");
             if (go != null) result.Add(go);
             return result;
         }
@@ -1448,8 +1454,6 @@ namespace BlobSurvivor.EditorTools
 
         private static void BuildWater(Transform parent)
         {
-            Material water = AssetDatabase.LoadAssetAtPath<Material>(WaterMaterialPath);
-            if (water == null) { Debug.LogWarning("[Crownreach] Su materyali yok: " + WaterMaterialPath); return; }
             const float e = 200f, y = SeaLevel;
             var mesh = new Mesh { name = "Crownreach_Water" };
             mesh.vertices = new[] { new Vector3(-e, y, -e), new Vector3(-e, y, e), new Vector3(e, y, e), new Vector3(e, y, -e) };
@@ -1464,10 +1468,9 @@ namespace BlobSurvivor.EditorTools
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = water;
+            mr.sharedMaterial = SeaMaterial(); // mini harita kurulum sırasında çekilir: baştan denizin materyali
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             go.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
-            go.AddComponent<WaterScroll>();
         }
 
         // ---------- görünüm ----------
@@ -1531,14 +1534,8 @@ namespace BlobSurvivor.EditorTools
             foreach (var volume in Object.FindObjectsByType<UnityEngine.Rendering.Volume>(FindObjectsInactive.Include))
                 Object.DestroyImmediate(volume.gameObject);
 
-            Material sea = SeaMaterial();
             GameObject water = GameObject.Find(RootName + "/Water");
-            if (water != null)
-            {
-                water.GetComponent<MeshRenderer>().sharedMaterial = sea;
-                var scroll = water.GetComponent<WaterScroll>();
-                if (scroll != null) Object.DestroyImmediate(scroll);
-            }
+            if (water != null) water.GetComponent<MeshRenderer>().sharedMaterial = SeaMaterial();
             AssetDatabase.SaveAssets();
         }
 
