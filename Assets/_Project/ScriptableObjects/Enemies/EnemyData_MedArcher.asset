@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.EnemyData
   _displayName: Archer
   _hudName: 
-  _prefab: {fileID: 2072016075202350378, guid: 8fe21eb5c6c3c46398435773f050cdb0, type: 3}
+  _prefab: {fileID: 2072016075202350378, guid: 62b95705e10d44f81909af08e30d0d37, type: 3}
   _maxHealth: 250
   _damage: 10
   _moveSpeed: 2.1
@@ -48,8 +48,8 @@ MonoBehaviour:
   _replacedBy: {fileID: 0}
   _replaceStart: 0
   _replaceEnd: 0
-  _crumbColorA: {r: 0.41960785, g: 0.65882355, b: 0.23921569, a: 1}
-  _crumbColorB: {r: 0.4, g: 0.2509804, b: 0.14117648, a: 1}
+  _crumbColorA: {r: 0.34901962, g: 0.36078432, b: 0.4, a: 1}
+  _crumbColorB: {r: 0.18039216, g: 0.16078432, b: 0.16078432, a: 1}
   _introTitle: 
   _introSub: 
   _maxAlive: 0

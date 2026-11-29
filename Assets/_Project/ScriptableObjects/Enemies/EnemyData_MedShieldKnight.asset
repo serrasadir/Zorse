@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.EnemyData
   _displayName: ShieldKnight
   _hudName: 
-  _prefab: {fileID: 5896680904072327028, guid: 215144907c4fa4390b9927b31a8e254d, type: 3}
+  _prefab: {fileID: 5896680904072327028, guid: ba2cdb0675b434ac89fa7e05ce22edf6, type: 3}
   _maxHealth: 120
   _damage: 12
   _moveSpeed: 1.8

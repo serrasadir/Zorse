@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.EnemyData
   _displayName: Militia
   _hudName: 
-  _prefab: {fileID: 5896680904072327028, guid: 7651d607a25b94709b62bb5e667c7df9, type: 3}
+  _prefab: {fileID: 5896680904072327028, guid: 3127d3f1e7a684e409c37f50a26adb5d, type: 3}
   _maxHealth: 10
   _damage: 3
   _moveSpeed: 2

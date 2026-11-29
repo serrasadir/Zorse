@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.EnemyData
   _displayName: Catapult
   _hudName: MANCINIK
-  _prefab: {fileID: 2072016075202350378, guid: 10d773584c45a4c4b9834667fba237f8, type: 3}
+  _prefab: {fileID: 2072016075202350378, guid: 8258a0a75e5644cb19c2aa0d70fc6c8f, type: 3}
   _maxHealth: 600
   _damage: 25
   _moveSpeed: 2.9

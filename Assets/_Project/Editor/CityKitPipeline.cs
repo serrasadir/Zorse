@@ -1124,11 +1124,8 @@ namespace BlobSurvivor.EditorTools
             if (!IsKit2(item.mesh) && (bounds.size - expected).magnitude > expected.magnitude * 0.1f)
                 Debug.LogWarning($"[CityKitPipeline] {item.mesh}: boyut {bounds.size}, beklenen {expected}. Eksen/ölçek hatalı olabilir.");
 
-            // Kale tavukları gezinir (ChickenWander): static olamaz, yürüyüş engeli almaz.
-            bool walker = item.mesh == "P_MedChicken";
-            StaticEditorFlags staticFlags = walker ? 0 : StaticEditorFlags.BatchingStatic;
-            GameObjectUtility.SetStaticEditorFlags(root, staticFlags);
-            GameObjectUtility.SetStaticEditorFlags(renderer.gameObject, staticFlags);
+            GameObjectUtility.SetStaticEditorFlags(root, StaticEditorFlags.BatchingStatic);
+            GameObjectUtility.SetStaticEditorFlags(renderer.gameObject, StaticEditorFlags.BatchingStatic);
 
             string prefabPath = $"{PrefabRoot}/{item.mesh}.prefab";
             // L_ zemin, D_ kale haritasının zemin süsü (ot tutamı, yol taşı): yenmez, çarpışmasız, gölgesiz. Çiçekler yenir.
@@ -1153,14 +1150,6 @@ namespace BlobSurvivor.EditorTools
                 {
                     so.FindProperty("_obstacle").objectReferenceValue = AddObstacle(root, colliderBounds);
                     ApplyNavBlocker(root, colliderBounds);
-                }
-                else if (walker)
-                {
-                    root.AddComponent<ChickenWander>();
-                    // Hareket eden çarpışma kutusu: kinematik gövde (statik kutu her karede yeniden yerleştirilirdi)
-                    var walkBody = root.AddComponent<Rigidbody>();
-                    walkBody.isKinematic = true;
-                    walkBody.useGravity = false;
                 }
                 else if (item.mesh.StartsWith("P_"))
                 {

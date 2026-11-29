@@ -17,7 +17,7 @@ namespace BlobSurvivor.EditorTools
         private const string RequestPath = "Temp/city_fixes.request";
         private const string ResultPath = "Temp/city_fixes.result";
         private const string GhostFolder = "Assets/_Project/Resources/OcclusionGhost";
-        private const float GhostAlpha = 0.08f;
+        private const float GhostAlpha = 0.22f;
 
         private static readonly string[] GhostSources =
         {
@@ -135,7 +135,7 @@ namespace BlobSurvivor.EditorTools
             }
         }
 
-        private static string CreateGhost(string sourcePath)
+        internal static string CreateGhost(string sourcePath)
         {
             Material source = AssetDatabase.LoadAssetAtPath<Material>(sourcePath);
             if (source == null) return $"ATLANDI ghost: {sourcePath} yok";
@@ -146,24 +146,9 @@ namespace BlobSurvivor.EditorTools
                 AssetDatabase.CreateFolder("Assets/_Project/Resources", "OcclusionGhost");
 
             string ghostPath = $"{GhostFolder}/{source.name}_Ghost.mat";
-            Material ghost = new Material(source) { name = source.name + "_Ghost" };
-
-            // URP Lit/Simple Lit transparan ayarı (Inspector'daki Surface Type = Transparent ile aynı).
-            ghost.SetFloat("_Surface", 1f);
-            ghost.SetFloat("_Blend", 0f);
-            ghost.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-            ghost.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-            ghost.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);
-            ghost.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
-            ghost.SetFloat("_ZWrite", 0f);
-            ghost.SetOverrideTag("RenderType", "Transparent");
-            ghost.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            ghost.DisableKeyword("_ALPHAPREMULTIPLY_ON");
-            ghost.renderQueue = (int)RenderQueue.Transparent;
-
-            Color color = ghost.GetColor("_BaseColor");
-            color.a = GhostAlpha;
-            ghost.SetColor("_BaseColor", color);
+            Material ghost = new Material(Shader.Find("BlobSurvivor/OcclusionGhost")) { name = source.name + "_Ghost" };
+            ghost.SetTexture("_BaseMap", source.GetTexture("_BaseMap"));
+            ghost.SetColor("_BaseColor", new Color(1f, 1f, 1f, GhostAlpha));
 
             AssetDatabase.DeleteAsset(ghostPath);
             AssetDatabase.CreateAsset(ghost, ghostPath);

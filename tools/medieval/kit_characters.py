@@ -440,22 +440,34 @@ def shield_knight():
 
 def archer():
     p = Part("M_Archer")
-    legs(p, "wood_dark", "wood_dark")
-    torso(p, "wood_light")
-    p.box((0.08, 0.38, 0.5), (-0.1, 0, HIP + 0.02), "wood_dark")       # sadak kayışı
-    hx, hz = arms(p, "wood_light", hand="skin")
-    # pelerin (sırt) + kapüşon
-    p.box((0.56, 0.08, 0.5), (0, 0.2, HIP + 0.04), "leaf_dark")
-    p.box((0.62, 0.38, 0.12), (0, 0, NECK - 0.1), "leaf")              # omuz pelerini
-    top = head(p)
-    w, d, h = HEAD
-    p.box((w + 0.1, d + 0.06, 0.16), (0, 0.02, top - 0.08), "leaf")
+    legs(p, "dark", "wood_dark")
+    torso(p, "iron", belt="wood_dark")                                  # zincir örgü gövde
+    p.box((0.4, 0.04, 0.46), (0, -0.18, HIP - 0.03), "blue")           # tabar ön
+    p.box((0.4, 0.05, 0.04), (0, -0.185, HIP - 0.05), "gold")
+    fleur(p, 0, -0.205, HIP + 0.1, s=0.9)
+    p.box((0.4, 0.05, 0.46), (0, 0.18, HIP - 0.03), "blue")            # tabar arka
+    p.box((0.46, 0.03, 0.06), (0, -0.205, HIP + 0.06), "wood_dark")    # kemer tabarın üstünde
+    hx, hz = arms(p, "iron", hand="wood_dark")
     for sx in (-1, 1):
-        p.box((0.07, d + 0.04, h - 0.06), (sx * (w / 2 + 0.035), 0.03, HEAD_Z), "leaf")
-    p.box((w + 0.1, 0.1, h + 0.04), (0, d / 2 + 0.04, HEAD_Z), "leaf")
-    p.box((0.22, 0.2, 0.14), (0, d / 2 - 0.02, top + 0.02), "leaf")     # sivri uç (arkaya)
-    p.box((0.12, 0.14, 0.1), (0, d / 2 + 0.06, top + 0.1), "leaf")
-    p.box((w * 0.75, 0.05, 0.07), (0, -d / 2 - 0.01, HEAD_Z + h - 0.13), "wood")   # kâkül
+        p.box((0.19, 0.22, 0.1), (sx * hx, 0, NECK - 0.1), "dark")     # omuzluk
+    top = head(p, eyes_z=HEAD_Z + 0.19)
+    w, d, h = HEAD
+    # zincir başlık: yanlar, ense ve ağzı kapatan peçe (sadece gözler açık)
+    for sx in (-1, 1):
+        p.box((0.06, d + 0.04, h - 0.04), (sx * (w / 2 + 0.03), 0.02, HEAD_Z - 0.02), "iron")
+    p.box((w + 0.1, 0.08, h), (0, d / 2 + 0.03, HEAD_Z - 0.02), "iron")
+    p.box((w + 0.06, 0.07, 0.17), (0, -d / 2 - 0.01, HEAD_Z - 0.02), "iron")
+    p.box((0.58, 0.44, 0.07), (0, 0, NECK - 0.03), "iron")             # boyunluk
+    # çatık kaş: içe doğru alçalan iki parça
+    for sx in (-1, 1):
+        p.box((0.13, 0.04, 0.045), (sx * 0.1, -d / 2 - 0.015, HEAD_Z + 0.285), "dark")
+        p.box((0.06, 0.04, 0.05), (sx * 0.055, -d / 2 - 0.015, HEAD_Z + 0.25), "dark")
+    # sivri çelik miğfer + burunluk
+    p.box((w + 0.12, d + 0.12, 0.07), (0, 0, top - 0.1), "dark")
+    p.cyl(0.33, 0.14, (0, 0, top - 0.04), "iron", segments=8, radius_top=0.27)
+    p.cyl(0.27, 0.16, (0, 0, top + 0.1), "iron", segments=8, radius_top=0.13)
+    p.cyl(0.13, 0.14, (0, 0, top + 0.26), "iron_light", segments=8, radius_top=0.0)
+    p.box((0.06, 0.05, 0.24), (0, -d / 2 - 0.05, HEAD_Z + 0.15), "dark")
     # sadak sırtta + oklar
     p.box((0.16, 0.14, 0.5), (-0.12, 0.32, HIP + 0.2), "wood")
     for dx in (-0.04, 0.03):

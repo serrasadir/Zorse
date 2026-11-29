@@ -155,7 +155,7 @@ namespace BlobSurvivor.EditorTools
             s_smallProps = 0;
             Material palette = AssetDatabase.LoadAssetAtPath<Material>(Art + "AtlasPalette.mat");
             if (palette == null) { Debug.LogError("[Crownreach] AtlasPalette.mat yok (Tools/Blob.io/Crownreach Atlas/Open Scene bir kez kurar)."); return; }
-            EnsureGhostMaterial(palette);
+            CityVisualFixes.CreateGhost(AssetDatabase.GetAssetPath(palette));
 
             foreach (string n in OldRoots)
                 for (GameObject old = GameObject.Find(n); old != null; old = GameObject.Find(n))
@@ -340,6 +340,7 @@ namespace BlobSurvivor.EditorTools
             float half = Mathf.Ceil(Mathf.Max(-zFirst, zLast) + 1f);
 
             // 7) Objeler.
+            ComputeAnimalAreas(objs);
             var objectsParent = new GameObject("Objects").transform;
             objectsParent.SetParent(level.transform, false);
             var dataCache = new Dictionary<string, ConsumableData>();
@@ -1157,11 +1158,11 @@ namespace BlobSurvivor.EditorTools
                     var mr = model.AddComponent<MeshRenderer>();
                     mr.sharedMaterial = palette;
                     if (part.kind == "MillBlades") AddMillSpin(model);
-                    else GameObjectUtility.SetStaticEditorFlags(model, StaticEditorFlags.BatchingStatic);
+                    else if (o.kind != "animal") GameObjectUtility.SetStaticEditorFlags(model, StaticEditorFlags.BatchingStatic);
                     if (slurp == null) slurp = p.mesh;
                     index++;
                 }
-            GameObjectUtility.SetStaticEditorFlags(root, StaticEditorFlags.BatchingStatic);
+            if (o.kind != "animal") GameObjectUtility.SetStaticEditorFlags(root, StaticEditorFlags.BatchingStatic);
 
             // Tam boy (riders dahil): yeme alanı ve yükseklik.
             Bounds full = o.bounds;
@@ -1206,7 +1207,8 @@ namespace BlobSurvivor.EditorTools
                 so.FindProperty("_obstacle").objectReferenceValue = obstacle.GetComponent<BoxCollider>();
             }
 
-            if (zoneWall)
+            if (o.kind == "animal") AddWander(root, o); // gezer: yürüyüş engeli, NavMesh deliği ve sabit yeme alanı yok
+            else if (zoneWall)
             {
                 // Yenince yol açılsın: kalıcı delik yerine taşıyıcı engel (kale halka duvarları gibi).
                 var modifier = root.AddComponent<NavMeshModifier>();
@@ -1239,7 +1241,7 @@ namespace BlobSurvivor.EditorTools
             }
 
             // Görünür boy ayak izinden çok büyükse (ağaç tacı, bayraklı burç) görünür boy kadar tetikleyici yeme alanı.
-            if (!building && boxes.Count == 1 && full.size.x * full.size.z > boxes[0].size.x * boxes[0].size.z * 1.5f)
+            if (!building && o.kind != "animal" && boxes.Count == 1 && full.size.x * full.size.z > boxes[0].size.x * boxes[0].size.z * 1.5f)
             {
                 var zoneGo = new GameObject(CityConsumable.EatZoneName) { layer = root.layer };
                 zoneGo.transform.SetParent(root.transform, false);
@@ -1253,6 +1255,68 @@ namespace BlobSurvivor.EditorTools
 
             if (o.gateZone >= 0) MapBuildTools.AddGateSign(root, o.gateZone);
             return root;
+        }
+
+        // ---------- gezinen hayvanlar ----------
+        private const float AnimalReach = 2f;     // alan, hayvanın yerinden her yöne en fazla bu kadar
+        private const float AnimalStep = 0.1f;
+
+        private static void AddWander(GameObject root, Obj o)
+        {
+            var body = root.AddComponent<Rigidbody>(); // hareket eden kutu: kinematik gövde
+            body.isKinematic = true;
+            body.useGravity = false;
+            root.AddComponent<AnimalWander>().Setup(s_animalAreas[o], FaceOf(o), o.bounds.size.y > 0.8f ? 0.5f : 0.8f);
+        }
+
+        // Yüz: ayakların ortasından en yüksek noktalara (baş, boynuz, ibik) doğru.
+        private static Vector3 FaceOf(Obj o)
+        {
+            float lo = o.bounds.min.y + o.bounds.size.y * 0.1f, hi = o.bounds.max.y - o.bounds.size.y * 0.06f;
+            Vector3 feet = Vector3.zero, head = Vector3.zero;
+            int nf = 0, nh = 0;
+            foreach (Vector3 v in o.verts)
+                if (v.y < lo) { feet += v; nf++; }
+                else if (v.y > hi) { head += v; nh++; }
+            Vector3 face = head / Mathf.Max(1, nh) - feet / Mathf.Max(1, nf);
+            face.y = 0f;
+            return face.sqrMagnitude > 1e-4f ? face.normalized : Vector3.forward;
+        }
+
+        private static readonly Dictionary<Obj, Rect> s_animalAreas = new Dictionary<Obj, Rect>();
+
+        // Her hayvana kendi dikdörtgeni: dört yöne sırayla büyür; objelerin ve diğer hayvanların alanına değince durur.
+        private static void ComputeAnimalAreas(List<Obj> objs)
+        {
+            s_animalAreas.Clear();
+            Rect Foot(Bounds b) => Rect.MinMaxRect(b.min.x, b.min.z, b.max.x, b.max.z);
+            float Half(Obj a) => a.verts.Max(v => new Vector2(v.x - a.bounds.center.x, v.z - a.bounds.center.z).magnitude); // dönünce de sığsın
+            List<Obj> animals = objs.Where(o => o.kind == "animal" && o.supporter == null).ToList();
+            List<Rect> solid = objs.Where(o => o.kind != "animal" && o.supporter == null).Select(o => Foot(o.bounds)).ToList();
+            var areas = animals.Select(a => new Rect(a.bounds.center.x, a.bounds.center.z, 0f, 0f)).ToList();
+            for (bool grew = true; grew;)
+            {
+                grew = false;
+                for (int i = 0; i < animals.Count; i++)
+                    for (int side = 0; side < 4; side++)
+                    {
+                        Rect r = areas[i];
+                        if (side == 0) r.xMin -= AnimalStep; else if (side == 1) r.xMax += AnimalStep;
+                        else if (side == 2) r.yMin -= AnimalStep; else r.yMax += AnimalStep;
+                        Vector3 c = animals[i].bounds.center;
+                        if (c.x - r.xMin > AnimalReach || r.xMax - c.x > AnimalReach || c.z - r.yMin > AnimalReach || r.yMax - c.z > AnimalReach) continue;
+                        Rect Grown(Rect q, float m) => Rect.MinMaxRect(q.xMin - m, q.yMin - m, q.xMax + m, q.yMax + m);
+                        Rect body = Grown(r, Half(animals[i]));
+                        if (solid.Any(s => s.Overlaps(body))) continue;
+                        bool hit = false;
+                        for (int k = 0; k < animals.Count && !hit; k++)
+                            hit = k != i && Grown(areas[k], Half(animals[k])).Overlaps(body);
+                        if (hit) continue;
+                        areas[i] = r;
+                        grew = true;
+                    }
+            }
+            for (int i = 0; i < animals.Count; i++) s_animalAreas[animals[i]] = areas[i];
         }
 
         private static bool TouchesLine(Obj o, float[] zLines)
@@ -1579,16 +1643,6 @@ namespace BlobSurvivor.EditorTools
             if (AssetDatabase.IsValidFolder(path)) AssetDatabase.DeleteAsset(path);
             int slash = path.LastIndexOf('/');
             AssetDatabase.CreateFolder(path.Substring(0, slash), path.Substring(slash + 1));
-        }
-
-        private static void EnsureGhostMaterial(Material palette)
-        {
-            const string cityGhost = "Assets/_Project/Resources/OcclusionGhost/Mat_CityPalette_Ghost.mat";
-            string path = $"Assets/_Project/Resources/OcclusionGhost/{palette.name}_Ghost.mat";
-            if (AssetDatabase.LoadAssetAtPath<Material>(path) == null && !AssetDatabase.CopyAsset(cityGhost, path)) return;
-            Material ghost = AssetDatabase.LoadAssetAtPath<Material>(path);
-            ghost.SetTexture("_BaseMap", palette.GetTexture("_BaseMap"));
-            EditorUtility.SetDirty(ghost);
         }
 
         // Değirmen kanadı döner: static batching dışı, eksen = mesh'in en ince kenarı (kanat düzleminin normali).
