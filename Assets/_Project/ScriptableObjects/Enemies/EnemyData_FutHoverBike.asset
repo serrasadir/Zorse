@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.EnemyData
   _displayName: HoverBike
   _hudName: 
-  _prefab: {fileID: 5896680904072327028, guid: 95d145bf8dfef4d2e8b8c14c64b0579e, type: 3}
+  _prefab: {fileID: 5896680904072327028, guid: 2d908b3ba09ad4dd1aa4364da014b2e9, type: 3}
   _maxHealth: 70
   _damage: 14
   _moveSpeed: 2.6

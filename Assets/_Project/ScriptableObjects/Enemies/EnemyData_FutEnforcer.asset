@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.EnemyData
   _displayName: Enforcer
   _hudName: 
-  _prefab: {fileID: 5896680904072327028, guid: 0910a692dc6b34e0ca5b32f5b587cb0d, type: 3}
+  _prefab: {fileID: 5896680904072327028, guid: 6f52242b118114c4da23033daa6ae481, type: 3}
   _maxHealth: 30
   _damage: 10
   _moveSpeed: 2.3
