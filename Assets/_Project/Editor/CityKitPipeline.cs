@@ -147,7 +147,7 @@ namespace BlobSurvivor.EditorTools
         // Harita 3 (Vesper Coil) kiti: zorse-blender/build_future.py, kit2 kurallarıyla (ön -Y, oyun boyunda), kendi paleti.
         internal const string FutureRoot = ArtRoot + "/Future";
         private const string FuturePalettePath = FutureRoot + "/FuturePalette.png";
-        private const string FutureMaterialPath = FutureRoot + "/Mat_FuturePalette.mat";
+        internal const string FutureMaterialPath = FutureRoot + "/Mat_FuturePalette.mat";
 
         internal static bool IsFuture(string mesh) => AssetDatabase.LoadAssetAtPath<GameObject>($"{FutureRoot}/{mesh}.fbx") != null;
 

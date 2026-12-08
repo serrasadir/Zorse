@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.EnemyData
   _displayName: Patrol
   _hudName: 
-  _prefab: {fileID: 5896680904072327028, guid: 0a6de2d64e1c64034a0fcfd25b077992, type: 3}
+  _prefab: {fileID: 5896680904072327028, guid: 0aa598e65bbca47df94cc94f594aff32, type: 3}
   _maxHealth: 10
   _damage: 3
   _moveSpeed: 2

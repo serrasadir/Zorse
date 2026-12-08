@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: PedestrianData_FutFemale
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.PedestrianData
   _displayName: Sakin
-  _prefab: {fileID: 209580712890757938, guid: a640c5ff200b940858b580ae77760f69, type: 3}
+  _prefab: {fileID: 209580712890757938, guid: 51161be3ce7f747d1a4bf6d864fd8826, type: 3}
   _scoreValue: 5
   _massValue: 1
   _requiredTier: 2

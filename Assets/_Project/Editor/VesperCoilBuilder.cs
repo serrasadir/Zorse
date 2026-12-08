@@ -87,6 +87,7 @@ namespace BlobSurvivor.EditorTools
             Layout layout = JsonUtility.FromJson<Layout>(json.text);
             Material palette = CityKitPipeline.GetFutureMaterial();
             if (palette == null) { Debug.LogError("[VesperCoil] FuturePalette.png yok: build_future.py --export."); return; }
+            CityVisualFixes.CreateGhost(CityKitPipeline.FutureMaterialPath); // kamera önündeki bina saydam (CameraOcclusionFader)
             if (!OpenScene()) return;
 
             foreach (string name in OldRoots)
@@ -600,12 +601,10 @@ namespace BlobSurvivor.EditorTools
             return go;
         }
 
-        // Katı kutu + NavMesh'ten çıkar.
+        // Katı kutu (EnvironmentObstacle: kamera araya girince saydamlaştırır) + NavMesh'ten çıkar.
         private static void Solid(GameObject go, Bounds box)
         {
-            var c = go.AddComponent<BoxCollider>();
-            c.center = box.center;
-            c.size = box.size;
+            CityKitPipeline.AddObstacle(go, box);
             CityKitPipeline.ApplyNavBlocker(go, box);
             SetStatic(go);
         }
@@ -650,9 +649,7 @@ namespace BlobSurvivor.EditorTools
                 var r = model.AddComponent<MeshRenderer>();
                 r.sharedMaterial = palette;
                 Bounds foot = CityKitPipeline.ComputeColliderBounds(r);
-                var c = go.AddComponent<BoxCollider>();
-                c.center = foot.center;
-                c.size = foot.size;
+                CityKitPipeline.AddObstacle(go, foot); // kamera araya girince saydamlaşır
                 CityKitPipeline.ApplyNavBlocker(go, foot);
                 SetStatic(go);
 
