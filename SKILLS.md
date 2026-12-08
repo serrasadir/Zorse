@@ -90,7 +90,7 @@ Tablolarda her satır Sv.1 → Sv.5; ⭐ yeni yetenek açan seviye.
 
 | Sv.1 | Sv.2 | Sv.3 | Sv.4 | Sv.5 |
 |---|---|---|---|---|
-| Hız +%20, kaykay | +%30 | ⭐ Alevli kaykay, +%38 | +%45 | ⭐ **Roket:** 2 sn durmadan gidince +%20 |
+| Hız +%20, kaykay | +%35 | ⭐ Alevli kaykay, +%50 | +%65 | ⭐ **Roket:** 1 sn durmadan gidince +%25 |
 
 #### 🧼 Kaygan Zemin (aktif)
 - **Ne yapar:** Arkanda turkuaz sabunlu su izi bırakırsın; izdeki düşmanlar yavaşlar.
@@ -311,7 +311,7 @@ Beş karakter de aynı blob'dur; farkları **görünüm**, **kendi silahı** ve 
 | **Oyun tarzı** | Baştan hızlı; kaçarak büyür | Toplayıcı; yemi kendine çeker | Uzaktan vurur, boss'u erken indirir | Yakın dövüşçü; sürünün içine dalar | Dayanıklı; yedikçe iyileşir |
 
 ### 🟠 Topik
-- **Silah:** dal (**Sopa Sv.1**). **Avantaj:** run'a **Hız Sv.2** ile başlar (+%30, kaykay baştan görünür). Hız favori skili (×3). `Char_Topik.asset` → `Starting Upgrade` / `Starting Upgrade Level`. Rüzgar izi (`SpeedTrail`) sadece görsel.
+- **Silah:** dal (**Sopa Sv.1**). **Avantaj:** run'a **Hız Sv.2** ile başlar (+%35, kaykay baştan görünür). Hız favori skili (×3). `Char_Topik.asset` → `Starting Upgrade` / `Starting Upgrade Level`. Rüzgar izi (`SpeedTrail`) sadece görsel.
 - **Görünüm:** turuncu → kırmızı; hızlı giderken arkasında rüzgar izi.
 
 ### 🧲 Mıknato

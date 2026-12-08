@@ -64,7 +64,7 @@ namespace BlobSurvivor.Entities.Blob
         // --- Hız Sv.5 Roket ---
         [HideInInspector] public float SurfBoost;           // Sabun Sörfü: eski izdeyken hız +oran (SlipTrail yazar)
         [HideInInspector] public float RocketBonus;
-        [HideInInspector] public float RocketDelay = 2f;
+        [HideInInspector] public float RocketDelay = 1f;
         private float _movingTime;
 
         // --- Rejenerasyon ---
