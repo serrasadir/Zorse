@@ -615,6 +615,13 @@ namespace BlobSurvivor.EditorTools
 
         private static GroundKind KindOfGround(GroundSource g, Comp c)
         {
+            GroundKind k = KindOfGroundRaw(g, c);
+            // Başlangıç bölgesi (liman, lonca, tarla: kasabanın güneyi) taşsız: cadde ve meydanlar toprak.
+            return k == GroundKind.Flag && c.Center.z > TownZ.y ? GroundKind.Dirt : k;
+        }
+
+        private static GroundKind KindOfGroundRaw(GroundSource g, Comp c)
+        {
             if (c.tris.Count == 0 || g.uv.Length == 0) return GroundKind.Palette;
             Color col = PaletteColor(g, c);
             Color.RGBToHSV(col, out float h, out float sat, out float v);
