@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8e5d2fd3fea44742bb673b7ccf0e379, type: 3}
+  m_Name: City_J_FutNoodleCup
+  m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.ConsumableData
+  _displayName: J_FutNoodleCup
+  _prefab: {fileID: 4306324991981095038, guid: 370c4418f93f74d1b9316e2796275189, type: 3}
+  _scoreValue: 2
+  _massValue: 2
+  _requiredTier: 1
+  _isHazard: 0
+  _hazardAmount: 0
+  _spawnYOffset: 0.15
+  _crumbColorA: {r: 0.9137255, g: 0.34117648, b: 0.29411766, a: 1}
+  _crumbColorB: {r: 0.24705882, g: 0.30588236, b: 0.36862746, a: 1}

@@ -197,7 +197,7 @@ namespace BlobSurvivor.EditorTools
 
         // FuturePalette hücre sırası (kit_future.py PAL): yalnız zeminin kullandıkları.
         private const int Black = 0, Char = 1, CharLight = 2, Steel = 3, SteelLight = 4, NavyDark = 12, Cyan = 21, Yellow = 27;
-        private const float LotY = 0f, WalkY = 0.01f, AsphaltY = 0.02f, MarkY = 0.03f;
+        private const float LotY = 0f, WalkY = 0.01f, AsphaltY = 0.02f, MainY = 0.024f, MarkY = 0.03f; // bulvar sokağın üstünde
 
         private static void BuildGround(Layout layout, Material palette, Transform parent)
         {
@@ -217,13 +217,14 @@ namespace BlobSurvivor.EditorTools
             {
                 Vector2[] pts = Points(r);
                 int col = r.kind == "main" ? Char : CharLight;
-                for (int i = 0; i < pts.Length - 1; i++) g.Strip(pts[i], pts[i + 1], r.width, AsphaltY, col);
-                foreach (Vector2 p in pts) if (Inside(p, e - 6f) || r.kind == "ring") g.Disc(p, r.width / 2f, AsphaltY, col, 16);
+                float y = r.kind == "main" ? MainY : AsphaltY;
+                for (int i = 0; i < pts.Length - 1; i++) g.Strip(pts[i], pts[i + 1], r.width, y, col);
+                foreach (Vector2 p in pts) if (Inside(p, e - 6f) || r.kind == "ring") g.Disc(p, r.width / 2f, y, col, 16);
             }
             foreach (Plaza pl in layout.plazas)
             {
                 var c = new Vector2(pl.x, pl.z);
-                g.Disc(c, pl.r, AsphaltY, Char, 32);
+                g.Disc(c, pl.r, MainY, Char, 32);
                 g.Ring(c, pl.r * 0.8f, 0.15f, MarkY, Cyan, 40);
             }
             // Şerit çizgileri: bulvarlarda neon kenar + sarı kesik orta çizgi, sokaklarda sadece kesik çizgi.
@@ -241,10 +242,18 @@ namespace BlobSurvivor.EditorTools
                         g.Strip(p, p + u * 2f, 0.14f, MarkY, Yellow);
                     }
                     if (r.kind != "main" || len < 6f) continue;
+                    // Kenar çizgisi parça parça: meydanın içinden geçmesin.
+                    const float step = 1.5f;
                     foreach (float side in new[] { -1f, 1f })
                     {
                         Vector2 o = n * side * (r.width / 2f - 0.7f);
-                        g.Strip(a + u * 2.5f + o, b - u * 2.5f + o, 0.1f, MarkY, Cyan);
+                        for (float t = 2.5f; t < len - 2.5f; t += step)
+                        {
+                            Vector2 p0 = a + u * t + o, p1 = a + u * Mathf.Min(t + step, len - 2.5f) + o;
+                            if (InPlaza(layout, p0, 0.3f) || InPlaza(layout, p1, 0.3f)) continue;
+                            if (OnOtherRoad(layout, r, p0) || OnOtherRoad(layout, r, p1)) continue; // kavşağın içi
+                            g.Strip(p0, p1, 0.1f, MarkY, Cyan);
+                        }
                     }
                 }
             }
@@ -274,6 +283,22 @@ namespace BlobSurvivor.EditorTools
         }
 
         private static bool Inside(Vector2 p, float e) => Mathf.Abs(p.x) < e && Mathf.Abs(p.y) < e;
+
+        private static bool OnOtherRoad(Layout layout, Road self, Vector2 p)
+        {
+            foreach (Road r in layout.roads)
+            {
+                if (r == self) continue;
+                Vector2[] pts = Points(r);
+                for (int i = 0; i < pts.Length - 1; i++)
+                {
+                    Vector2 a = pts[i], ab = pts[i + 1] - a;
+                    float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
+                    if (Vector2.Distance(p, a + ab * t) < r.width / 2f + 0.2f) return true;
+                }
+            }
+            return false;
+        }
 
         private static bool InPlaza(Layout layout, Vector2 p, float margin) =>
             layout.plazas.Any(pl => Vector2.Distance(p, new Vector2(pl.x, pl.z)) < pl.r + margin);

@@ -7,7 +7,8 @@ namespace BlobSurvivor.EditorTools
 {
     // Claude, Temp/menu.request'e (satır başına bir menü yolu) yazarak Tools menülerini sırayla çalıştırır.
     // Sonuç Temp/menu.done'a yazılır. Play Mode'da beklenir. "save" satırı açık sahneleri kaydeder (Cmd+S),
-    // "refresh" Unity arka plandayken değişen dosyaları içe aktarıp derler, "prefabshot" prefab'ı çeker (PrefabShot).
+    // "refresh" Unity arka plandayken değişen dosyaları içe aktarıp derler, "prefabshot" prefab'ı çeker (PrefabShot),
+    // "open <sahne yolu>" sahneyi açar.
     [InitializeOnLoad]
     internal static class MenuRequest
     {
@@ -94,6 +95,15 @@ namespace BlobSurvivor.EditorTools
                 // "refresh": dosya değişikliklerini içe aktarır, kod değiştiyse derler (Unity arka plandayken).
                 // Derleme sonrası istek yeniden okunmaz: refresh tek başına gönderilir, sonraki iş ayrı istekle.
                 if (menu == "refresh") { AssetDatabase.Refresh(); log.AppendLine("OK\trefresh"); continue; }
+                // "open <sahne yolu>": sahneyi açar (açık sahnede kaydedilmemiş değişiklik varsa açmaz).
+                if (menu.StartsWith("open "))
+                {
+                    string path = menu.Substring(5).Trim();
+                    bool dirty = UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene().isDirty;
+                    if (!dirty) UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path);
+                    log.AppendLine($"{(dirty ? "HATA (kaydedilmemiş sahne)" : "OK")}\topen {path}");
+                    continue;
+                }
                 if (menu == "save")
                 {
                     bool saved = UnityEditor.SceneManagement.EditorSceneManager.SaveOpenScenes();
