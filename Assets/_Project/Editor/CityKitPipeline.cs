@@ -144,8 +144,15 @@ namespace BlobSurvivor.EditorTools
 
         internal static bool IsMedieval(string mesh) => AssetDatabase.LoadAssetAtPath<GameObject>($"{MedievalRoot}/{mesh}.fbx") != null;
 
+        // Harita 3 (Vesper Coil) kiti: zorse-blender/build_future.py, kit2 kurallarıyla (ön -Y, oyun boyunda), kendi paleti.
+        internal const string FutureRoot = ArtRoot + "/Future";
+        private const string FuturePalettePath = FutureRoot + "/FuturePalette.png";
+        private const string FutureMaterialPath = FutureRoot + "/Mat_FuturePalette.mat";
+
+        internal static bool IsFuture(string mesh) => AssetDatabase.LoadAssetAtPath<GameObject>($"{FutureRoot}/{mesh}.fbx") != null;
+
         internal static bool IsKit2(string mesh) =>
-            AssetDatabase.LoadAssetAtPath<GameObject>($"{Kit2Root}/{mesh}.fbx") != null || IsMedieval(mesh);
+            AssetDatabase.LoadAssetAtPath<GameObject>($"{Kit2Root}/{mesh}.fbx") != null || IsMedieval(mesh) || IsFuture(mesh);
 
         private const string V2LayoutPath = Kit2Root + "/city_v2.json";
 
@@ -926,6 +933,19 @@ namespace BlobSurvivor.EditorTools
             return material;
         }
 
+        internal static Material GetFutureMaterial()
+        {
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(FutureMaterialPath);
+            if (material != null) return material;
+            Material city = GetPaletteMaterial();
+            Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>(FuturePalettePath);
+            if (city == null || texture == null) return null;
+            material = new Material(city) { name = "Mat_FuturePalette" }; // aynı shader/ayarlar, sadece doku
+            material.SetTexture("_BaseMap", texture);
+            AssetDatabase.CreateAsset(material, FutureMaterialPath);
+            return material;
+        }
+
         internal static Material GetMedievalMaterial()
         {
             Material material = AssetDatabase.LoadAssetAtPath<Material>(MedievalMaterialPath);
@@ -965,6 +985,7 @@ namespace BlobSurvivor.EditorTools
         internal static MeshFilter LoadSourceMesh(string mesh)
         {
             string modelPath = IsMedieval(mesh) ? $"{MedievalRoot}/{mesh}.fbx"
+                : IsFuture(mesh) ? $"{FutureRoot}/{mesh}.fbx"
                 : IsKit2(mesh) ? $"{Kit2Root}/{mesh}.fbx" : $"{ArtRoot}/{mesh}.fbx";
             GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
             MeshFilter source = model != null ? model.GetComponentInChildren<MeshFilter>(true) : null;
@@ -1271,7 +1292,7 @@ namespace BlobSurvivor.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        private static BoxCollider AddObstacle(GameObject root, Bounds bounds)
+        internal static BoxCollider AddObstacle(GameObject root, Bounds bounds)
         {
             GameObject obstacle = new GameObject("EnvironmentObstacle") { layer = LayerMask.NameToLayer("Environment") };
             obstacle.transform.SetParent(root.transform, false);

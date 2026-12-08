@@ -255,8 +255,8 @@ namespace BlobSurvivor.UI
         private void RefreshMapButton()
         {
             if (_mapLabel == null) return;
-            // Düğme gideceği haritayı gösterir: şehirden Crownreach prototipine, oradan şehre.
-            _mapLabel.text = MapSelection.IsCrownreach ? "<size=26>HARİTA</size>\nŞEHİR ▸" : "<size=26>HARİTA</size>\nPROTOTİP ▸";
+            // Düğme gideceği haritayı gösterir (sıradaki: şehir → prototip → gelecek → şehir).
+            _mapLabel.text = $"<size=26>HARİTA</size>\n{MapSelection.NextLabel} ▸";
         }
 
         // Ekran dönünce (panel boyu değişince) kartlar yeniden dizilir.
