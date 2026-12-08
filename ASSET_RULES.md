@@ -37,7 +37,8 @@ Unity'de çarpışma kutusu otomatik hesaplanır: **modelin alttan 0.6 birimlik 
 | Birim | 1 birim = Unity birimi (≈ 1 m). Blender z yukarı |
 | Pivot | Tabanın tam ortası, z=0 (istisna: havada dönen sandık = merkez; karakter = küre merkezi) |
 | Yön | Şehir kiti (B_/P_/L_/V_): ön cephe **-Y**; Unity'de 180° düzeltilir, Blender (x, y) = Unity (x, z). İnsan/karakter: yüz +Y (kendi script notlarına bak) |
-| Mesh | Her obje **tek mesh**, transform uygulanmış (`M` sınıfı doğrudan dünya koordinatında kurar). Ayrı dönen parça gerekiyorsa (helikopter rotoru) ayrı mesh, pivot = göbek |
+| Mesh | Her obje **tek mesh**, transform uygulanmış (`M` sınıfı doğrudan dünya koordinatında kurar). Ayrı dönen parça gerekiyorsa (helikopter rotoru) ayrı mesh, pivot = göbek; FBX'te obje konumu = taban modeline göre yeri (Unity kalkanı omza, pervaneyi göbeğe buradan koyar) |
+| Üst üste yüz | Aynı düzlemde, aynı yöne bakan ve üst üste binen iki yüz titreşir (z-fighting). Kapak/panel/kademe tepesini alttakiyle aynı yüksekliğe koyma. Gelecek kitinde `unfight` küçük yüzü 2 mm dışarı iter |
 | Desen dokusu | Tekrar eden zemin desenleri (kaldırım karosu, su) palet dışı: `build_textures.py` (Python/PIL) → `Art/City/Textures/` (Repeat + mipmap ön işlemcide) |
 | Doku | **Tek palet dokusu** `CityPaletteV2.png` (8×8 = 64 renk, **dolu**). Yeni renk eklemek için önce bir rengi değiştir; satır/sütun sayısı değişirse bütün UV'ler kayar. Renkler `kit2.PAL` adlarıyla kullanılır |
 | Malzeme | Normal/roughness/metallic haritası yok, tek materyal (şehirle aynı batch'e girer) |
