@@ -14,16 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.CharacterData
   _displayName: "Fi\u015Fek"
   _icon: {fileID: 21300000, guid: 4fc5348db9ec247088268cd8c00b2e00, type: 3}
-  _description: "Havai Fi\u015Fek skiliyle ba\u015Flar (Sv.1)."
+  _description: "Havai Fi\u015Fek Sv.2 ve Tetik\u00E7i Sv.1 ile ba\u015Flar."
   _blobVisualPrefab: {fileID: 830980558916555298, guid: a16d69c32a2c2450ea858a7de3c6022f, type: 3}
   _armorOnHead: 0
   _speedTrail: 0
   _favoredUpgrade: {fileID: 11400000, guid: 9231d870b0224dadb1833c18cac33f88, type: 2}
   _favoredWeightMultiplier: 3
   _startingWeapon: {fileID: 11400000, guid: 9231d870b0224dadb1833c18cac33f88, type: 2}
-  _startingWeaponLevel: 1
-  _startingUpgrade: {fileID: 0}
-  _startingUpgradeLevel: 0
+  _startingWeaponLevel: 2
+  _startingUpgrade: {fileID: 11400000, guid: 775dfb0561db0944c8b5e64e9a8781f7, type: 2}
+  _startingUpgradeLevel: 1
   _saveId: Fisek
   _marketPrice: 1000
   _requiredCompletedRuns: 0

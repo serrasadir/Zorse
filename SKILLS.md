@@ -304,8 +304,8 @@ Beş karakter de aynı blob'dur; farkları **görünüm**, **kendi silahı** ve 
 | | 🟠 Topik | 🧲 Mıknato | 🎆 Fişek | 🌿 Dalcık | ♻️ Cano |
 |---|---|---|---|---|---|
 | **Kilit** | Baştan açık | Market **500** | Market **1.000** | **5 run bitirince** | Market **1.500** |
-| **Silah** | **Sopa Sv.1** (dal) | **Nal Bumerangı Sv.1** | **Havai Fişek Sv.1** | **Sopa Sv.2** (dal, 180°) | **Çöp Fırlatma Sv.1** |
-| **Avantaj** | **Hız Sv.2** (pasif) | **Vakum Sv.2** (aktif) | – | – | **Geri Dönüşüm Sv.2** (pasif) |
+| **Silah** | **Sopa Sv.1** (dal) | **Nal Bumerangı Sv.1** | **Havai Fişek Sv.2** | **Sopa Sv.2** (dal, 180°) | **Çöp Fırlatma Sv.1** |
+| **Avantaj** | **Hız Sv.2** (pasif) | **Vakum Sv.2** (aktif) | **Tetikçi Sv.1** (pasif) | – | **Geri Dönüşüm Sv.2** (pasif) |
 | **Favori skill (×3)** | Hız | Vakum | Havai Fişek | Sopa | Geri Dönüşüm |
 | **Görünüm** | Turuncu → kırmızı | Mavi, tepede mıknatıs | Korsan bomba: siyah, göz bandı, tepede fitil | Fıstık yeşili, tepede minik dal | Ahududu kırmızısı, tepede kalp |
 | **Oyun tarzı** | Baştan hızlı; kaçarak büyür | Toplayıcı; yemi kendine çeker | Uzaktan vurur, boss'u erken indirir | Yakın dövüşçü; sürünün içine dalar | Dayanıklı; yedikçe iyileşir |
@@ -320,7 +320,7 @@ Beş karakter de aynı blob'dur; farkları **görünüm**, **kendi silahı** ve 
 - **Örnek:** Diğerleri Vakum'u kart olarak beklerken Mıknato ilk saniyeden çevresini toplar: erken büyüme, erken level. Kara Delik evrimine (Vakum 5 + Sindirim) en doğal giden karakter.
 
 ### 🎆 Fişek
-- **Silah:** **Havai Fişek Sv.1** (dal yok): atar baştan sol omzunda, 2 sn'de bir 25 hasarlık roket. Havai Fişek favori skili (×3). `Char_Fisek.asset`.
+- **Silah:** **Havai Fişek Sv.2** (dal yok): atar baştan sol omzunda, 2 sn'de bir 33 hasarlık roket. **Tetikçi Sv.1** ile başlar (Bayram Gecesi evriminin eşi hazır: Havai Fişek 5'e ulaşınca evrim gelir). Havai Fişek favori skili (×3). `Char_Fisek.asset`.
 - **Görünüm:** korsan bomba: siyah gövde, sol gözde kırmızı göz bandı, tepede metal ağızlık ve yanan fitil (`build_blobs.py`; model adları hâlâ `CH_Mermo_*`). Kalkanı diğerleri gibi sağ yanda.
 
 ### 🌿 Dalcık
