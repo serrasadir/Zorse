@@ -38,6 +38,11 @@ namespace BlobSurvivor.EditorTools
             new Entry { Prefab = "Enemy_MedArcher", Mesh = "H_MedArcher", ArmL = true, ArmR = true },
             new Entry { Prefab = "Enemy_MedShieldKnight", Mesh = "H_MedShieldKnight", ArmL = true, ArmR = true },
             new Entry { Prefab = "Enemy_MedMilitia", Mesh = "H_MedMilitia", ArmL = true, ArmR = true },
+            // Vesper Coil (FutureSkinSetup kopyaları); çevik kuvvetteki gibi kalkan Blender'da sol omuzda
+            new Entry { Prefab = "Enemy_FutPatrol", Mesh = "H_FutPatrol", ArmL = true, ArmR = true },
+            new Entry { Prefab = "Enemy_FutEnforcer", Mesh = "H_FutEnforcer", ArmL = true, ArmR = true },
+            new Entry { Prefab = "Enemy_FutElite", Mesh = "H_FutElite", ArmL = true, ArmR = true },
+            new Entry { Prefab = "Enemy_FutRiot", Mesh = "H_FutRiot", ArmL = true, ArmR = false, Shield = "H_FutRiotShield" },
         };
 
         [MenuItem("Tools/Blob.io/Polis Yürüyüş Parçalarını Kur")]

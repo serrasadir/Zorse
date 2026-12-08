@@ -110,6 +110,7 @@ namespace BlobSurvivor.EditorTools
             BuildLandmarks(layout, palette, root.transform);
             CityExpansion.BuildBounds(root.transform, layout.half); // MapBounds "CityBounds"ı adla bulur
             root.AddComponent<CityLevel>(); // yenen binaları run başında geri açar (çocuklar kurulduktan sonra)
+            root.AddComponent<FutureMap>(); // düşman adları ve run sonu metinleri
 
             List<ConsumableData> litter = BuildLitter(palette);
             ConfigureScene(layout, litter);
@@ -125,6 +126,9 @@ namespace BlobSurvivor.EditorTools
             AssetDatabase.SaveAssets();
             EditorSceneManager.MarkSceneDirty(root.scene);
             EditorSceneManager.SaveScene(root.scene);
+
+            string skin = FutureSkinSetup.Apply(); // düşman/boss/yaya/dalga kopyaları (sahneyi kaydeder)
+            report.AppendLine(skin);
 
             string summary = $"bina={buildings}, eşya={props}, sur={layout.walls.Length}, kontrol noktası={layout.checkpoints.Length}, " +
                              $"gedik={layout.breaches.Length}, nirengi={layout.landmarks.Length}, yerdeki yiyecek={litter.Count}, " +

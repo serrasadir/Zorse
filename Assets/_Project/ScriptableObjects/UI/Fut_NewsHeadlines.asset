@@ -1,0 +1,83 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84c376c596b32456e922ef994d59dbdc, type: 3}
+  m_Name: Fut_NewsHeadlines
+  m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.NewsHeadlines
+  _tag: AKIŞ
+  _worldNews:
+  - "Aurelion \u00e7eyrek k\u00e2r\u0131n\u0131 a\u00e7\u0131klad\u0131: Hava art\u0131k abonelikle"
+  - "G\u00f6z bug\u00fcn 14 milyon kez k\u0131rp\u0131\u015ft\u0131, yetkililer \"normal\" diyor"
+  - "Sentetik eri\u015fteye yine zam, t\u00fcketiciler sentetik \u00f6fkede"
+  - "Rust Stacks'te elektrik kesildi, kimse fark etmedi"
+  - "Yeni yasa: G\u00fcl\u00fcmsemek art\u0131k lisansl\u0131"
+  - "D\u00f6k\u00fcmhanede rekor \u00fcretim: 400 ton \u015fey, ne oldu\u011fu gizli"
+  - "Bulutlar\u0131n reklam alan\u0131 olarak kiralanmas\u0131 onayland\u0131"
+  - "Dinleme \u00e7ana\u011f\u0131 bir ku\u015fun \u015fark\u0131s\u0131n\u0131 \"\u015f\u00fcpheli\" olarak i\u015faretledi"
+  - "Android polisler grevde de\u011fil, \u00e7\u00fcnk\u00fc grev yasak"
+  - "Hab bloklar\u0131nda asans\u00f6r yine bozuk, sakinler 340. kata merdivenle"
+  - "Laboratuvar duyurdu: Yeni kahve %3 daha kahve"
+  - "Holo-pano ar\u0131zaland\u0131, 6 saat boyunca sadece \"T\u00dcKET\" yazd\u0131"
+  - "\u0130kiz bacalar mor duman \u00e7\u0131kard\u0131, \u015firket \"yeni renk\" diyor"
+  - "Kurye dron yanl\u0131\u015f kap\u0131ya teslim etti, al\u0131c\u0131 paketi yedi"
+  - "Hava kalitesi \"kabul edilebilir\"den \"idare eder\"e y\u00fckseldi"
+  - "Core sakinleri suru \"estetik\" buluyor"
+  - "Gece devriyesi robot kendi g\u00f6lgesini tutuklad\u0131"
+  - "Bir ya\u011fmur damlas\u0131 yere de\u011fdi, belediye inceleme ba\u015flatt\u0131"
+  - "Holo-direk bug\u00fcn de ayn\u0131 reklam\u0131 9.000. kez g\u00f6sterdi, rekor"
+  - "Neon lamba s\u00f6nd\u00fc, sokak ilk kez y\u0131ld\u0131zlar\u0131 g\u00f6rd\u00fc, \u015fik\u00e2yet ya\u011fd\u0131"
+  _blobNews:
+  - Tier: 3
+    Headlines:
+    - "Sokakta \"a\u00e7 bir top\" g\u00f6r\u00fcld\u00fc\u011f\u00fc iddias\u0131, sistem \"veri yetersiz\" dedi"
+    - "Kurye: \"Paketimi bir top yedi.\" Devriye: \"Tabii, tabii.\""
+    - "Sokaklardaki \u00e7\u00f6p gizemli \u015fekilde azal\u0131yor, temizlik botlar\u0131 i\u015fsiz kald\u0131"
+    - "G\u00f6z yuvarlak bir \u015fey kaydetti, kay\u0131t \"muhtemelen kedi\" diye ar\u015fivlendi"
+    - "Eri\u015fte arabas\u0131 kayboldu, sat\u0131c\u0131 h\u00e2l\u00e2 sipari\u015f al\u0131yor"
+    - "Devriyeler a\u00e7 bir topu ar\u0131yor, ellerindeki tek ipucu bulan\u0131k bir holo"
+  - Tier: 4
+    Headlines:
+    - "Androidler yuvarlak \u015f\u00fcpheliyi ar\u0131yor: \"Yuvarlak, sinirli, a\u00e7\""
+    - "Vatanda\u015flar uyar\u0131ld\u0131: Yuvarlak nesnelere yakla\u015fmay\u0131n"
+    - "Algoritma tart\u0131\u015f\u0131yor: Top mu, j\u00f6le mi, yoksa \u00e7ok b\u00fcy\u00fck bir sak\u0131z m\u0131?"
+    - "A\u011fda tek konu: #TopGeliyor"
+    - "Kalkanl\u0131 android: \"Kariyerimde ilk kez bir topu koval\u0131yorum\""
+    - "SON DAK\u0130KA: Top u\u00e7an arabalar\u0131 yemeye ba\u015flad\u0131"
+  - Tier: 5
+    Headlines:
+    - "SON DAK\u0130KA: Top binalar\u0131 yemeye ba\u015flad\u0131"
+    - "Sigorta \u015firketleri \"top hasar\u0131\"n\u0131 poli\u00e7elerden \u00e7\u0131kard\u0131"
+    - "Aurelion s\u00f6zc\u00fcs\u00fc: \"Topla i\u015f birli\u011fine a\u00e7\u0131\u011f\u0131z\""
+    - "Y\u00fcr\u00fcyen robot sahada, top h\u00e2l\u00e2 a\u00e7"
+    - "Halk hab bloklar\u0131na kapand\u0131, hab bloklar\u0131 da yeniyor"
+  - Tier: 6
+    Headlines:
+    - "SON DAK\u0130KA: Top Core'un suruna dayand\u0131"
+    - "Core y\u00f6netimi ola\u011fan\u00fcst\u00fc topland\u0131, tek g\u00fcndem: \"O top\""
+    - "Haritac\u0131lar \u015fehri yeniden \u00e7iziyor: Art\u0131k daha az \u015fehir var"
+    - "Kom\u015fu \u015fehirlerden ortak bildiri: \"L\u00fctfen bizi yemeyin\""
+    - "Analistler tek tavsiyede birle\u015fti: Ko\u015fun"
+    - "U\u00e7an tank geri \u00e7ekildi, \"stratejik sindirim\" dedi"
+  - Tier: 7
+    Headlines:
+    - "SON DAK\u0130KA: Top art\u0131k mahalle yiyor"
+    - "Cam kule yendi, manzaras\u0131 g\u00fczeldi"
+    - "G\u00f6z ilk kez g\u00f6z\u00fcn\u00fc ka\u00e7\u0131rd\u0131"
+    - "Kirac\u0131lar sevin\u00e7li: \"Kira yok, \u00e7\u00fcnk\u00fc bina yok\""
+    - "Sava\u015f dronu havaland\u0131, top yukar\u0131 bak\u0131yor"
+  _blobNewsChanceByTier:
+  - 0
+  - 0.1
+  - 0.2
+  - 0.45
+  - 0.7
+  - 0.9
+  - 0.95

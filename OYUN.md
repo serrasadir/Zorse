@@ -242,7 +242,10 @@ Distopik gelecek şehri, 172 × 172. Yerleşim prototipten (`~/Developer/distopi
 - **Mahalleler:** kuzeyde surla çevrili **Core** (cam kuleler), çevresinde Rust Stacks gecekonduları, dökümhane, hab blokları, laboratuvarlar. Yollar açılı bulvar + sokak, kavşaklarda meydan. Blob Rust Stacks'te doğar.
 - **Yenebilirler:** 445 bina (tier boydan, `TierRules`: Medium 75 · Large 158 · Giant 168 · Colossal 44); en büyük yenebilir Core'un cam kulesi. Çift modül iki bina yan yana, tek lokma. Sokak eşyaları kaldırımda, yolda sadece yiyecek (sokaktaki kırıntı izleri + `ConsumableSpawner` 8 gelecek yiyeceği).
 - **Yenmez:** Core suru (kontrol noktası kapıları + 4 gedik) ve 5 nirengi yapısı: Aurelion kulesi (halkası döner), Göz (kafası blob'u izler, `TrackBlob`), hologram direği (döner), ikiz bacalar, dinleme çanağı (döner). Hareketli parçalar ekrandayken çalışır.
-- **Henüz yok:** araba trafiği (şehrin araba sistemi ızgara yollara bağlı, `CarSpawner` kapalı); düşman, boss ve yayalar şimdilik şehirdekiler (gelecek modelleri hazır: android polisler, yürüyen robot, hover tank, gunship).
+- **Düşmanlar** (davranış ve denge şehirle aynı, `FutureSkinSetup` kopyaları, boyları şehirdeki karşılıklarına oturtulur): bekçi → devriye androidi, polis → android polis, elit → elit android (tüfekli), çevik kuvvet → kalkanlı android (enerji kalkanı, **KALKANLI ANDROİD!**), motorlu polis → uçan motor (**UÇAN MOTOR!**), robot köpek aynı. Miniboss'lar **YÜRÜYEN ROBOT** ve **UÇAN TANK**, final boss **SAVAŞ DRONU** (dört pervaneli; helikopterin uçuşu ve saldırıları aynı).
+- **Yayalar:** işçi, kurye, punk, kapüşonlu.
+- **Metinler** (`FutureMap` → `MapTheme.Texts`): **DEVRİYELER GELDİ!**, görevde devriye/android, oyun sonu "Androidler seni yakaladı" / "Savaş dronunu yuttun, Vesper Coil'de kırıntı kalmadı". Haber bandı `Fut_NewsHeadlines.asset` (etiket AKIŞ). Görünür silah ve skill görselleri şehirle aynı.
+- **Henüz yok:** araba trafiği (şehrin araba sistemi ızgara yollara bağlı, `CarSpawner` kapalı).
 
 ## 9. Ekonomi ve Market
 

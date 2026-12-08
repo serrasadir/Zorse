@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e5db3e842d74b5b9fcae602562d0b9f, type: 3}
+  m_Name: PedestrianData_FutFemale
+  m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.PedestrianData
+  _displayName: Sakin
+  _prefab: {fileID: 209580712890757938, guid: a640c5ff200b940858b580ae77760f69, type: 3}
+  _scoreValue: 5
+  _massValue: 1
+  _requiredTier: 2
+  _isHazard: 0
+  _hazardAmount: 0
+  _spawnYOffset: 0.1
+  _crumbColorA: {r: 0.8, g: 0.75, b: 0.68, a: 1}
+  _crumbColorB: {r: 0.6, g: 0.55, b: 0.5, a: 1}
+  _moveSpeed: 1
+  _fleeSpeed: 3
+  _wanderRadius: 8
+  _fleeTriggerDistance: 6
+  _bobHeight: 0.08
+  _bobSpeed: 6
+  _variantMeshes:
+  - {fileID: 7841672907738774516, guid: 094b3c11f3495439c853323947453ba4, type: 3}
+  - {fileID: 37604345117441723, guid: 340df9d87ed3f43da92c820413d0bd16, type: 3}
+  _rigs:
+  - Source: {fileID: 7841672907738774516, guid: 094b3c11f3495439c853323947453ba4, type: 3}
+    Body: {fileID: 4300000, guid: 6f04cb354de914fbfb96878d3b675a2b, type: 2}
+    LegL: {fileID: 4300000, guid: abea2a6aee518493788954da931c8073, type: 2}
+    LegR: {fileID: 4300000, guid: 1a1b3e40f8140424eb97e832453e11ac, type: 2}
+    ArmL: {fileID: 4300000, guid: a5da31e9928fc4144a5a19b0844dda1d, type: 2}
+    ArmR: {fileID: 4300000, guid: a22723bfa16a24163ad78c8c11835340, type: 2}
+    HipL: {x: 0.09000017, y: 0.43999958, z: 0.015000079}
+    HipR: {x: -0.089999795, y: 0.43999958, z: 0.015000079}
+    ShoulderL: {x: 0.24454542, y: 0.79999965, z: -0.00000020635851}
+    ShoulderR: {x: -0.24454547, y: 0.79999965, z: -0.00000020613273}
+    SwingAxis: {x: -1, y: -1.2246469e-16, z: -1.4997598e-32}
+  - Source: {fileID: 37604345117441723, guid: 340df9d87ed3f43da92c820413d0bd16, type: 3}
+    Body: {fileID: 4300000, guid: 982fb8646b15346a78f6947ea497e55b, type: 2}
+    LegL: {fileID: 4300000, guid: d0d7b43f77e5e4ce9a6d6cf98b061077, type: 2}
+    LegR: {fileID: 4300000, guid: 4327e16ceb2aa465ab9bcdef8701365f, type: 2}
+    ArmL: {fileID: 4300000, guid: b4b4d882331c749898ac49baa2aba55b, type: 2}
+    ArmR: {fileID: 4300000, guid: 961e0b42dadd14c9b8da1684ea47f9a2, type: 2}
+    HipL: {x: 0.09000023, y: 0.30000025, z: 0.030000603}
+    HipR: {x: -0.090000026, y: 0.30000025, z: 0.030000603}
+    ShoulderL: {x: 0.24636367, y: 0.7600002, z: 0.00000008760077}
+    ShoulderR: {x: -0.24636361, y: 0.7600002, z: 0.00000008760077}
+    SwingAxis: {x: -1, y: -1.2246469e-16, z: -1.4997598e-32}
+  _stepRate: 5
+  _legSwing: 32
+  _armSwing: 26
