@@ -766,7 +766,7 @@ namespace BlobSurvivor.EditorTools
         private static bool IsVehicle(string mesh) => mesh.StartsWith("V_");
 
         // Sahnedeki V_ prefab'ı yerine hareketli sürüm: eski CarPrefab ile aynı kurulum (Hazard, kinematik).
-        private static CarController BuildCarPrefab(string mesh, Material material)
+        internal static CarController BuildCarPrefab(string mesh, Material material)
         {
             EnsureFolder(PrefabRoot, "Cars");
 
@@ -1083,8 +1083,8 @@ namespace BlobSurvivor.EditorTools
             // Kit2 (B_/P_/L_ hepsi): 180° ile Blender (x, y) = Unity (x, z) olur; city_v2.json yerleşimi buna göre.
             bool facesBackward = mesh.StartsWith("H_") || mesh.StartsWith("V_") || mesh.StartsWith("B_") || IsKit2(mesh);
             // Ortaçağ kiti ön yüzü Blender −Y'de: hareket eden (karakter, kuşatma aracı) +Z'ye baksın diye çevrilmez;
-            // yerleşim objeleri (B_/P_) kale yerleşiminin yaw kuralıyla 180° çevrilir. Ejderha helikopterin yön düzeltmesine uyar.
-            if (mesh.StartsWith("H_Med") || mesh.StartsWith("X_MedSiege")) facesBackward = false;
+            // at arabası (V_Med) da; yerleşim objeleri (B_/P_) kale yerleşiminin yaw kuralıyla 180° çevrilir. Ejderha helikopterin yön düzeltmesine uyar.
+            if (mesh.StartsWith("H_Med") || mesh.StartsWith("V_Med") || mesh.StartsWith("X_MedSiege")) facesBackward = false;
             model.localRotation = facesBackward ? FacingFix * source.transform.rotation : source.transform.rotation;
 
             Vector3 scale = source.transform.lossyScale;

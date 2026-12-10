@@ -25,7 +25,7 @@ namespace BlobSurvivor.EditorTools
     //  - Core suru (parça parça), köşe direkleri ve kontrol noktaları da bina gibi yenir (tier boydan). Nirengi yapıları
     //    yenmez (Environment). Göz blob'u izler, halka/pano/çanak döner.
     //  - Zemin tek mesh (palet hücreleri): parsel, kaldırım, asfalt, şerit çizgileri, meydanlar.
-    //  - Arabalar şimdilik yok: trafik şehrin ızgara yollarına bağlı (CarSpawner), buradaki yollar açılı.
+    //  - Trafik: hover araçlar yol çizgilerinden üretilen şerit döngülerinde (CarSpawner.LaneLoop, TrafficLanes).
     // Tekrar çalıştırmak güvenli: kök ve üretilen veri baştan kurulur. Sahnedeki elle değişiklik silinir.
     public static class VesperCoilBuilder
     {
@@ -159,11 +159,34 @@ namespace BlobSurvivor.EditorTools
             return true;
         }
 
+        // ---------- trafik ----------
+        private static readonly string[] CarMeshes = { "V_HoverCar", "V_HoverCarRed", "V_HoverTruck", "V_HoverBus" };
+        private const float CarRoadY = MainY + RootY; // bulvar yüzeyi (dünya)
+
+        [MenuItem("Tools/Blob.io/Vesper Coil Trafiğini Kur")]
+        private static void TrafficMenu()
+        {
+            if (SceneManager.GetActiveScene().path != ScenePath) { Debug.LogError("[VesperCoil] VesperCoilScene açık değil."); return; }
+            var json = AssetDatabase.LoadAssetAtPath<TextAsset>(LayoutPath);
+            if (json == null) { Debug.LogError($"[VesperCoil] {LayoutPath} yok."); return; }
+            Debug.Log("[VesperCoil] Trafik: " + SetupTraffic(JsonUtility.FromJson<Layout>(json.text)));
+            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+            EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
+        }
+
+        // Hover araçlar + yol çizgilerinden şerit döngüleri; şerit yolun yarı genişliğinin ortasında (şehirde olduğu gibi).
+        private static string SetupTraffic(Layout layout)
+        {
+            var obstacles = new List<Vector3>(); // nirengi yapıları (meydan ortasında olanlar dahil): etrafından dolaşılır
+            foreach (Landmark l in layout.landmarks) obstacles.Add(new Vector3(l.x, l.z, l.r));
+            var loops = new List<Vector3[]>();
+            foreach (Road r in layout.roads) loops.AddRange(TrafficLanes.Loops(Points(r), r.width / 4f, CarRoadY, obstacles));
+            return TrafficLanes.Apply(CarMeshes, CityKitPipeline.GetFutureMaterial(), loops, 2);
+        }
+
         private static void ConfigureScene(Layout layout, List<ConsumableData> litter)
         {
-            // Arabalar yok (yukarıdaki not); spawner sınırları haritaya.
-            foreach (var cars in Object.FindObjectsByType<BlobSurvivor.Entities.Vehicles.CarSpawner>(FindObjectsInactive.Include))
-                cars.gameObject.SetActive(false);
+            Debug.Log("[VesperCoil] Trafik: " + SetupTraffic(layout));
             CityKitPipeline.AssignEnemyMapExtent(layout.half - 1f);
             SetFloat<ConsumableSpawner>("_mapHalfExtent", layout.half - 2f);
             SetFloat<PedestrianSpawner>("_mapHalfExtent", layout.half - 2f);

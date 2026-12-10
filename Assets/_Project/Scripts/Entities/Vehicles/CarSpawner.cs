@@ -6,6 +6,14 @@ using BlobSurvivor.Systems;
 
 namespace BlobSurvivor.Entities.Vehicles
 {
+    // Şerit döngüsü: araba noktaları sırayla dolaşır (sonuncudan ilkine döner). Açılı yollu haritalarda kurulum
+    // yazar (VesperCoilBuilder): yolun sağ şeridi boyunca gidip uçta karşı şeritten döner, halka yol tek yönde.
+    [System.Serializable]
+    public struct LaneLoop
+    {
+        public Vector3[] Points;
+    }
+
     public class CarSpawner : MonoBehaviour
     {
         [Header("Araç Ayarları")]
@@ -30,6 +38,9 @@ namespace BlobSurvivor.Entities.Vehicles
         [SerializeField] private float _minDistanceFromBlob = 18f; // ekranın dışında doğsun
         [SerializeField] private float _despawnDistance = 50f;
 
+        [Header("Şerit Döngüleri (doluysa ızgara yerine; kurulum yazar)")]
+        [SerializeField] private LaneLoop[] _laneLoops = new LaneLoop[0];
+
         [Header("Spawn Ayarları")]
         [SerializeField] private float _spawnInterval = 3f;
         [SerializeField] private int _poolSize = 6;
@@ -37,12 +48,14 @@ namespace BlobSurvivor.Entities.Vehicles
         private const float DespawnCheckInterval = 1f;
         private const float MinSpacingBetweenCars = 6f;
         private const int SpawnAttempts = 5;
+        private const int LaneSpawnAttempts = 12; // rastgele nokta çoğu zaman doğma halkasının dışında: ucuz, daha çok dene
         private const int RouteCorners = 4;
 
         private ObjectPool<CarController>[] _pools;
         private readonly Dictionary<CarController, ObjectPool<CarController>> _ownerPools = new Dictionary<CarController, ObjectPool<CarController>>();
         private readonly List<CarController> _activeCars = new List<CarController>();
-        private readonly Vector3[] _routeBuffer = new Vector3[RouteCorners];
+        private Vector3[] _routeBuffer = new Vector3[RouteCorners];
+        private int _routeCount;
         private readonly Vector3[] _cornerBuffer = new Vector3[RouteCorners];
         private float[] _streetLines;
         private Transform _blobTransform;
@@ -71,6 +84,11 @@ namespace BlobSurvivor.Entities.Vehicles
             for (int i = 0; i <= _gridBlockCount; i++)
                 _streetLines[i] = (i - _gridBlockCount / 2f) * _gridBlockPitch;
 
+            int longest = RouteCorners;
+            foreach (LaneLoop loop in _laneLoops)
+                if (loop.Points != null) longest = Mathf.Max(longest, loop.Points.Length);
+            _routeBuffer = new Vector3[longest];
+
             GameObject blob = GameObject.FindWithTag("Blob");
             if (blob != null) _blobTransform = blob.transform;
         }
@@ -92,7 +110,7 @@ namespace BlobSurvivor.Entities.Vehicles
         private void TrySpawnCar()
         {
             if (_activeCars.Count >= _maxActive || _pools.Length == 0 || _carData == null) return;
-            if (!TryBuildCityRoute()) return;
+            if (!(_laneLoops.Length > 0 ? TryBuildLaneRoute() : TryBuildCityRoute())) return;
 
             Vector3 spawnPos = new Vector3(_routeBuffer[0].x, _carData.SpawnYOffset, _routeBuffer[0].z);
             ObjectPool<CarController> pool = _pools[Random.Range(0, _pools.Length)];
@@ -103,7 +121,7 @@ namespace BlobSurvivor.Entities.Vehicles
 
             car.OnConsumed -= OnCarConsumed;
             car.OnConsumed += OnCarConsumed;
-            car.Initialize(_carData, _routeBuffer, RouteCorners);
+            car.Initialize(_carData, _routeBuffer, _routeCount);
             _activeCars.Add(car);
         }
 
@@ -155,10 +173,37 @@ namespace BlobSurvivor.Entities.Vehicles
 
                     for (int n = 0; n < RouteCorners; n++)
                         _routeBuffer[n] = _cornerBuffer[(corner + n) % RouteCorners];
+                    _routeCount = RouteCorners;
                     return true;
                 }
             }
 
+            return false;
+        }
+
+        // Rastgele bir şerit döngüsünde, ekran dışında ama oyuncuya yakın ve başka arabaya yapışık olmayan bir noktadan
+        // başlatır; rota o noktadan döngünün tamamı.
+        private bool TryBuildLaneRoute()
+        {
+            if (_blobTransform == null) return false;
+            Vector3 blobPos = _blobTransform.position;
+            float minDistSq = _minDistanceFromBlob * _minDistanceFromBlob;
+            float maxDistSq = _spawnRange * _spawnRange;
+            float spacingSq = MinSpacingBetweenCars * MinSpacingBetweenCars;
+            for (int attempt = 0; attempt < LaneSpawnAttempts; attempt++)
+            {
+                Vector3[] pts = _laneLoops[Random.Range(0, _laneLoops.Length)].Points;
+                if (pts == null || pts.Length < 2) continue;
+                int start = Random.Range(0, pts.Length);
+                Vector3 p = pts[start];
+                Vector3 toBlob = p - blobPos;
+                toBlob.y = 0f;
+                float distSq = toBlob.sqrMagnitude;
+                if (distSq < minDistSq || distSq > maxDistSq || IsNearActiveCar(p, spacingSq)) continue;
+                for (int n = 0; n < pts.Length; n++) _routeBuffer[n] = pts[(start + n) % pts.Length];
+                _routeCount = pts.Length;
+                return true;
+            }
             return false;
         }
 

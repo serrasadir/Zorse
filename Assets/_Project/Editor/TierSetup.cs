@@ -170,18 +170,25 @@ namespace BlobSurvivor.EditorTools
             for (int i = 0; i < prefabs.arraySize; i++)
             {
                 var car = prefabs.GetArrayElementAtIndex(i).objectReferenceValue as CarController;
-                if (car == null || !TierRules.TryMeasurePrefab(car.gameObject, null, out var s)) continue;
-                float size = TierRules.SizeOf(s);
-                BlobTier tier = TierRules.TierForSize(size);
-                bool isDefault = tier == BlobTier.Medium;
-                var so = new SerializedObject(car);
-                so.FindProperty("_tierOverride").intValue = isDefault ? 0 : (int)tier;
-                so.FindProperty("_massOverride").floatValue = isDefault ? 0f : TierRules.MassFor(tier);
-                so.ApplyModifiedPropertiesWithoutUndo();
-                EditorUtility.SetDirty(car);
-                log.AppendLine($"{car.name}\tboy {size:0.00}\t{tier}{(isDefault ? $" (CarData, kütle {carData.MassValue})" : $", kütle {TierRules.MassFor(tier)}")}");
+                string line = ApplyCarTier(car, carData);
+                if (line != null) log.AppendLine(line);
             }
             EditorUtility.SetDirty(carData);
+        }
+
+        // Arabanın tier'ı boydan; Medium (CarData varsayılanı) değilse araba üstünde tier + kütle. Satır rapor için.
+        internal static string ApplyCarTier(CarController car, CarData carData)
+        {
+            if (car == null || !TierRules.TryMeasurePrefab(car.gameObject, null, out var s)) return null;
+            float size = TierRules.SizeOf(s);
+            BlobTier tier = TierRules.TierForSize(size);
+            bool isDefault = tier == BlobTier.Medium;
+            var so = new SerializedObject(car);
+            so.FindProperty("_tierOverride").intValue = isDefault ? 0 : (int)tier;
+            so.FindProperty("_massOverride").floatValue = isDefault ? 0f : TierRules.MassFor(tier);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(car);
+            return $"{car.name}\tboy {size:0.00}\t{tier}{(isDefault ? $" (CarData, kütle {carData.MassValue})" : $", kütle {TierRules.MassFor(tier)}")}";
         }
 
         private static void SetData(ConsumableData data, BlobTier tier, float? mass, StringBuilder log, float size)

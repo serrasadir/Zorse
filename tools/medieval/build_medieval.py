@@ -234,7 +234,7 @@ MODULE_PREFIX = {"kit_buildings": "B_", "kit_props": "P_", "kit_walls": "B_", "k
                  "kit_bosses": "X_", "kit_weapons": "G_", "kit_decor": "D_",
                  "kit_village": "P_"}
 PREFIX_OVERRIDE = {"M_Tile": "L_", "M_Windmill": "P_", "M_WindmillSails": "X_", "M_OilWarning": "X_",
-                   "M_PortcullisGrid": "X_",
+                   "M_PortcullisGrid": "X_", "M_HorseCart": "V_", "M_HayCart": "V_",
                    "M_HouseL": "B_", "M_LongHouse": "B_", "M_CottageSlate": "B_", "M_CottageRed": "B_",
                    **{"M_PathStone%d" % i: "D_" for i in range(1, 6)}}
 
@@ -296,7 +296,7 @@ def render(objs, path):
 # Poligon ~2–3.5×. Zemin karosu (L_) ve efekt parçaları dokunulmaz.
 SOFT_WIDTH = {"kit_buildings": 0.05, "kit_walls": 0.045, "kit_props": 0.025, "kit_characters": 0.02,
               "kit_bosses": 0.035, "kit_weapons": 0.015, "kit_village": 0.04}
-HARD = {"M_Wolf", "M_Archer", "M_Militia", "M_TownGuard", "M_ShieldKnight", "M_MountedKnight"}   # düşmanlar yuvarlatılmaz: kalabalık gelir, yuvarlatma üçgeni 3-4 katına çıkarır
+HARD = {"M_Wolf", "M_Archer", "M_Militia", "M_TownGuard", "M_ShieldKnight", "M_MountedKnight", "M_HorseCart", "M_HayCart"}   # düşmanlar yuvarlatılmaz: kalabalık gelir, yuvarlatma üçgeni 3-4 katına çıkarır
 AO_FLOOR = 0.6     # en koyu köşe (1 = karartma yok)
 AO_SAMPLES = 32
 

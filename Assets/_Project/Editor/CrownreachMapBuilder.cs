@@ -26,6 +26,7 @@ namespace BlobSurvivor.EditorTools
     //    süs) kümelenip yenebilir obje olur. Adlı objeler (ev, ağaç, duvar...) tek tek yenebilir; havadakiler (bayrak,
     //    çark, sergideki yiyecek) altındaki objeye bağlanır, onunla yenir.
     //  - Bölge sınırları kapılardan; kapı ve sınır duvarları sabit tier (Little / Medium / Large), kale duvarları Giant.
+    //  - Tarla yollarında at arabası trafiği (CarSpawner şerit döngüleri).
     //  - Ada kenarına görünmez duvar, altta su, küçük harita, NavMesh bake. Tekrar çalıştırmak güvenli.
     public static class CrownreachMapBuilder
     {
@@ -374,9 +375,7 @@ namespace BlobSurvivor.EditorTools
             castleMap.EditorSetup(zLines, side, half, keepXZ);
             castleMap.EditorSetMinimap(MinimapResource, new Vector2(zFirst - 3f, zLast + 3f));
 
-            // Arabalar yok; spawner sınırları haritaya.
-            foreach (var cars in Object.FindObjectsByType<BlobSurvivor.Entities.Vehicles.CarSpawner>(FindObjectsInactive.Include))
-                cars.gameObject.SetActive(false);
+            Debug.Log("[Crownreach] Trafik: " + SetupTraffic());
             CityKitPipeline.AssignEnemyMapExtent(half - 1f);
             SetFloat<ConsumableSpawner>("_mapHalfExtent", half - 2f);
             SetFloat<PedestrianSpawner>("_mapHalfExtent", half - 2f);
@@ -1484,6 +1483,41 @@ namespace BlobSurvivor.EditorTools
         private const string KingStatuePrefab = "Assets/_Project/Prefabs/City/B_MedKingStatue.prefab";
         private static readonly Vector3 KingStatuePosition = new Vector3(0f, 0f, 39.2f);
         private const float KingStatueYaw = 0f; // prefab'ın yüzü -z'de: kapıya (güneye) bakar
+        // ---------- trafik: at arabaları ----------
+        private static readonly string[] CartMeshes = { "V_MedHorseCart", "V_MedHayCart" };
+        // Tarla bölgesinin toprak yolları (prototipteki lane(...) çağrıları, Unity'de z ters). Kapıdan geçen yol yok:
+        // arabalar ilk bölgede kalır.
+        private static readonly (float width, Vector2[] pts)[] CartRoads =
+        {
+            (5.92f, new[] { new Vector2(0f, -22f), new Vector2(0f, -127.8f) }),
+            (2.1f, Ring(25.45f, -31f, -47f)),
+            (2.4f, Ring(27.8f, -61f, -92f)),
+        };
+        // Yolun üstündeki yapılar (x, z, yarıçap): şerit etrafından dolaşır. Kavşak kuyusu, lonca çeşmesi, ring köşesi çamları.
+        private static readonly Vector3[] RoadObstacles =
+        {
+            new Vector3(0f, -31f, 1f), new Vector3(0f, -77.7f, 2.2f), new Vector3(-25.4f, -48f, 0.6f), new Vector3(25.4f, -48f, 0.6f),
+        };
+
+        private static Vector2[] Ring(float x, float z0, float z1) => new[]
+            { new Vector2(-x, z0), new Vector2(x, z0), new Vector2(x, z1), new Vector2(-x, z1), new Vector2(-x, z0) };
+
+        [MenuItem("Tools/Blob.io/Crownreach Trafiğini Kur")]
+        private static void TrafficMenu()
+        {
+            if (SceneManager.GetActiveScene().path != ScenePath) { Debug.LogError("[Crownreach] CrownreachScene açık değil."); return; }
+            Debug.Log("[Crownreach] Trafik: " + SetupTraffic());
+            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+            EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
+        }
+
+        private static string SetupTraffic()
+        {
+            var loops = new List<Vector3[]>();
+            foreach (var road in CartRoads) loops.AddRange(TrafficLanes.Loops(road.pts, road.width / 4f, 0f, RoadObstacles));
+            return TrafficLanes.Apply(CartMeshes, CityKitPipeline.GetMedievalMaterial(), loops, 2);
+        }
+
         private const float KingStatueScale = 0.8f;
 
         private static void PlaceKingStatue(Transform parent)

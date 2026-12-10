@@ -478,6 +478,52 @@ def wagon():
     return p.finish()
 
 
+
+def _cart_horse(p, coat, mane, blanket, y0):
+    """Koşum atı (atlı şövalyenin atından, binicisiz), ön −Y. y0: gövde ortası."""
+    for sx in (-1, 1):
+        for sy in (-0.42, 0.42):
+            p.box((0.18, 0.2, 0.62), (sx * 0.2, y0 + sy, 0.1), coat)
+            p.box((0.2, 0.22, 0.1), (sx * 0.2, y0 + sy, 0), "cream")
+    p.box((0.62, 1.3, 0.55), (0, y0, 0.66), coat)
+    p.box((0.66, 0.6, 0.3), (0, y0 + 0.05, 0.98), blanket)                 # sırt örtüsü
+    p.box((0.36, 0.4, 0.5), (0, y0 - 0.66, 0.92), coat)                    # boyun
+    p.box((0.46, 0.16, 0.5), (0, y0 - 0.58, 0.86), "dark")                  # gerdanlık (koşum)
+    p.box((0.34, 0.56, 0.32), (0, y0 - 0.86, 1.3), coat)                   # kafa
+    p.box((0.3, 0.2, 0.22), (0, y0 - 1.06, 1.28), "cream")
+    for sx in (-1, 1):
+        p.box((0.05, 0.08, 0.07), (sx * 0.16, y0 - 0.98, 1.44), "dark")
+        p.box((0.08, 0.08, 0.14), (sx * 0.1, y0 - 0.72, 1.62), coat)
+    p.box((0.12, 0.5, 0.18), (0, y0 - 0.58, 1.3), mane)
+    p.box((0.38, 0.06, 0.1), (0, y0 - 0.88, 1.34), "dark")                  # yular
+    p.box((0.14, 0.14, 0.4), (0, y0 + 0.68, 0.72), mane)                    # kuyruk
+    p.box((0.12, 0.18, 0.2), (0, y0 + 0.72, 0.56), mane)
+
+
+def horse_cart(name, coat, mane, blanket, load):
+    """Yolda gezen at arabası (Crownreach trafiği): önde koşum atı, arkada iki tekerli araba. Ön −Y."""
+    p = Part(name)
+    _cart_horse(p, coat, mane, blanket, -1.15)
+    y0, y1, W = 0.05, 1.5, 1.15                                               # araba kasası
+    p.box((W, y1 - y0, 0.1), (0, (y0 + y1) / 2, 0.6), "wood_dark")
+    p.box((W, y1 - y0, 0.32), (0, (y0 + y1) / 2, 0.7), "wood", top="wood_light")
+    for y in (y0 + 0.04, y1 - 0.04):
+        p.box((W + 0.04, 0.08, 0.36), (0, y, 0.68), "wood_dark")
+    for sx in (-1, 1):
+        p.box((0.06, 1.9, 0.08), (sx * 0.36, -0.75, 0.74), "wood_dark")    # oklar: kasadan atın omzuna
+        simple_wheel(p, 0.36, (sx * (W / 2 + 0.1), 0.85, 0.36))
+    if load == "hay":
+        p.box((W - 0.15, 1.25, 0.32), (0, 0.78, 1.0), "straw", top="straw")
+        p.box((W - 0.35, 0.95, 0.2), (0, 0.8, 1.32), "straw_dark", top="straw")
+        tbox(p, (0.06, 0.06, 0.7), (0.15, 0.95, 1.55), "wood_dark", ry(0.5))   # dirgen
+    else:
+        p.box((0.44, 0.44, 0.4), (-0.24, 0.45, 1.0), "wood_light", top="wood")      # sandık
+        p.box((0.36, 0.36, 0.34), (0.24, 0.55, 1.0), "wood", top="wood_light")
+        p.cyl(0.2, 0.46, (0.0, 1.15, 1.0), "wood", 8, top="wood_dark")            # fıçı
+        p.cyl(0.21, 0.05, (0.0, 1.15, 1.18), "iron", 8)
+        p.box((0.32, 0.26, 0.2), (-0.26, 1.15, 1.0), "plaster", top="cream")      # çuval
+    return p.finish()
+
 def stone_fountain():
     p = Part("M_StoneFountain")
     p.cyl(1.35, 0.15, (0, 0, 0), "stone_dark", 8)
@@ -547,4 +593,7 @@ BUILDERS = {
     # medium
     "vegetable_cart": vegetable_cart, "oak_tree": oak_tree, "haystack": haystack, "wagon": wagon,
     "stone_fountain": stone_fountain, "torch_pole": torch_pole, "archery_target": archery_target,
+    # trafik (V_: CityKitPipeline araç gibi çevirir)
+    "horse_cart": lambda: horse_cart("M_HorseCart", "wood", "wood_dark", "red", "crates"),
+    "hay_cart": lambda: horse_cart("M_HayCart", "stone_light", "stone_dark", "blue", "hay"),
 }
