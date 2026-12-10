@@ -61,6 +61,31 @@ namespace BlobSurvivor.EditorTools
         [MenuItem("Tools/Blob.io/Gelecek Düşmanlarını ve Yayalarını Kur")]
         private static void Menu() => Debug.Log("[FutureSkin]\n" + Apply());
 
+        // ---------- skill görselleri: modeller Resources/FX altında (zorse-blender/build_future_fx.py) ----------
+        private const string WeaponMaterialPath = "Assets/_Project/Resources/FX/Weapons/Mat_FutWeapon.mat"; // FutureMap yükler
+        private const string FireworkShotPath = "Assets/_Project/Resources/FX/Weapons/G_FutFireworkShot.asset";
+
+        [MenuItem("Tools/Blob.io/Gelecek Skill Görsellerini Kur")]
+        private static void FxMenu()
+        {
+            var log = new StringBuilder();
+            Material fut = CityKitPipeline.GetFutureMaterial();
+            if (fut == null) log.AppendLine("HATA: FuturePalette yok.");
+            else SetupFx(fut, log);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[FutureSkin]\n" + log);
+        }
+
+        // Görünür silah, kalkan, hurda, hız ve sarsıntı materyali (FuturePalette kopyası) + plazma mermisi.
+        private static void SetupFx(Material fut, StringBuilder log)
+        {
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(WeaponMaterialPath);
+            if (mat == null) AssetDatabase.CreateAsset(new Material(fut) { name = "Mat_FutWeapon" }, WeaponMaterialPath);
+            else { mat.shader = fut.shader; mat.CopyPropertiesFromMaterial(fut); EditorUtility.SetDirty(mat); }
+            bool shot = MedievalSkinSetup.BakeFireworkShot("G_FutPlasmaShot", FireworkShotPath);
+            log.AppendLine($"OK skill görselleri: Mat_FutWeapon, plazma mermisi {(shot ? "pişirildi" : "YOK (G_FutPlasmaShot)")}");
+        }
+
         internal static string Apply()
         {
             var log = new StringBuilder();
@@ -72,6 +97,7 @@ namespace BlobSurvivor.EditorTools
             var map = new Dictionary<Object, Object>(); // şehir asset'i → gelecek kopyası
             foreach (EnemySkin e in Enemies) SkinEnemy(e, fut, map, log);
             SkinGunship(fut, map, log);
+            SetupFx(fut, log);
 
             foreach (string guid in AssetDatabase.FindAssets("t:WaveData", new[] { WaveFolder })) CopyAndMap(AssetDatabase.GUIDToAssetPath(guid), map);
             foreach (string guid in AssetDatabase.FindAssets("t:BossData", new[] { DataFolder })) CopyAndMap(AssetDatabase.GUIDToAssetPath(guid), map);
@@ -85,6 +111,10 @@ namespace BlobSurvivor.EditorTools
             foreach (var p in Pedestrians) SkinPedestrian(p.city, p.fut, p.display, p.meshes, fut, map, log);
             EnemyWalkSetup.Setup("Enemy_Fut"); // prefab'lar şehirden taze kopya: yürüyüş parçaları yeniden
             PedestrianRigSetup.Setup("Fut");
+            if (!AssetDatabase.IsValidFolder(VesperCoilBuilder.GeneratedFolder))
+                AssetDatabase.CreateFolder(CityKitPipeline.FutureRoot, "Generated");
+            log.AppendLine(MedievalSkinSetup.BakeTrash(VesperCoilBuilder.Litter, VesperCoilBuilder.GeneratedFolder, "Trash_",
+                                                       "_futMeshes", "_futMaterial", fut)); // Cano'nun çöpleri
 
             int changed = 0;
             foreach (MonoBehaviour mb in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include))

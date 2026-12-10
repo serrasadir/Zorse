@@ -1,4 +1,5 @@
 using UnityEngine;
+using BlobSurvivor.Core;
 using BlobSurvivor.Data;
 using BlobSurvivor.Entities.Weapons;
 
@@ -8,13 +9,16 @@ namespace BlobSurvivor.Systems
     // Sv.1 12 hasar, alan 1.2, menzil yüzeyden 7, depo 10 · Sv.2 +4 hasar, depo 15 · Sv.3 her atışta 2 çöp ·
     // Sv.4 Medium+ lokma 3 çöp + düştüğü yerde 2 sn leke (%40 yavaşlatır) · Sv.5 atış hızı ×2, çarpınca 3 parçaya bölünür.
     // Modeller yerdeki yiyeceklerden (Art/City/Litter/J_*), Skill Setini Kur bağlar. Crownreach'te (MapTheme) ortaçağ
-    // yerdeki yiyecekleri (_medMeshes, ortaçağ paletinde; MedievalSkinSetup aynı boya pişirip bağlar).
+    // yerdeki yiyecekleri (_medMeshes, ortaçağ paletinde; MedievalSkinSetup aynı boya pişirip bağlar), Vesper Coil'de
+    // gelecek yerdeki yiyecekleri (_futMeshes, FuturePalette; FutureSkinSetup pişirir).
     [CreateAssetMenu(fileName = "TrashThrowEffect", menuName = "BlobSurvivor/Effects/Cop Firlatma")]
     public class TrashThrowEffect : UpgradeEffect
     {
         [SerializeField] private Mesh[] _meshes;
         [SerializeField] private Material _material;
         [SerializeField] private Mesh[] _medMeshes;
+        [SerializeField] private Mesh[] _futMeshes;
+        [SerializeField] private Material _futMaterial;
         [SerializeField] private float _damage = 12f;
         [SerializeField] private float _radius = 1.2f;
         [SerializeField] private float _range = 7f;
@@ -38,9 +42,16 @@ namespace BlobSurvivor.Systems
                 var go = new GameObject("TrashWeapon");
                 go.transform.SetParent(blobRoot.transform, false);
                 weapon = go.AddComponent<TrashWeapon>();
-                Material med = BlobSurvivor.Core.MapTheme.WeaponMaterial;
-                bool medieval = med != null && _medMeshes != null && _medMeshes.Length > 0;
-                weapon.Setup(medieval ? _medMeshes : _meshes, medieval ? med : _material, _damage, _radius, _range, _ammoCap);
+                Mesh[] meshes = _meshes;
+                Material material = _material;
+                switch (MapTheme.Kind)
+                {
+                    case MapKind.Medieval when MapTheme.WeaponMaterial != null && _medMeshes != null && _medMeshes.Length > 0:
+                        meshes = _medMeshes; material = MapTheme.WeaponMaterial; break;
+                    case MapKind.Future when _futMaterial != null && _futMeshes != null && _futMeshes.Length > 0:
+                        meshes = _futMeshes; material = _futMaterial; break;
+                }
+                weapon.Setup(meshes, material, _damage, _radius, _range, _ammoCap);
             }
 
             if (level == 2) weapon.Upgrade(_damagePerLevel2, _ammoCapLevel2);

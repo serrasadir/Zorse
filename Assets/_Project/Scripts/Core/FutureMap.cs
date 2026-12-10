@@ -3,7 +3,8 @@ using UnityEngine;
 namespace BlobSurvivor.Core
 {
     // Vesper Coil (3. harita) metinleri: düşman adları, dalga bandı, run sonu. VesperCoilBuilder harita köküne ekler.
-    // Görünür silah ve skill görselleri şehirle aynı (silah materyali yok).
+    // Görünür silah ve skill görselleri "Fut" önekli modeller (zorse-blender/build_future_fx.py), materyal FuturePalette
+    // kopyası (FutureSkinSetup pişirir); Çöp Fırlatma gelecek çöplerini atar.
     public class FutureMap : MonoBehaviour
     {
         [SerializeField] private MapTexts _texts = new MapTexts
@@ -15,7 +16,8 @@ namespace BlobSurvivor.Core
             WinLine = "Savaş dronunu yuttun, Vesper Coil'de kırıntı kalmadı",
         };
 
-        private void Awake() => MapTheme.Set("", null, _texts);
+        private void Awake() =>
+            MapTheme.Set(MapKind.Future, "Fut", Resources.Load<Material>("FX/Weapons/Mat_FutWeapon"), _texts);
 
         private void OnDestroy() => MapTheme.Clear();
     }

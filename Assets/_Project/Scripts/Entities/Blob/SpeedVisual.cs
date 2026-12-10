@@ -6,7 +6,8 @@ namespace BlobSurvivor.Entities.Blob
     // 2026-11-06 (Serra: "skill görsel olarak etki versin ki kullanıcı hissetsin"): Hız skilinin görseli, bütün karakterlerde aynı.
     //   SetLevel eşikleri eski 8 seviyeli: 1 kaykay · 4 alevli kaykay · 8 roket. SpeedBoostEffect 5 seviyeyi 1/4/8e eşler.
     // Modeller zorse-blender/build_speed.py → Resources/FX/Speed (blob görünüm mesh'iyle aynı uzay, pivot blob merkezi).
-    // Crownreach'te (MapTheme) kaykay yerine tahta kızak, roket yerine barut fıçısı; alev ve yerleri aynı.
+    // Crownreach'te (MapTheme) kaykay yerine tahta kızak, roket yerine barut fıçısı; alev ve yerleri aynı. Vesper Coil'de
+    // hoverboard + sırtta jet, neon alev (S_Fut*, build_future_fx.py; FuturePalette materyaliyle).
     // Kaykay varken görünüm Lift kadar kalkar (tekerlekler yere basar); collider/yeme değişmez.
     // SpeedBoostEffect ekler ve seviyeyi verir; yeni run'da GameManager siler.
     public class SpeedVisual : MonoBehaviour
@@ -21,14 +22,15 @@ namespace BlobSurvivor.Entities.Blob
         private const float PopDuration = 0.35f;
         private const float FullFlameSpeed = 4f;                                 // birim/sn: alev bu hızda tam boy
 
-        private static Mesh s_skate1, s_skate2, s_rocket, s_flame, s_sled1, s_sled2, s_keg;
+        private static Mesh s_skate1, s_skate2, s_rocket, s_flame, s_sled1, s_sled2, s_keg, s_hover1, s_hover2, s_jet, s_jetFlame;
         private static bool s_loaded;
 
         private BlobVisual _visual;
         private Rigidbody _rigidbody;
         private Transform _host;
         private Transform _board, _rocket, _flame;
-        private MeshFilter _boardFilter, _rocketFilter;
+        private MeshFilter _boardFilter, _rocketFilter, _flameFilter;
+        private Material _hostMaterial;
         private int _form;
         private float _popTime = -1f;
         private Transform _popTarget;
@@ -69,10 +71,17 @@ namespace BlobSurvivor.Entities.Blob
             bool boardNew = _form <= 0;
             bool rocketNew = form >= 3 && _form < 3;
             _form = form;
-            bool medieval = MapTheme.WeaponMaterial != null && s_sled1 != null && s_sled2 != null && s_keg != null;
-            if (medieval) _boardFilter.sharedMesh = form >= 2 ? s_sled2 : s_sled1;
+            bool medieval = MapTheme.Kind == MapKind.Medieval && s_sled1 != null && s_sled2 != null && s_keg != null;
+            bool future = MapTheme.Kind == MapKind.Future && MapTheme.WeaponMaterial != null
+                          && s_hover1 != null && s_hover2 != null && s_jet != null && s_jetFlame != null;
+            if (future) _boardFilter.sharedMesh = form >= 2 ? s_hover2 : s_hover1;
+            else if (medieval) _boardFilter.sharedMesh = form >= 2 ? s_sled2 : s_sled1;
             else _boardFilter.sharedMesh = form >= 2 ? s_skate2 : s_skate1;
-            _rocketFilter.sharedMesh = medieval ? s_keg : s_rocket;
+            _rocketFilter.sharedMesh = future ? s_jet : medieval ? s_keg : s_rocket;
+            _flameFilter.sharedMesh = future ? s_jetFlame : s_flame;
+            Material material = future ? MapTheme.WeaponMaterial : _hostMaterial;
+            foreach (MeshFilter f in new[] { _boardFilter, _rocketFilter, _flameFilter })
+                f.GetComponent<MeshRenderer>().sharedMaterial = material;
             _board.gameObject.SetActive(true);
             _rocket.gameObject.SetActive(form >= 3);
             _visual.Lift = Lift;
@@ -91,9 +100,10 @@ namespace BlobSurvivor.Entities.Blob
             if (!LoadMeshes()) return false;
 
             _host = host.transform;
+            _hostMaterial = host.sharedMaterial;
             _board = CreatePart("SpeedBoard", _host, s_skate1, host, out _boardFilter);
             _rocket = CreatePart("SpeedRocket", _host, s_rocket, host, out _rocketFilter);
-            _flame = CreatePart("SpeedRocketFlame", _rocket, s_flame, host, out _);
+            _flame = CreatePart("SpeedRocketFlame", _rocket, s_flame, host, out _flameFilter);
             _flame.localPosition = FlameOffset;
             _board.gameObject.SetActive(false);
             _rocket.gameObject.SetActive(false);
@@ -126,6 +136,10 @@ namespace BlobSurvivor.Entities.Blob
             s_sled1 = Load("S_MedSled_1");
             s_sled2 = Load("S_MedSled_2");
             s_keg = Load("S_MedKeg");
+            s_hover1 = Load("S_FutBoard_1");
+            s_hover2 = Load("S_FutBoard_2");
+            s_jet = Load("S_FutJet");
+            s_jetFlame = Load("S_FutJetFlame");
             return s_skate1 != null && s_skate2 != null && s_rocket != null && s_flame != null;
         }
 

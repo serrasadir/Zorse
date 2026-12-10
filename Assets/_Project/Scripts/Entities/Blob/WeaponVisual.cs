@@ -121,7 +121,7 @@ namespace BlobSurvivor.Entities.Blob
             _form = form;
             bool themed = false;
             Mesh mesh = null;
-            if (form > 0 && BlobSurvivor.Core.MapTheme.WeaponMaterial != null) // haritaya özel (kale: kılıç, arbalet)
+            if (form > 0 && BlobSurvivor.Core.MapTheme.WeaponMaterial != null) // haritaya özel (kale: kılıç, arbalet; gelecek: neon cop, plazma atar)
             {
                 mesh = LoadMesh(BlobSurvivor.Core.MapTheme.WeaponPrefix + _model, form, warn: false);
                 themed = mesh != null;

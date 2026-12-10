@@ -82,6 +82,18 @@ namespace BlobSurvivor.EditorTools
             Debug.Log("[MedievalSkin]\n" + log);
         }
 
+        // Sadece görünür silahlar (kılıç/meşale, arbalet): şehir silahının boyuna yeniden oturur. Sahneye dokunmaz.
+        [MenuItem("Tools/Blob.io/Ortaçağ Silahlarını Pişir")]
+        private static void WeaponsMenu()
+        {
+            Material med = CityKitPipeline.GetMedievalMaterial();
+            if (med == null) { Debug.LogError("[MedievalSkin] ortaçağ paleti yok."); return; }
+            var log = new System.Text.StringBuilder();
+            BakeWeapons(med, log);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[MedievalSkin]\n" + log);
+        }
+
         [MenuItem("Tools/Blob.io/Ortaçağ Düşmanlarını ve Yayalarını Kur")]
         private static void Menu() => Debug.Log("[MedievalSkin]\n" + Apply());
 
@@ -608,14 +620,23 @@ namespace BlobSurvivor.EditorTools
             return all;
         }
 
-        // Çöp Fırlatma'nın Crownreach mermileri: ortaçağ yerdeki yiyecek mesh'leri, şehir çöp mesh'leriyle aynı ortalama
-        // boyda (ortak çarpan, aralarındaki fark korunur), merkez orijinde. TrashThrowEffect._medMeshes'e yazılır.
+        // Çöp Fırlatma'nın haritaya özel mermileri: verilen yerdeki yiyecek mesh'leri, şehir çöp mesh'leriyle aynı ortalama
+        // boyda (ortak çarpan, aralarındaki fark korunur), merkez orijinde. TrashThrowEffect'in verilen listesine yazılır
+        // (Crownreach _medMeshes, Vesper Coil _futMeshes + materyal).
         private const string TrashEffectPath = "Assets/_Project/Data/Upgrades/FX_CopFirlatma.asset";
 
         private static void BakeTrash(System.Text.StringBuilder log)
         {
+            var sources = new List<string>();
+            foreach (var (mesh, _, _) in Litter) sources.Add(mesh);
+            log.AppendLine(BakeTrash(sources, DragonRigFolder, "MedTrash_", "_medMeshes", null, null));
+        }
+
+        internal static string BakeTrash(IEnumerable<string> sourceMeshes, string folder, string prefix, string listProperty,
+                                         string materialProperty, Material material)
+        {
             var fx = AssetDatabase.LoadAssetAtPath<BlobSurvivor.Systems.TrashThrowEffect>(TrashEffectPath);
-            if (fx == null) { log.AppendLine("UYARI Çöp Fırlatma: " + TrashEffectPath + " yok"); return; }
+            if (fx == null) return "UYARI Çöp Fırlatma: " + TrashEffectPath + " yok";
             var so = new SerializedObject(fx);
             SerializedProperty city = so.FindProperty("_meshes");
             float citySum = 0f; int cityN = 0;
@@ -623,8 +644,8 @@ namespace BlobSurvivor.EditorTools
                 if (city.GetArrayElementAtIndex(i).objectReferenceValue is Mesh m) { citySum += Longest(m.bounds.size); cityN++; }
 
             var baked = new List<(Mesh src, Vector3[] v, Vector3[] nr, string name)>();
-            float medSum = 0f;
-            foreach (var (mesh, _, _) in Litter)
+            float sum = 0f;
+            foreach (string mesh in sourceMeshes)
             {
                 MeshFilter src = CityKitPipeline.LoadSourceMesh(mesh);
                 if (src == null) continue;
@@ -632,25 +653,26 @@ namespace BlobSurvivor.EditorTools
                 var b = new Bounds(v[0], Vector3.zero);
                 foreach (Vector3 p in v) b.Encapsulate(p);
                 for (int i = 0; i < v.Length; i++) v[i] -= b.center;
-                medSum += Longest(b.size);
-                baked.Add((src.sharedMesh, v, nr, mesh.Substring(5)));
+                sum += Longest(b.size);
+                baked.Add((src.sharedMesh, v, nr, mesh.Substring(5))); // P_MedTurnip / J_FutSodaCan → Turnip / SodaCan
             }
-            if (cityN == 0 || baked.Count == 0) { log.AppendLine("UYARI Çöp Fırlatma: mesh yok"); return; }
+            if (cityN == 0 || baked.Count == 0) return "UYARI Çöp Fırlatma: mesh yok";
 
-            float k = (citySum / cityN) / (medSum / baked.Count);
-            SerializedProperty list = so.FindProperty("_medMeshes");
+            float k = (citySum / cityN) / (sum / baked.Count);
+            SerializedProperty list = so.FindProperty(listProperty);
             list.arraySize = baked.Count;
             for (int j = 0; j < baked.Count; j++)
             {
                 var (src, v, nr, name) = baked[j];
                 for (int i = 0; i < v.Length; i++) v[i] *= k;
-                string path = $"{DragonRigFolder}/MedTrash_{name}.asset";
+                string path = $"{folder}/{prefix}{name}.asset";
                 SaveMesh(src, v, nr, path);
                 list.GetArrayElementAtIndex(j).objectReferenceValue = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             }
+            if (materialProperty != null) so.FindProperty(materialProperty).objectReferenceValue = material;
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(fx);
-            log.AppendLine($"OK Çöp Fırlatma: {baked.Count} ortaçağ mermisi (×{k:0.00})");
+            return $"OK Çöp Fırlatma: {baked.Count} mermi → {listProperty} (×{k:0.00})";
         }
 
         private static float Longest(Vector3 s) => Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z));
@@ -690,7 +712,8 @@ namespace BlobSurvivor.EditorTools
             else { weaponMat.shader = med.shader; weaponMat.CopyPropertiesFromMaterial(med); EditorUtility.SetDirty(weaponMat); }
             int n = 0;
             for (int f = 1; f <= 5; f++)
-                if (BakeAlongAxis($"{WeaponFolder}/G_Stick_{f}.fbx", $"G_MedSword_{f}", $"{WeaponFolder}/G_MedStick_{f}.asset", SwordGripOffset)) n++;
+                if (BakeAlongAxis($"{WeaponFolder}/G_Stick_{f}.fbx", $"G_MedSword_{f}", $"{WeaponFolder}/G_MedStick_{f}.asset", SwordGripOffset,
+                                  keepReach: f == 5)) n++; // meşalenin ucu lamba direğininkiyle aynı yerde
             for (int f = 1; f <= 4; f++)
                 if (BakeIntoBox($"{WeaponFolder}/G_Firework_{f}.fbx", $"G_MedCrossbow_{f}", $"{WeaponFolder}/G_MedFirework_{f}.asset")) n++;
             log.AppendLine($"OK görünür silah: {n}/9 pişirildi");
@@ -705,7 +728,8 @@ namespace BlobSurvivor.EditorTools
         private const float FireworkShotLength = 1.15f; // havai fişek roketinden biraz uzun: ok ince
         private const float ArrowShotLength = 0.6f;     // elit mermisi 0.3 çaplı küre
 
-        private static void SetupProjectiles(Material med, System.Text.StringBuilder log)
+        // Havai Fişek mermisinin harita karşılığı: +Z'ye, roketten biraz uzun (FireworkProjectile runtime'da yükler).
+        internal static bool BakeFireworkShot(string sourceMesh, string outPath)
         {
             MeshFilter rocket = CityKitPipeline.LoadSourceMesh("X_Firework");
             float rocketLength = 1f;
@@ -715,7 +739,12 @@ namespace BlobSurvivor.EditorTools
                 Vector3 s = rocket.transform.lossyScale;
                 rocketLength = Mathf.Max(rb.size.x * s.x, rb.size.y * s.y, rb.size.z * s.z) * BulletModelSetup.ModelScale;
             }
-            bool fw = BakeProjectile("G_MedFlamingArrow", rocketLength * FireworkShotLength, FireworkShotPath);
+            return BakeProjectile(sourceMesh, rocketLength * FireworkShotLength, outPath);
+        }
+
+        private static void SetupProjectiles(Material med, System.Text.StringBuilder log)
+        {
+            bool fw = BakeFireworkShot("G_MedFlamingArrow", FireworkShotPath);
             bool arrow = BakeProjectile("G_MedArrow", ArrowShotLength, ArrowShotPath);
             log.AppendLine($"{(fw ? "OK" : "UYARI")} Havai Fişek mermisi: alevli ok");
 
@@ -838,7 +867,8 @@ namespace BlobSurvivor.EditorTools
             return v;
         }
 
-        private static bool BakeAlongAxis(string targetPath, string sourceMesh, string outPath, float gripOffset)
+        // keepReach: kabza gövde yüzeyine kayınca uç da kaymasın (boy gripOffset kadar kısalır).
+        private static bool BakeAlongAxis(string targetPath, string sourceMesh, string outPath, float gripOffset, bool keepReach = false)
         {
             Mesh target = LoadFbxMesh(targetPath);
             MeshFilter src = CityKitPipeline.LoadSourceMesh(sourceMesh);
@@ -858,7 +888,7 @@ namespace BlobSurvivor.EditorTools
             Vector3 dirS = Vector3.zero; dirS[sAxis] = tipAtHi ? 1f : -1f;
             Vector3 sGrip = sb.center; sGrip[sAxis] = tipAtHi ? sb.min[sAxis] : sb.max[sAxis];
 
-            float scale = (hi - lo) / Mathf.Max(0.001f, sb.size[sAxis]);
+            float scale = (hi - lo - (keepReach ? gripOffset : 0f)) / Mathf.Max(0.001f, sb.size[sAxis]);
             Quaternion rot = Quaternion.FromToRotation(dirS, dirT);
             grip += dirT * gripOffset; // kabza gövde yüzeyinde: kılıç blob'un içinden geçmesin
             for (int i = 0; i < v.Length; i++) v[i] = grip + rot * ((v[i] - sGrip) * scale);

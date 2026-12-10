@@ -38,7 +38,7 @@ namespace BlobSurvivor.Core
         {
             Instance = this;
             MapRegions.Set((float[])_zLines.Clone(), _side);
-            MapTheme.Set("Med", Resources.Load<Material>("FX/Weapons/Mat_MedWeapon"), _texts); // materyali MedievalSkinSetup pişirir
+            MapTheme.Set(MapKind.Medieval, "Med", Resources.Load<Material>("FX/Weapons/Mat_MedWeapon"), _texts); // materyali MedievalSkinSetup pişirir
         }
 
         private void OnDestroy()

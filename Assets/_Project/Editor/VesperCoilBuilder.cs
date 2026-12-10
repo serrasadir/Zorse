@@ -22,7 +22,8 @@ namespace BlobSurvivor.EditorTools
     //  - Sahne yoksa GameScene'in kopyası olarak açılır (oyun sistemleri, UI, spawner'lar hazır); şehrin kökleri silinir.
     //  - Bina = yenebilir modül: prototipteki boyutuna ölçeklenen kit binası, tier boydan (TierRules). Çift modül iki
     //    binanın yan yana durduğu tek lokma.
-    //  - Core suru, kontrol noktaları ve nirengi yapıları yenmez (Environment). Göz blob'u izler, halka/pano/çanak döner.
+    //  - Core suru (parça parça), köşe direkleri ve kontrol noktaları da bina gibi yenir (tier boydan). Nirengi yapıları
+    //    yenmez (Environment). Göz blob'u izler, halka/pano/çanak döner.
     //  - Zemin tek mesh (palet hücreleri): parsel, kaldırım, asfalt, şerit çizgileri, meydanlar.
     //  - Arabalar şimdilik yok: trafik şehrin ızgara yollarına bağlı (CarSpawner), buradaki yollar açılı.
     // Tekrar çalıştırmak güvenli: kök ve üretilen veri baştan kurulur. Sahnedeki elle değişiklik silinir.
@@ -31,7 +32,7 @@ namespace BlobSurvivor.EditorTools
         internal const string ScenePath = "Assets/_Project/Scenes/VesperCoilScene.unity";
         private const string CityScenePath = "Assets/_Project/Scenes/GameScene.unity";
         private const string LayoutPath = CityKitPipeline.FutureRoot + "/map3.json";
-        private const string GeneratedFolder = CityKitPipeline.FutureRoot + "/Generated";
+        internal const string GeneratedFolder = CityKitPipeline.FutureRoot + "/Generated";
         private const string DataFolder = "Assets/_Project/ScriptableObjects/Consumables/VesperCoil";
         private const string BuildingDataFolder = DataFolder + "/Buildings";
         private const string LitterDataFolder = DataFolder + "/Litter";
@@ -44,7 +45,7 @@ namespace BlobSurvivor.EditorTools
         private const float BorderWidth = 40f;         // harita dışı koyu şerit: kamera kenarda boşluk görmesin
         private const float CityLitterLongest = 0.55f; // şehrin yerdeki yiyecekleri (en uzun kenar ortalaması)
 
-        private static readonly string[] Litter =
+        internal static readonly string[] Litter = // yerdeki yiyecek; Çöp Fırlatma mermileri de (FutureSkinSetup)
         {
             "J_FutRationCan", "J_FutNutriBar", "J_FutNoodleCup", "J_FutSynthDonut",
             "J_FutEnergyCell", "J_FutDataChip", "J_FutSodaCan", "J_FutSushiCapsule",
@@ -421,27 +422,46 @@ namespace BlobSurvivor.EditorTools
                 slurp = slurp != null ? slurp : r.GetComponent<MeshFilter>().sharedMesh;
             }
 
-            float wide = Mathf.Max(m.w, m.d), narrow = Mathf.Min(m.w, m.d);
-            tier = TierRules.TierFor(m.mesh, TierRules.SizeOf(new Vector3(wide, m.h, narrow)));
-            ConsumableData data = DataFor(m.mesh, tier, root.transform, cache);
-
-            var body = root.AddComponent<BoxCollider>();
-            body.center = new Vector3(0f, m.h / 2f, 0f);
-            body.size = new Vector3(m.w, m.h, m.d);
-            var consumable = root.AddComponent<CityConsumable>();
-            root.layer = TierLayers.For(tier);
-            var footprint = new Bounds(body.center, body.size);
-            var so = new SerializedObject(consumable);
-            so.FindProperty("_data").objectReferenceValue = data;
-            so.FindProperty("_slurpMesh").objectReferenceValue = slurp;
-            so.FindProperty("_obstacle").objectReferenceValue = CityKitPipeline.AddObstacle(root, footprint);
-            so.ApplyModifiedPropertiesWithoutUndo();
+            var footprint = new Bounds(new Vector3(0f, m.h / 2f, 0f), new Vector3(m.w, m.h, m.d));
+            tier = MakeEdible(root, m.mesh, footprint.size, new[] { footprint }, slurp, cache);
             CityKitPipeline.ApplyNavBlocker(root, footprint);
 
             root.transform.localPosition = new Vector3(m.x, 0f, m.z);
             root.transform.localRotation = Quaternion.Euler(0f, m.yaw, 0f);
             SetStatic(root);
             return root;
+        }
+
+        // Kökü yenebilir yapar: tier boydan (TierRules), her kutu kökte katı collider + kamera/polis için engel kutusu.
+        // Kök yerleştirilmeden (orijinde, dönüşsüz) çağrılır; kutular kökün yerel uzayında. NavMesh hacmi çağıranın işi.
+        private static BlobTier MakeEdible(GameObject root, string mesh, Vector3 size, Bounds[] boxes, Mesh slurp, Dictionary<string, ConsumableData> cache)
+        {
+            float wide = Mathf.Max(size.x, size.z), narrow = Mathf.Min(size.x, size.z);
+            BlobTier tier = TierRules.TierFor(mesh, TierRules.SizeOf(new Vector3(wide, size.y, narrow)));
+            ConsumableData data = DataFor(mesh, tier, root.transform, cache);
+
+            BoxCollider obstacle = null;
+            foreach (Bounds b in boxes)
+            {
+                var body = root.AddComponent<BoxCollider>();
+                body.center = b.center;
+                body.size = b.size;
+                if (obstacle == null) obstacle = CityKitPipeline.AddObstacle(root, b);
+                else
+                {
+                    var extra = obstacle.gameObject.AddComponent<BoxCollider>(); // CityConsumable engelin bütün kutularını blob'dan ayırır
+                    extra.center = b.center;
+                    extra.size = b.size;
+                }
+            }
+            var consumable = root.AddComponent<CityConsumable>();
+            root.layer = TierLayers.For(tier);
+            var so = new SerializedObject(consumable);
+            so.FindProperty("_data").objectReferenceValue = data;
+            so.FindProperty("_slurpMesh").objectReferenceValue = slurp;
+            so.FindProperty("_obstacle").objectReferenceValue = obstacle;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return tier;
         }
 
         // Modeli kökün eksenlerinde verilen kutuya oturtur: ölçek ayrı bir ara objede (model kendi import dönüşünü korur).
@@ -524,7 +544,7 @@ namespace BlobSurvivor.EditorTools
             return n;
         }
 
-        // ---------- sur, kontrol noktaları, gedikler (yenmez) ----------
+        // ---------- sur, kontrol noktaları, gedikler (yenir) ----------
 
         private static void BuildWall(Layout layout, Material palette, Transform parent)
         {
@@ -535,28 +555,22 @@ namespace BlobSurvivor.EditorTools
             MeshFilter gate = CityKitPipeline.LoadSourceMesh("W_CheckpointGate");
             if (wall == null || post == null || gate == null) return;
             const float pieceLength = 4.5f, wallHeight = 2.5f;
+            var cache = new Dictionary<string, ConsumableData>();
 
+            // Sur parça parça yenir: her parça ayrı lokma (uzun segment tek parça olsa tier'ı boyundan çok büyük çıkardı).
             foreach (Segment s in layout.walls)
             {
                 var a = new Vector3(s.ax, 0f, s.az);
                 var b = new Vector3(s.bx, 0f, s.bz);
                 float len = Vector3.Distance(a, b);
-                var seg = Fixed("WallSegment", folder, (a + b) / 2f, b - a);
                 int pieces = Mathf.Max(1, Mathf.RoundToInt(len / pieceLength));
+                var size = new Vector3(len / pieces, wallHeight, WallThickness);
                 for (int i = 0; i < pieces; i++)
-                {
-                    float x = (i + 0.5f) / pieces * len - len / 2f;
-                    AddFitted(seg.transform, wall, "W_CoreWall", palette, new Vector3(x, 0f, 0f), new Vector3(len / pieces, wallHeight, WallThickness), "Piece" + i);
-                }
-                Solid(seg, new Bounds(new Vector3(0f, wallHeight / 2f, 0f), new Vector3(len, wallHeight, WallThickness)));
+                    EdiblePart("WallPiece", folder, wall, "W_CoreWall", palette, a + (b - a) * ((i + 0.5f) / pieces), b - a, size, cache);
             }
             // Köşe direkleri: sur parçalarının birleşimini kapatır (prototipte r 0.75).
             foreach (Point p in layout.posts)
-            {
-                var go = Fixed("WallPost", folder, new Vector3(p.x, 0f, p.z), Vector3.right);
-                AddFitted(go.transform, post, "W_WallBreach", palette, Vector3.zero, new Vector3(1.5f, 2.8f, 1.5f), "Model");
-                Solid(go, new Bounds(new Vector3(0f, 1.4f, 0f), new Vector3(1.5f, 2.8f, 1.5f)));
-            }
+                EdiblePart("WallPost", folder, post, "W_WallBreach", palette, new Vector3(p.x, 0f, p.z), Vector3.right, new Vector3(1.5f, 2.8f, 1.5f), cache);
             // Gedik uçları: kırık sur ucu, sur çizgisinin içinde (gediği daraltmaz).
             foreach (Segment s in layout.breaches)
             {
@@ -564,57 +578,59 @@ namespace BlobSurvivor.EditorTools
                 var b = new Vector3(s.bx, 0f, s.bz);
                 Vector3 u = (b - a).normalized;
                 foreach (var (end, dir) in new[] { (a, -u), (b, u) })
-                {
-                    var go = Fixed("BreachEnd", folder, end + dir * 0.6f, dir);
-                    AddFitted(go.transform, post, "W_WallBreach", palette, Vector3.zero, new Vector3(1.2f, 2.2f, WallThickness + 0.1f), "Model");
-                    SetStatic(go); // çarpışma surun kendisinde
-                }
+                    EdiblePart("BreachEnd", folder, post, "W_WallBreach", palette, end + dir * 0.6f, dir, new Vector3(1.2f, 2.2f, WallThickness + 0.1f), cache);
             }
-            // Kontrol noktası: iki direk, açıklık = bulvar + kaldırım; üstteki kiriş havada (çarpışmasız).
+            // Kontrol noktası: iki direk, açıklık = bulvar + kaldırım; üstteki kiriş havada (çarpışmasız). Bütün kapı tek
+            // lokma; kiriş görünür boy kadar yeme alanıyla yenir (yiyebilecek boyda blob'un kafası içinden geçmesin).
             foreach (Gate c in layout.checkpoints)
             {
-                var go = new GameObject("Checkpoint") { layer = LayerMask.NameToLayer("Environment") };
+                var go = new GameObject("Checkpoint");
                 go.transform.SetParent(folder, false);
-                const float pylon = 1.2f, gateHeight = 6.5f;
-                AddFitted(go.transform, gate, "W_CheckpointGate", palette, Vector3.zero, new Vector3(c.width + 2f * pylon, gateHeight, 1.6f), "Model");
-                foreach (float side in new[] { -1f, 1f })
-                {
-                    var box = go.AddComponent<BoxCollider>();
-                    box.center = new Vector3(side * (c.width / 2f + pylon / 2f), 2f, 0f);
-                    box.size = new Vector3(pylon, 4f, 1.6f);
-                    CityKitPipeline.ApplyNavBlocker(PylonBlocker(go, box), new Bounds(Vector3.zero, box.size));
-                }
+                const float pylon = 1.2f, gateHeight = 6.5f, gateDepth = 1.6f;
+                float span = c.width + 2f * pylon;
+                MeshRenderer r = AddFitted(go.transform, gate, "W_CheckpointGate", palette, Vector3.zero, new Vector3(span, gateHeight, gateDepth), "Model");
+                var boxes = new[] { -1f, 1f }.Select(side => new Bounds(new Vector3(side * (c.width / 2f + pylon / 2f), 2f, 0f), new Vector3(pylon, 4f, gateDepth))).ToArray();
+                MakeEdible(go, "W_CheckpointGate", new Vector3(span, gateHeight, gateDepth), boxes, r.GetComponent<MeshFilter>().sharedMesh, cache);
+                foreach (Bounds box in boxes)
+                    CityKitPipeline.ApplyNavBlocker(PylonBlocker(go, box.center), new Bounds(Vector3.zero, box.size));
+
+                var zoneGo = new GameObject(CityConsumable.EatZoneName) { layer = go.layer };
+                zoneGo.transform.SetParent(go.transform, false);
+                var zone = zoneGo.AddComponent<BoxCollider>();
+                zone.isTrigger = true;
+                zone.center = new Vector3(0f, gateHeight / 2f, 0f);
+                zone.size = new Vector3(span, gateHeight, gateDepth);
+                var so = new SerializedObject(go.GetComponent<CityConsumable>());
+                so.FindProperty("_eatZone").objectReferenceValue = zone;
+                so.ApplyModifiedPropertiesWithoutUndo();
+
                 go.transform.localPosition = new Vector3(c.x, 0f, c.z);
                 go.transform.localRotation = Quaternion.Euler(0f, c.yaw, 0f);
                 SetStatic(go);
             }
         }
 
-        // Yenmez parça: Environment katmanında, sur çizgisi boyunca (yerel +X = along). AddFitted kökün yerel uzayında ölçer,
-        // kökün yeri/dönüşü önceden verilebilir.
-        private static GameObject Fixed(string name, Transform parent, Vector3 position, Vector3 along)
+        // Sur çizgisi boyunca (yerel +X = along) yenebilir parça: model kutuya oturur, katı kutu = aynı kutu.
+        private static void EdiblePart(string name, Transform parent, MeshFilter src, string mesh, Material palette, Vector3 position,
+                                       Vector3 along, Vector3 size, Dictionary<string, ConsumableData> cache)
         {
-            var go = new GameObject(name) { layer = LayerMask.NameToLayer("Environment") };
+            var go = new GameObject(name);
             go.transform.SetParent(parent, false);
+            MeshRenderer r = AddFitted(go.transform, src, mesh, palette, Vector3.zero, size, "Model");
+            var box = new Bounds(new Vector3(0f, size.y / 2f, 0f), size);
+            MakeEdible(go, mesh, size, new[] { box }, r.GetComponent<MeshFilter>().sharedMesh, cache);
+            CityKitPipeline.ApplyNavBlocker(go, box);
             go.transform.localPosition = position;
             go.transform.localRotation = Quaternion.Euler(0f, Mathf.Atan2(-along.z, along.x) * Mathf.Rad2Deg, 0f);
-            return go;
-        }
-
-        // Katı kutu (EnvironmentObstacle: kamera araya girince saydamlaştırır) + NavMesh'ten çıkar.
-        private static void Solid(GameObject go, Bounds box)
-        {
-            CityKitPipeline.AddObstacle(go, box);
-            CityKitPipeline.ApplyNavBlocker(go, box);
             SetStatic(go);
         }
 
         // Kontrol noktasının her direğine ayrı NavMesh hacmi (kökte tek hacim kapıyı kapatırdı).
-        private static GameObject PylonBlocker(GameObject gate, BoxCollider pylon)
+        private static GameObject PylonBlocker(GameObject gate, Vector3 center)
         {
             var go = new GameObject("PylonBlocker");
             go.transform.SetParent(gate.transform, false);
-            go.transform.localPosition = pylon.center;
+            go.transform.localPosition = center;
             return go;
         }
 

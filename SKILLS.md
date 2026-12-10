@@ -86,7 +86,7 @@ Tablolarda her satır Sv.1 → Sv.5; ⭐ yeni yetenek açan seviye.
 - **Ne yapar:** Hız çarpanını artırır.
 - **Formül:** `hız = 5 × çarpan / sıra^üs` (sıra: Tiny 1 … Giant 5, Dev 6). Üs sahnede `BlobController._tierSlowdownExponent`; Hızlı Metabolizma bunu küçültür.
 - **Kod:** `SpeedBoostEffect` → `BlobController.SetSpeedMultiplier`, roket `BlobSkills`.
-- **Görsel (bütün karakterlerde aynı):** **Sv.1-2** kaykay → **Sv.3-4** alevli kaykay → **Sv.5** alevli kaykay + **popoda roket** (alevi hıza göre uzar). Modeller `zorse-blender/build_speed.py` → `Resources/FX/Speed`; `SpeedVisual`. Crownreach'te kaykay yerine **tahta kızak** (Sv.3-4 kızıl tahtalı, turuncu ayaklı, alev dilli kıvılcımlı kızak), roket yerine popoda **barut fıçısı** (alev aynı yerden çıkar; `S_MedSled_1/2`, `S_MedKeg`). Topik'in rüzgar izi bundan ayrı, baştan var.
+- **Görsel (bütün karakterlerde aynı):** **Sv.1-2** kaykay → **Sv.3-4** alevli kaykay → **Sv.5** alevli kaykay + **popoda roket** (alevi hıza göre uzar). Modeller `zorse-blender/build_speed.py` → `Resources/FX/Speed`; `SpeedVisual`. Crownreach'te kaykay yerine **tahta kızak** (Sv.3-4 kızıl tahtalı, turuncu ayaklı, alev dilli kıvılcımlı kızak), roket yerine popoda **barut fıçısı** (alev aynı yerden çıkar; `S_MedSled_1/2`, `S_MedKeg`); Vesper Coil'de **hoverboard** (Sv.3-4 eflatun, neon dilli) ve sırtta **jet**, neon alev (`S_FutBoard_1/2`, `S_FutJet`, `S_FutJetFlame`). Topik'in rüzgar izi bundan ayrı, baştan var.
 
 | Sv.1 | Sv.2 | Sv.3 | Sv.4 | Sv.5 |
 |---|---|---|---|---|
@@ -119,7 +119,7 @@ Tablolarda her satır Sv.1 → Sv.5; ⭐ yeni yetenek açan seviye.
 - **Ne yapar:** İkinci, otomatik silah. Uzun menzilli, yavaş, tek hedefe ağır roket; **her yöne** ateş eder, hedef önceliği **boss > elit > en yakın**. Havuzdaki tek uzaktan boss indiren silah.
 - **Temel:** 2 sn'de 1 atış × 25 hasar, menzil gövde yüzeyinden 8. Roket hızı 10, ömrü 1.6 sn (uçuşu görünsün diye yavaş).
 - **Kod:** `FireworkEffect` (`FX_Firework.asset`) → `FireworkWeapon` (`WeaponBase` alt sınıfı). Mermi `Prefabs/Weapons/FireworkRocket.prefab`, efektler `FireworkBurstFx`.
-- **Görünür atar:** sol omuzda (sol = saldırı, sağ = kalkan); form **Sv.1-2** tek tüp → **Sv.3** kalın tüp → **Sv.4** trafik konisi nişangahı → **Sv.5** çift tüp, altın bant (`build_firework.py`). Crownreach'te omuz arbaleti ve mermi alevli ok (iz ve kıvılcım ateş renklerinde).
+- **Görünür atar:** sol omuzda (sol = saldırı, sağ = kalkan); form **Sv.1-2** tek tüp → **Sv.3** kalın tüp → **Sv.4** trafik konisi nişangahı → **Sv.5** çift tüp, altın bant (`build_firework.py`). Crownreach'te omuz arbaleti ve mermi alevli ok (iz ve kıvılcım ateş renklerinde). Vesper Coil'de plazma atar (tek tüp → kalın → holo nişangah → ikiz tüp) ve plazma oku (iz ve kıvılcım neon renklerde).
 
 | Sv.1 | Sv.2 | Sv.3 | Sv.4 | Sv.5 |
 |---|---|---|---|---|
@@ -135,7 +135,7 @@ Tablolarda her satır Sv.1 → Sv.5; ⭐ yeni yetenek açan seviye.
 
 #### ♻️ Çöp Fırlatma (aktif) — Cano'nun silahı
 - **Ne yapar:** Yenen her cansız nesne (eşya, araba; yaya ve düşman değil) **+1 çöp** cephanesi (depo 10). Depoda çöp varsa **1 sn'de bir**, boşken **3 sn'de bir** en yakın düşmana (havadaki hariç) yay çizerek çöp atar; çöp hedefin gideceği yere düşer, düştüğü yerde **alan hasarı** (yarıçap 1.2, blob'la büyür) + hafif itme + toz. Çok yiyen çok atar.
-- **Kod:** `TrashThrowEffect` (`FX_CopFirlatma.asset`) → `TrashWeapon` (cephane `BlobSkills.Ate` olayından; çöp ve leke havuzu run başına bir kez). Çöp modelleri yerdeki yiyeceklerden (`Art/City/Litter/J_*`; Crownreach'te ortaçağ yerdeki yiyecekleri aynı boyda, `_medMeshes`, `MedievalSkinSetup` pişirir), leke Kaygan Zemin'in balçık mesh'i.
+- **Kod:** `TrashThrowEffect` (`FX_CopFirlatma.asset`) → `TrashWeapon` (cephane `BlobSkills.Ate` olayından; çöp ve leke havuzu run başına bir kez). Çöp modelleri haritanın yerdeki yiyeceklerinden, şehirdekilerle aynı boyda (`Art/City/Litter/J_*`; Crownreach'te ortaçağ yiyecekleri `_medMeshes`, `MedievalSkinSetup` pişirir; Vesper Coil'de `J_Fut*` `_futMeshes` + FuturePalette, `FutureSkinSetup` pişirir; harita `MapTheme.Kind`), leke Kaygan Zemin'in balçık mesh'i.
 
 | Sv.1 | Sv.2 | Sv.3 | Sv.4 | Sv.5 |
 |---|---|---|---|---|
@@ -144,7 +144,7 @@ Tablolarda her satır Sv.1 → Sv.5; ⭐ yeni yetenek açan seviye.
 #### 🌋 Yer Sarsıntısı (aktif) ⚠️ deneme
 - **Ne yapar:** **Darbe aldıkça dolar:** her X hasarda (kalkanın yuttuğu dahil) yere vurur; çevredeki düşmanlara alan hasarı + geri itme. Alan gövde yüzeyinden ölçülür, blob büyüdükçe büyür. Duvar arkasındakine vurmaz. İki sarsıntı arası en az 1.5 sn. Tetikçi gereken hasarı azaltır. Boss'lar sersemlemez.
 - **Durum:** Skill'in kendisinden emin değiliz; `skill-deneme`'de oynanıp kalsın / değişsin / çıksın kararı verilecek.
-- **Kod:** `GroundQuakeEffect` → `GroundQuake` (`BlobHealth.OnDamaged` + `OnShieldHit`). Görsel: beyaz şok dalgası (`SwingArcFx`) + yerden yükselip batan kırık asfalt halkası (`QuakeRingFx`, `Resources/FX/Quake`); Crownreach'te kaldırım taşı + çimenli toprak kesekleri (`FX_MedQuake` ← `zorse-blender/build_quake.py`).
+- **Kod:** `GroundQuakeEffect` → `GroundQuake` (`BlobHealth.OnDamaged` + `OnShieldHit`). Görsel: beyaz şok dalgası (`SwingArcFx`) + yerden yükselip batan kırık asfalt halkası (`QuakeRingFx`, `Resources/FX/Quake`); Crownreach'te kaldırım taşı + çimenli toprak kesekleri (`FX_MedQuake` ← `zorse-blender/build_quake.py`), Vesper Coil'de sökülen metal zemin panelleri + kablo (`FX_FutQuake`).
 
 | Sv.1 | Sv.2 | Sv.3 | Sv.4 | Sv.5 |
 |---|---|---|---|---|
@@ -172,7 +172,7 @@ Tablolarda her satır Sv.1 → Sv.5; ⭐ yeni yetenek açan seviye.
 - **Ne yapar:** VS "Armor" gibi: gelen her darbeden sabit hasar düşer (polis, mermi, araba, hazard, ısırık). Darbenin en az %30'u yine geçer; Market Zırh'ıyla toplanır. Yenilenen kalkan yok. Düşülen hasarda kırmızı yerine kalkan parlar, ekran kenarı maviye döner.
 - **Neden böyle:** eski hali (kendini dolduran kalkan havuzu) kuşatmada fazla güçlüydü. Sabit düşüş küçük darbeleri (bekçi 3, köpek 4) neredeyse sıfırlar, geç oyunun ağır darbelerinde (polis ×3 hasar) etkisi azalır.
 - **Kod:** `ArmorEffect` (asset `FX_DamageReduction`) → `BlobHealth.SkillArmor`, `HitInvulnerabilityBonus`, `HitPushMultiplier`; görsel `ArmorShield`.
-- **Görsel:** blob'un sağ yanında süzülen sokak eşyası kalkan; form **Sv.1-2** çöp kutusu kapağı → **Sv.3** tabela → **Sv.4** menhol kapağı → **Sv.5** altın menhol kapağı (`build_armor_shields.py`, `Resources/FX/Shield`). Crownreach'te ortaçağ kalkanları: tahta → umbolu dikenli → armalı (taç) → altın (`FX_MedShield*`).
+- **Görsel:** blob'un sağ yanında süzülen sokak eşyası kalkan; form **Sv.1-2** çöp kutusu kapağı → **Sv.3** tabela → **Sv.4** menhol kapağı → **Sv.5** altın menhol kapağı (`build_armor_shields.py`, `Resources/FX/Shield`). Crownreach'te ortaçağ kalkanları: tahta → umbolu dikenli → armalı (taç) → altın (`FX_MedShield*`). Vesper Coil'de altıgen çevik panel → enerji kalkanı (uçlu) → bariyer ızgarası (büyük uçlar) → altın (`FX_FutShield*`).
 
 | Sv.1 | Sv.2 | Sv.3 | Sv.4 | Sv.5 |
 |---|---|---|---|---|
@@ -260,7 +260,7 @@ Henüz yiyemediğin (senden büyük) yayaya çarparsan yaya seni tekmeler: geriy
 - **Ne yapar:** Dal yerine yerinden sökülmüş sokak lambası. Tam tur (360°), menzil **+0.5** (Sopa Sv.5'in 3'ü → 3.5), geri itme ×2. **Sopayla öldürdüğün düşman yutulur:** kütlesi (yemekle aynı, Sindirim dahil) + kill XP'si gelir, yeme görevine de silahla öldürme görevine de sayılır. Boss'lar hariç.
 - **Ağza uçma:** savuruş başına en ağır **3** düşman havaya fırlayıp takla atarak ağza uçar (`SlurpFx.PlayFlight`); kalanlar olduğu yerde kendi renginde kırıntıya dağılır. Şişme + titreşim savuruş başına bir kez (`StickWeapon._maxFlights`, `_lampRangeBonus`, `_lampKnockbackFactor`).
 - **Kod:** `LampPostEffect` (`FX_LambaDiregi`) → `StickWeapon.EnableLampPost`, `EnemyBase.WouldDieFrom` / `Devour`.
-- **Görsel:** `G_Stick_5` (`build_stick.py`): koyu gri direk, uçta aşağı kıvrık kol, sarı fener. Seçilince lamba bir tur döner.
+- **Görsel:** `G_Stick_5` (`build_stick.py`): koyu gri direk, uçta aşağı kıvrık kol, sarı fener. Direk gövdeden sopanın ön kolu kadar çıkar (~0,6, `LAMP_LEN`), kol ve fenerle ~1; Crownreach meşalesi ve Vesper neon lambası da ucu aynı yerde. Seçilince lamba bir tur döner.
 
 ### ★ Bayram Gecesi
 - **Gereken:** Havai Fişek 5 + Tetikçi en az 1
@@ -275,7 +275,7 @@ Henüz yiyemediğin (senden büyük) yayaya çarparsan yaya seni tekmeler: geriy
 
 ### ★ Hurda Kalkanı
 - **Gereken:** Geri Dönüşüm 5 + Zırh en az 1
-- **Ne yapar:** Blob'un etrafında dönen araba hurdası: lastik, ezik kapı, bükük tampon, paslı kaput (`build_scrap.py` → `Resources/FX/Scrap`; Zırh kalkanından ayrılsın diye paslı tonlar). Crownreach'te tahta araba tekeri, kırık kalkan, ezik miğfer, fıçı kapağı (`FX_MedScrap*`, `MapTheme`). 2 parçayla başlar, yutulan her araba +1 (en fazla **4**). Parça değdiği düşmana **15 hasar** + geri itme (parça başına 0.4 sn bekleme). Gelen **bir darbeyi tamamen yutar** ve kırılır (gri kırıntı); her kaynaktan darbe sayılır (ısırık dahil).
+- **Ne yapar:** Blob'un etrafında dönen araba hurdası: lastik, ezik kapı, bükük tampon, paslı kaput (`build_scrap.py` → `Resources/FX/Scrap`; Zırh kalkanından ayrılsın diye paslı tonlar). Crownreach'te tahta araba tekeri, kırık kalkan, ezik miğfer, fıçı kapağı (`FX_MedScrap*`, `MapTheme`); Vesper Coil'de drone pervanesi, devre kartı, batarya, hover araba sacı (`FX_FutScrap*`). 2 parçayla başlar, yutulan her araba +1 (en fazla **4**). Parça değdiği düşmana **15 hasar** + geri itme (parça başına 0.4 sn bekleme). Gelen **bir darbeyi tamamen yutar** ve kırılır (gri kırıntı); her kaynaktan darbe sayılır (ısırık dahil).
 - **Kod:** `ScrapShieldEffect` → `ScrapOrbit` (`BlobHealth.AbsorbHit` kancası). Restart'ta `GameManager.ClearPreviousRunState` siler.
 
 ### ★ Geğirme

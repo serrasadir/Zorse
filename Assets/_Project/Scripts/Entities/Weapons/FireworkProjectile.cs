@@ -1,10 +1,12 @@
 using UnityEngine;
+using BlobSurvivor.Core;
 
 namespace BlobSurvivor.Entities.Weapons
 {
     // Havai fişek roketi: her atış sıradaki renkte (gövde + iz), durduğu yerde (düşman, duvar ya da menzil sonunda
     // havada) o renkte kıvılcım patlaması. Model X_Firework (beyaz gövde boyanır), Mermi Modellerini Uygula kurar.
-    // Crownreach'te (MapTheme) alevli ok: ortaçağ paletinde boyanmaz, iz ve kıvılcım ateş renklerinde.
+    // Crownreach'te (MapTheme) alevli ok: ortaçağ paletinde boyanmaz, iz ve kıvılcım ateş renklerinde. Vesper Coil'de
+    // plazma oku: FuturePalette'te, iz ve kıvılcım neon renklerde.
     public class FireworkProjectile : Projectile
     {
         private static readonly Color[] Colors =
@@ -22,16 +24,24 @@ namespace BlobSurvivor.Entities.Weapons
             new Color(1f, 0.80f, 0.25f),  // sarı
             new Color(1f, 0.32f, 0.12f),  // kızıl
         };
-        private const string ThemedMesh = "FX/Weapons/G_MedFireworkShot"; // MedievalSkinSetup pişirir
+        private static readonly Color[] NeonColors =
+        {
+            new Color(0.25f, 0.90f, 0.95f), // camgöbeği
+            new Color(1f, 0.31f, 0.85f),    // eflatun
+            new Color(0.72f, 0.55f, 1f),    // mor
+            new Color(0.50f, 1f, 0.55f),    // limon
+        };
+        private const string MedShotMesh = "FX/Weapons/G_MedFireworkShot"; // MedievalSkinSetup pişirir
+        private const string FutShotMesh = "FX/Weapons/G_FutFireworkShot"; // FutureSkinSetup pişirir
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static int s_nextColor;
-        private static Mesh s_themedMesh;
+        private static Mesh s_medShot, s_futShot;
 
         private Renderer _model;
         private TrailRenderer _trailRenderer;
         private MaterialPropertyBlock _block;
         private Color _color;
-        private bool _themed;
+        private MapKind _kind = MapKind.City; // uygulanmış görünüm
         private MeshFilter _modelFilter;
         private Mesh _cityMesh;
         private Material _cityMaterial;
@@ -57,26 +67,29 @@ namespace BlobSurvivor.Entities.Weapons
         // Havuz sahne değişiminde yaşar (PoolManager): görünüm atış anında haritaya göre, sadece değişince.
         private void ApplyTheme()
         {
-            Material themed = BlobSurvivor.Core.MapTheme.WeaponMaterial;
-            if (themed != null && s_themedMesh == null) s_themedMesh = Resources.Load<Mesh>(ThemedMesh);
-            Mesh mesh = themed != null ? s_themedMesh : null;
-            bool want = mesh != null;
-            if (_modelFilter == null || want == _themed) return;
-            _themed = want;
+            Material themed = MapTheme.WeaponMaterial;
+            MapKind kind = themed != null ? MapTheme.Kind : MapKind.City;
+            Mesh mesh = null;
+            if (kind == MapKind.Medieval) mesh = s_medShot != null ? s_medShot : s_medShot = Resources.Load<Mesh>(MedShotMesh);
+            else if (kind == MapKind.Future) mesh = s_futShot != null ? s_futShot : s_futShot = Resources.Load<Mesh>(FutShotMesh);
+            if (mesh == null) kind = MapKind.City;
+            if (_modelFilter == null || kind == _kind) return;
+            _kind = kind;
+            bool want = kind != MapKind.City;
             _modelFilter.sharedMesh = want ? mesh : _cityMesh;
             _model.sharedMaterial = want ? themed : _cityMaterial;
             _model.transform.localRotation = want ? Quaternion.identity : _cityRotation; // mesh +Z'ye pişirili, boyu roketinki kadar
             _model.transform.localScale = want ? Vector3.one : _cityScale;
-            if (want) _model.SetPropertyBlock(null); // şehir rengi ortaçağ paletini boyamasın
+            if (want) _model.SetPropertyBlock(null); // şehir rengi harita paletini boyamasın
         }
 
         protected override void OnLaunched()
         {
             ApplyTheme();
-            Color[] palette = _themed ? FireColors : Colors;
+            Color[] palette = _kind == MapKind.Medieval ? FireColors : _kind == MapKind.Future ? NeonColors : Colors;
             _color = palette[s_nextColor % palette.Length];
             s_nextColor = (s_nextColor + 1) % Colors.Length;
-            if (_model != null && !_themed)
+            if (_model != null && _kind == MapKind.City)
             {
                 _block.SetColor(BaseColorId, _color);
                 _model.SetPropertyBlock(_block);

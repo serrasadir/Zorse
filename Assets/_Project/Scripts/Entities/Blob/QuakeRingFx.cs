@@ -1,15 +1,18 @@
 using UnityEngine;
+using BlobSurvivor.Core;
 
 namespace BlobSurvivor.Entities.Blob
 {
     // Yer Sarsıntısı görseli: yerden fırlayan kırık asfalt halkası (Blender: build_skill_fx.py → Resources/FX/Quake/FX_Quake,
     // yarıçap 1, şehir paleti). Halka sarsıntı yarıçapına ölçeklenir, yerden fırlar, kısa durur, geri batar.
     // Animasyon koddan (ASSET_RULES: modelde animasyon yok). Tek obje, her sarsıntıda yeniden oynar.
-    // Crownreach'te (MapTheme) kaldırım taşı + toprak kesekleri (FX_MedQuake ← zorse-blender/build_quake.py).
+    // Crownreach'te (MapTheme) kaldırım taşı + toprak kesekleri (FX_MedQuake ← zorse-blender/build_quake.py), Vesper Coil'de
+    // metal zemin panelleri + kablo (FX_FutQuake ← build_future_fx.py, FuturePalette).
     public class QuakeRingFx : MonoBehaviour
     {
         private const string MeshPath = "FX/Quake/FX_Quake";
         private const string MedMeshPath = "FX/Quake/FX_MedQuake";
+        private const string FutMeshPath = "FX/Quake/FX_FutQuake";
         private const string MaterialPath = "FX/Shield/Mat_ShieldPalette"; // CityPalette dokusu, opak
         private const float RiseTime = 0.08f, SettleTime = 0.08f, HoldTime = 0.3f, SinkTime = 0.3f;
         private const float GroundY = 0.15f;
@@ -21,9 +24,11 @@ namespace BlobSurvivor.Entities.Blob
 
         public static QuakeRingFx Create()
         {
-            Mesh mesh = BlobSurvivor.Core.MapTheme.WeaponMaterial != null ? Resources.Load<Mesh>(MedMeshPath) : null;
-            if (mesh == null) mesh = Resources.Load<Mesh>(MeshPath);
-            Material material = Resources.Load<Material>(MaterialPath);
+            MapKind kind = MapTheme.Kind;
+            Mesh fut = kind == MapKind.Future ? Resources.Load<Mesh>(FutMeshPath) : null;
+            Mesh mesh = MapTheme.Pick(Resources.Load<Mesh>(MeshPath),
+                                      kind == MapKind.Medieval ? Resources.Load<Mesh>(MedMeshPath) : null, fut);
+            Material material = MapTheme.FxMaterial(Resources.Load<Material>(MaterialPath), mesh != null && mesh == fut);
             if (mesh == null || material == null) return null;
             var go = new GameObject("QuakeRing");
             go.AddComponent<MeshFilter>().sharedMesh = mesh;

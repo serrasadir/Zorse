@@ -29,6 +29,8 @@ namespace BlobSurvivor.Entities.Blob
         private static readonly string[] Meshes = { "FX_Scrap1_Tire", "FX_Scrap2_Door", "FX_Scrap3_Bumper", "FX_Scrap4_Hood" };
         // Crownreach: tahta teker, kırık kalkan, ezik miğfer, fıçı kapağı (aynı palet).
         private static readonly string[] MedMeshes = { "FX_MedScrap1_Wheel", "FX_MedScrap2_Shield", "FX_MedScrap3_Helmet", "FX_MedScrap4_Lid" };
+        // Vesper Coil: drone pervanesi, devre kartı, batarya, hover araba sacı (FuturePalette, build_future_fx.py).
+        private static readonly string[] FutMeshes = { "FX_FutScrap1_Rotor", "FX_FutScrap2_Board", "FX_FutScrap3_Battery", "FX_FutScrap4_Plate" };
         private static readonly Color DebrisA = new Color(0.55f, 0.58f, 0.62f), DebrisB = new Color(0.85f, 0.85f, 0.8f);
 
         private readonly Transform[] _pieces = new Transform[MaxPieces];
@@ -66,7 +68,6 @@ namespace BlobSurvivor.Entities.Blob
         private void Build()
         {
             Material material = Resources.Load<Material>(MaterialPath);
-            bool medieval = MapTheme.WeaponMaterial != null; // ortaçağ haritası
             _pivot = new GameObject("ScrapOrbit").transform;
             _pivot.SetParent(transform, false);
             for (int i = 0; i < MaxPieces; i++)
@@ -74,10 +75,12 @@ namespace BlobSurvivor.Entities.Blob
                 var go = new GameObject("Scrap" + i);
                 go.layer = gameObject.layer;
                 go.transform.SetParent(_pivot, false);
-                Mesh mesh = medieval ? Resources.Load<Mesh>(ScrapFolder + MedMeshes[i % MedMeshes.Length]) : null;
-                go.AddComponent<MeshFilter>().sharedMesh = mesh != null ? mesh : Resources.Load<Mesh>(ScrapFolder + Meshes[i % Meshes.Length]);
+                Mesh fut = MapTheme.Kind == MapKind.Future ? Resources.Load<Mesh>(ScrapFolder + FutMeshes[i % FutMeshes.Length]) : null;
+                Mesh mesh = MapTheme.Pick(Resources.Load<Mesh>(ScrapFolder + Meshes[i % Meshes.Length]),
+                                          MapTheme.Kind == MapKind.Medieval ? Resources.Load<Mesh>(ScrapFolder + MedMeshes[i % MedMeshes.Length]) : null, fut);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var r = go.AddComponent<MeshRenderer>();
-                r.sharedMaterial = material;
+                r.sharedMaterial = MapTheme.FxMaterial(material, mesh != null && mesh == fut);
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 _pieces[i] = go.transform;
                 go.SetActive(false);
