@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.EnemyData
   _displayName: Elite
   _hudName: 
-  _prefab: {fileID: 2072016075202350378, guid: 52361ea01fd394c09ae8af54edbcb88f, type: 3}
+  _prefab: {fileID: 2072016075202350378, guid: 7ef1e893bd2de40899a7c37ec0b9c120, type: 3}
   _maxHealth: 250
   _damage: 10
   _moveSpeed: 2.1

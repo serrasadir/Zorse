@@ -30,6 +30,7 @@ namespace BlobSurvivor.EditorTools
         {
             public string Data, Prefab, Fut, Mesh, Title, Sub, Hud;
             public bool Footprint; // boy yerine en büyük kenar eşitlenir (araçlar)
+            public bool Width;     // genişlik eşitlenir: tank basık ve uzun, robot kare ve yüksek; en uzun kenar onu çok iri yapıyordu
         }
 
         private static readonly EnemySkin[] Enemies =
@@ -41,8 +42,8 @@ namespace BlobSurvivor.EditorTools
                             Title = "KALKANLI ANDROİD!", Sub = "Önden vurma · arkasına geç!" },
             new EnemySkin { Data = "EnemyData_MotorPolice", Prefab = "Enemy_MotorPolice", Fut = "HoverBike", Mesh = "H_FutHoverBike",
                             Title = "UÇAN MOTOR!", Sub = "Geri yaslanınca yana kaç!", Footprint = true },
-            new EnemySkin { Data = "EnemyData_Miniboss_Stage1", Prefab = "Enemy_Miniboss", Fut = "Walker", Mesh = "V_FutWalker", Hud = "YÜRÜYEN ROBOT", Footprint = true },
-            new EnemySkin { Data = "EnemyData_Miniboss_Stage2", Prefab = "Enemy_Miniboss", Fut = "HoverTank", Mesh = "V_FutHoverTank", Hud = "UÇAN TANK", Footprint = true },
+            new EnemySkin { Data = "EnemyData_Miniboss_Stage1", Prefab = "Enemy_Miniboss", Fut = "Walker", Mesh = "V_FutWalker", Hud = "YÜRÜYEN ROBOT", Width = true },
+            new EnemySkin { Data = "EnemyData_Miniboss_Stage2", Prefab = "Enemy_Miniboss", Fut = "HoverTank", Mesh = "V_FutHoverTank", Hud = "UÇAN TANK", Width = true },
         };
 
         private const string GunshipMesh = "V_FutGunship";
@@ -156,7 +157,8 @@ namespace BlobSurvivor.EditorTools
             if (model != null && target.size != Vector3.zero)
             {
                 Bounds now = ModelBounds(contents.transform, model);
-                k = e.Footprint ? Largest(target.size) / Mathf.Max(0.01f, Largest(now.size)) : target.size.y / Mathf.Max(0.01f, now.size.y);
+                k = e.Width ? target.size.x / Mathf.Max(0.01f, now.size.x)
+                    : e.Footprint ? Largest(target.size) / Mathf.Max(0.01f, Largest(now.size)) : target.size.y / Mathf.Max(0.01f, now.size.y);
                 model.localScale *= k;
             }
             Color crumbA = default, crumbB = default;

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.EnemyData
   _displayName: "Sava\u015F Dronu"
   _hudName: "SAVA\u015E DRONU"
-  _prefab: {fileID: 2072016075202350378, guid: 6116ec53c6c47456a8ca4110bd5b0343, type: 3}
+  _prefab: {fileID: 2072016075202350378, guid: a1b609dbb9d104c8597b6fa8fc2e08ca, type: 3}
   _maxHealth: 9000
   _damage: 6
   _moveSpeed: 3.5
