@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.EnemyData
   _displayName: Riot
   _hudName: 
-  _prefab: {fileID: 5896680904072327028, guid: cf489ae4398284a8b9de77f8c08d88e2, type: 3}
+  _prefab: {fileID: 5896680904072327028, guid: 43f969b3306fa4ea896fcc0fc9d0346b, type: 3}
   _maxHealth: 120
   _damage: 12
   _moveSpeed: 1.8
