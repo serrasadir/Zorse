@@ -248,7 +248,7 @@ Distopik gelecek şehri, 172 × 172. Yerleşim prototipten (`~/Developer/distopi
 - **Yayalar:** işçi, kurye, punk, kapüşonlu.
 - **Metinler** (`FutureMap` → `MapTheme.Texts`): **DEVRİYELER GELDİ!**, görevde devriye/android, oyun sonu "Androidler seni yakaladı" / "Savaş dronunu yuttun, Vesper Coil'de kırıntı kalmadı". Haber bandı `Fut_NewsHeadlines.asset` (etiket AKIŞ).
 - **Görünür silah ve skill görselleri** (`MapTheme`, modeller `zorse-blender/build_future_fx.py`, FuturePalette materyali `Mat_FutWeapon`): dal → neon cop (çift uçlu, şok çatallı, altın), Lamba Direği → neon lamba direği; Havai Fişek atarı → plazma atar, mermisi plazma oku (neon iz ve kıvılcım); Hız kaykayı → hoverboard, roket → jet; Zırh kalkanları altıgen panel → enerji → bariyer → altın; Hurda Kalkanı parçaları drone pervanesi, devre kartı, batarya, araba sacı; Yer Sarsıntısı halkası metal zemin panelleri; Çöp Fırlatma gelecek yerdeki yiyeceklerini atar.
-- **Hover araç trafiği** (en fazla 6): hover araba (iki renk) Medium, hover kamyon ve otobüs Large. Yol çizgilerinden üretilen şerit döngülerinde sağdan gider: açık yolda uçta karşı şeritten döner, Rim halkası iki yönde döner; meydandaki nirengi yapılarının etrafından dolaşır (`TrafficLanes`, `CarSpawner._laneLoops`).
+- **Hover araç trafiği** (en fazla 6): hover araba (iki renk) Medium, hover kamyon ve otobüs Large. Uçtuğu yukarıdan da belli olsun diye gerçek gölge yerine tam altında yumuşak yer gölgesi, gövde yavaşça iner kalkar (`HoverBob`). Yol çizgilerinden üretilen şerit döngülerinde sağdan gider: açık yolda uçta karşı şeritten döner, Rim halkası iki yönde döner; meydandaki nirengi yapılarının etrafından dolaşır (`TrafficLanes`, `CarSpawner._laneLoops`).
 
 ## 9. Ekonomi ve Market
 
