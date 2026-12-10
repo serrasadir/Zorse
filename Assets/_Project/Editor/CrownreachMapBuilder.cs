@@ -1502,6 +1502,47 @@ namespace BlobSurvivor.EditorTools
         private static Vector2[] Ring(float x, float z0, float z1) => new[]
             { new Vector2(-x, z0), new Vector2(x, z0), new Vector2(x, z1), new Vector2(-x, z1), new Vector2(-x, z0) };
 
+        private static readonly string[] HorseLegs = { "FL", "FR", "BL", "BR" }; // HorseGallop sırası
+
+        // Koşum atının bacakları (<mesh>Leg<FL..BR>, gövdeyle aynı koordinatta) kökte birer menteşeye takılır: menteşe
+        // bacağın tepesi (gövdenin içi), yan eksende döner. HorseGallop gidilen yola göre sallar.
+        private static void RigHorse(BlobSurvivor.Entities.Vehicles.CarController car, string mesh)
+        {
+            string path = AssetDatabase.GetAssetPath(car.gameObject);
+            GameObject root = PrefabUtility.LoadPrefabContents(path);
+            Transform model = root.transform.Find("Model");
+            Material material = CityKitPipeline.GetMedievalMaterial();
+            var legs = new Transform[HorseLegs.Length];
+            for (int i = 0; i < HorseLegs.Length; i++)
+            {
+                string legMesh = mesh + "Leg" + HorseLegs[i];
+                MeshFilter src = CityKitPipeline.LoadSourceMesh(legMesh);
+                if (src == null) { PrefabUtility.UnloadPrefabContents(root); return; }
+                var leg = new GameObject("Mesh") { layer = root.layer };
+                leg.transform.SetParent(root.transform, false);
+                CityKitPipeline.ApplyModelTransform(leg.transform, src, legMesh);
+                leg.AddComponent<MeshFilter>().sharedMesh = src.sharedMesh;
+                var mr = leg.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = material;
+                Bounds b = mr.bounds; // prefab kökü dünya merkezinde: kök uzayı
+                var pivot = new GameObject("Leg" + HorseLegs[i]) { layer = root.layer }.transform;
+                pivot.SetParent(root.transform, false);
+                pivot.localPosition = new Vector3(b.center.x, b.max.y, b.center.z);
+                leg.transform.SetParent(pivot, true);
+                legs[i] = pivot;
+            }
+            var gallop = root.AddComponent<BlobSurvivor.Entities.Vehicles.HorseGallop>();
+            var so = new SerializedObject(gallop);
+            SerializedProperty arr = so.FindProperty("_legs");
+            arr.arraySize = legs.Length;
+            for (int i = 0; i < legs.Length; i++) arr.GetArrayElementAtIndex(i).objectReferenceValue = legs[i];
+            so.FindProperty("_model").objectReferenceValue = model;
+            so.FindProperty("_body").objectReferenceValue = model != null ? model.GetComponent<Renderer>() : null;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            PrefabUtility.SaveAsPrefabAsset(root, path);
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+
         [MenuItem("Tools/Blob.io/Crownreach Trafiğini Kur")]
         private static void TrafficMenu()
         {
@@ -1515,7 +1556,7 @@ namespace BlobSurvivor.EditorTools
         {
             var loops = new List<Vector3[]>();
             foreach (var road in CartRoads) loops.AddRange(TrafficLanes.Loops(road.pts, road.width / 4f, 0f, RoadObstacles));
-            return TrafficLanes.Apply(CartMeshes, CityKitPipeline.GetMedievalMaterial(), loops, 2);
+            return TrafficLanes.Apply(CartMeshes, CityKitPipeline.GetMedievalMaterial(), loops, 2, RigHorse);
         }
 
         private const float KingStatueScale = 0.8f;

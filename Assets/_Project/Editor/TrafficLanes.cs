@@ -16,9 +16,10 @@ namespace BlobSurvivor.EditorTools
         private const float EndTrim = 2.5f;   // açık yolun uçlarında dönüş yolun içinde kalsın
         private const float Clearance = 1.5f; // engelin kenarından araba yarı genişliği + pay
 
-        // Araç prefab'ları (şehir arabasıyla aynı kurulum, tier boydan, kırıntı rengi modelden) + şerit döngüleri
+        // Araç prefab'ları (şehir arabasıyla aynı kurulum, rig: ek parçalar, tier boydan, kırıntı rengi modelden) + şerit döngüleri
         // açık sahnedeki CarSpawner'a; spawner açılır. Dönen metin rapor.
-        internal static string Apply(string[] meshes, Material material, List<Vector3[]> loops, int poolSize)
+        internal static string Apply(string[] meshes, Material material, List<Vector3[]> loops, int poolSize,
+            System.Action<CarController, string> rig = null)
         {
             var spawner = Object.FindAnyObjectByType<CarSpawner>(FindObjectsInactive.Include);
             if (spawner == null) return "UYARI: sahnede CarSpawner yok";
@@ -31,6 +32,7 @@ namespace BlobSurvivor.EditorTools
             {
                 CarController car = CityKitPipeline.BuildCarPrefab(mesh, material);
                 if (car == null) { report.Append($"{mesh} YOK; "); continue; }
+                rig?.Invoke(car, mesh);
                 if (carData != null) report.Append(TierSetup.ApplyCarTier(car, carData)?.Replace('\t', ' ') + "; ");
                 if (EatEffectSetup.TryCrumbColors(car.transform, out Color a, out Color b)) EatEffectSetup.SetColors(new SerializedObject(car), a, b);
                 cars.Add(car);
