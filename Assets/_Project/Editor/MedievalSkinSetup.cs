@@ -43,7 +43,7 @@ namespace BlobSurvivor.EditorTools
             new EnemySkin { Data = "EnemyData_MotorPolice", Prefab = "Enemy_MotorPolice", Med = "MountedKnight", Mesh = "H_MedMountedKnight", ModelScale = 1f,
                             Title = "ATLI ŞÖVALYE!", Sub = "Mızrağı indirince yana kaç!" },
             new EnemySkin { Data = "EnemyData_RobotDog", Prefab = "Enemy_RobotDog", Med = "Hound", Mesh = "H_MedWolf", ModelScale = 1.2f },
-            new EnemySkin { Data = "EnemyData_Miniboss_Stage1", Prefab = "Enemy_Miniboss", Med = "Catapult", Mesh = "X_MedSiegeCatapult", ModelScale = 2.3f, Hud = "MANCINIK" },
+            new EnemySkin { Data = "EnemyData_Miniboss_Stage1", Prefab = "Enemy_Miniboss", Med = "Catapult", Mesh = "X_MedSiegeCatapult", ModelScale = 3.35f, Hud = "MANCINIK" },
             new EnemySkin { Data = "EnemyData_Miniboss_Stage2", Prefab = "Enemy_Miniboss", Med = "SiegeTower", Mesh = "X_MedSiegeTower", ModelScale = 2.05f, Hud = "KUŞATMA KULESİ" },
         };
 
@@ -97,6 +97,13 @@ namespace BlobSurvivor.EditorTools
         [MenuItem("Tools/Blob.io/Ortaçağ Düşmanlarını ve Yayalarını Kur")]
         private static void Menu() => Debug.Log("[MedievalSkin]\n" + Apply());
 
+        // Kopya kaynağı sadece şehir verisi: ortaçağ (Med_) ve gelecek (Fut_) kopyaları atlanır.
+        private static bool IsOtherMapCopy(string path)
+        {
+            string file = System.IO.Path.GetFileName(path);
+            return file.StartsWith("Med_") || file.StartsWith("Fut_");
+        }
+
         internal static string Apply()
         {
             var log = new System.Text.StringBuilder();
@@ -114,13 +121,13 @@ namespace BlobSurvivor.EditorTools
             foreach (string guid in AssetDatabase.FindAssets("t:WaveData", new[] { WaveFolder }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
-                if (System.IO.Path.GetFileName(path).StartsWith("Med_")) continue;
+                if (IsOtherMapCopy(path)) continue;
                 CopyAndMap(path, map);
             }
             foreach (string guid in AssetDatabase.FindAssets("t:BossData", new[] { DataFolder }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
-                if (System.IO.Path.GetFileName(path).StartsWith("Med_")) continue;
+                if (IsOtherMapCopy(path)) continue;
                 CopyAndMap(path, map);
             }
             foreach (Object copy in new List<Object>(map.Values)) Remap(copy, map); // _replacedBy, dalga içerikleri, boss aşamaları

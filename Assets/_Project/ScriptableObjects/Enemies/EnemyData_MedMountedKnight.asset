@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.EnemyData
   _displayName: MountedKnight
   _hudName: 
-  _prefab: {fileID: 5896680904072327028, guid: 74459c95d549f4762be1bd37fa3acfa3, type: 3}
+  _prefab: {fileID: 5896680904072327028, guid: 414b6c8d66046434897ebb23d768ffa8, type: 3}
   _maxHealth: 70
   _damage: 14
   _moveSpeed: 2.6

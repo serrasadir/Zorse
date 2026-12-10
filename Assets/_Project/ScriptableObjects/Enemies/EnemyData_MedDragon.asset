@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.EnemyData
   _displayName: Ejderha
   _hudName: EJDERHA
-  _prefab: {fileID: 2072016075202350378, guid: 45271b859d2134120a877435128f7dd6, type: 3}
+  _prefab: {fileID: 2072016075202350378, guid: 5d1ee8ed6904944d084a65cbd7a8cddb, type: 3}
   _maxHealth: 9000
   _damage: 6
   _moveSpeed: 3.5
