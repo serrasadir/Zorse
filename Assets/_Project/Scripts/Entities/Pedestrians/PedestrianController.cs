@@ -28,6 +28,13 @@ namespace BlobSurvivor.Entities.Pedestrians
         [SerializeField] private float _bodyRadius = 0.4f;
 
         private static int s_walkMask = -1;
+        // Bina + sokak eşyası + arabalar. Lazy: katman adları statik kurucuda okunamaz.
+        private static int WalkMask => s_walkMask >= 0 ? s_walkMask
+            : s_walkMask = LayerMask.GetMask("Environment", "PropObstacle", "Hazard");
+
+        // Her kare adım taraması sadece yakında engel varken (AI tick'inde bakılır; kaçış hızı × tick + araba payı).
+        private const float NearObstacleMargin = 2.5f;
+        private bool _nearObstacle = true;
 
         private Transform _blobTransform;
         private BlobGrowth _blobGrowth;
@@ -78,6 +85,7 @@ namespace BlobSurvivor.Entities.Pedestrians
             _aiTimer = Random.Range(0f, AIUpdateInterval);
             _bobTimer = Random.Range(0f, Mathf.PI * 2f);
             _fleeing = false;
+            _nearObstacle = true; // havuzdan yeni yerde çıktı: ilk AI tick'ine kadar taramaya devam
             _wanderTargetSet = false;
             _spawnCenter = transform.position;
             _stuckTimer = StuckCheckInterval;
@@ -119,6 +127,7 @@ namespace BlobSurvivor.Entities.Pedestrians
                 _aiTimer = AIUpdateInterval;
                 UpdateFleeState();
                 _avoidanceCached = ComputeAvoidance();
+                _nearObstacle = Physics.CheckSphere(transform.position, _bodyRadius + NearObstacleMargin, WalkMask);
             }
 
             if (_kickTime >= 0f)
@@ -275,8 +284,6 @@ namespace BlobSurvivor.Entities.Pedestrians
 
         private Vector3 ComputeAvoidance()
         {
-            if (s_walkMask < 0)
-                s_walkMask = LayerMask.GetMask("Environment", "PropObstacle", "Hazard"); // 2026-11-04: sokak eşyaları + arabalar da
 
             Vector3 forward = _fleeing && _blobTransform != null
                 ? transform.position - _blobTransform.position
@@ -286,7 +293,7 @@ namespace BlobSurvivor.Entities.Pedestrians
             forward.Normalize();
 
             // Gövde kalınlığında süpürme: ince ışın bina köşesini ıskalıyor, gövde ise çarpıp kilitleniyordu.
-            if (!Physics.SphereCast(transform.position, _bodyRadius, forward, out RaycastHit hit, _avoidanceLookahead, s_walkMask))
+            if (!Physics.SphereCast(transform.position, _bodyRadius, forward, out RaycastHit hit, _avoidanceLookahead, WalkMask))
                 return Vector3.zero;
 
             Vector3 away = Vector3.Cross(Vector3.up, hit.normal);
@@ -344,14 +351,12 @@ namespace BlobSurvivor.Entities.Pedestrians
         // Yaya hedefe düz yürüyor (NavMesh yolu kullanmıyor) — arada bina olan hedef seçilmez.
         private bool HasClearPath(Vector3 target)
         {
-            if (s_walkMask < 0)
-                s_walkMask = LayerMask.GetMask("Environment", "PropObstacle", "Hazard"); // 2026-11-04: sokak eşyaları + arabalar da
 
             Vector3 to = target - transform.position;
             to.y = 0f;
             float distance = to.magnitude;
             if (distance < 0.01f) return true;
-            return !Physics.SphereCast(transform.position, _bodyRadius, to / distance, out _, distance, s_walkMask);
+            return !Physics.SphereCast(transform.position, _bodyRadius, to / distance, out _, distance, WalkMask);
         }
 
         private void Move()
@@ -401,17 +406,12 @@ namespace BlobSurvivor.Entities.Pedestrians
 
         private Vector3 ClampStepAgainstEnvironment(Vector3 step)
         {
-            // ComputeAvoidance() de aynı lazy-init'i yapıyor ama throttle tick'ine bağlı — Move() her
-            // frame çalıştığı için (ilk pedestrian'ın ilk tick'inden ÖNCE de) burada bağımsız garanti
-            // ediliyor, aksi halde -1 (tüm layer'lar) mask'iyle yanlışlıkla her şeye çarpardı.
-            if (s_walkMask < 0)
-                s_walkMask = LayerMask.GetMask("Environment", "PropObstacle", "Hazard"); // 2026-11-04: sokak eşyaları + arabalar da
 
             float stepDist = step.magnitude;
-            if (stepDist < 0.0001f || s_walkMask == 0) return step;
+            if (stepDist < 0.0001f || !_nearObstacle) return step;
 
             Vector3 dir = step / stepDist;
-            if (!Physics.SphereCast(transform.position, _bodyRadius, dir, out RaycastHit hit, stepDist, s_walkMask))
+            if (!Physics.SphereCast(transform.position, _bodyRadius, dir, out RaycastHit hit, stepDist, WalkMask))
                 return step;
 
             // Duvara kadar git, kalan adımı duvar boyunca kaydır (eskiden adım sıfırlanıyor, köşede kilitleniyordu).
@@ -427,7 +427,7 @@ namespace BlobSurvivor.Entities.Pedestrians
             if (slideDist < 0.0001f) return toWall;
 
             Vector3 slideDir = slide / slideDist;
-            if (Physics.SphereCast(transform.position + toWall, _bodyRadius, slideDir, out RaycastHit slideHit, slideDist, s_walkMask))
+            if (Physics.SphereCast(transform.position + toWall, _bodyRadius, slideDir, out RaycastHit slideHit, slideDist, WalkMask))
                 slide = slideDir * Mathf.Max(0f, slideHit.distance - EnvironmentSkin); // iç köşe: ikinci duvarda dur
 
             return toWall + slide;
