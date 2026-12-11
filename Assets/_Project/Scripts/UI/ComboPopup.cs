@@ -78,6 +78,7 @@ namespace BlobSurvivor.UI
             GameEvents.OnEnemyKilled += OnEnemyKilled;
             GameEvents.OnCharacterSelected += OnRunStarted;
             GameEvents.OnGameOver += Hide;
+            GameEvents.OnRunComplete += HideOnWin;
         }
 
         private void OnDisable()
@@ -85,6 +86,7 @@ namespace BlobSurvivor.UI
             GameEvents.OnEnemyKilled -= OnEnemyKilled;
             GameEvents.OnCharacterSelected -= OnRunStarted;
             GameEvents.OnGameOver -= Hide;
+            GameEvents.OnRunComplete -= HideOnWin;
         }
 
         private void OnRunStarted(CharacterData _) => Hide();
@@ -97,6 +99,8 @@ namespace BlobSurvivor.UI
             else { _count = 1; _shown = 0; } // yeni zincir
             _lastKill = now;
         }
+
+        private void HideOnWin(RunEndReason _) => Hide();
 
         private void Hide()
         {
