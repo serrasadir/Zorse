@@ -15,7 +15,6 @@ namespace BlobSurvivor.UI
     public class GameOverScreen : MonoBehaviour
     {
         [SerializeField] private GameObject _panel;
-        [SerializeField] private TMP_Text _scoreText;
         [SerializeField] private Button _restartButton;
 
         // HUDController / PauseMenu ile aynı renkler.

@@ -28,7 +28,6 @@ namespace BlobSurvivor.UI
 
         // Eski rozet kabı sahnede duruyor; rozetler kaldırıldı, kap gizlenir.
         [SerializeField] private Transform _skillBadgeContainer;
-        private float _survivalTime;
         // 2026-09-06 (Serra): timer sadece görüntülenen saniye değeri değişince string oluştursun diye
         // (CLAUDE.md: "her frame string allocation... sadece değer değişince güncelle").
         private int _lastDisplayedSeconds = -1;
@@ -358,7 +357,6 @@ namespace BlobSurvivor.UI
 
         private void OnSurvivalTimeUpdated(float time)
         {
-            _survivalTime = time;
             if (_timerText == null) return;
 
             int totalSeconds = (int)time;

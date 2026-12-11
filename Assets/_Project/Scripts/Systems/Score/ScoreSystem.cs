@@ -12,7 +12,6 @@ namespace BlobSurvivor.Systems
 
         public int CurrentScore { get; private set; }
         public int HighScore { get; private set; }
-        public int PreviousHighScore { get; private set; }
         public bool HasNewHighScore { get; private set; }
         public int Coins { get; private set; }
 
@@ -28,7 +27,6 @@ namespace BlobSurvivor.Systems
         private void Awake()
         {
             HighScore = PlayerPrefs.GetInt(HighScoreKey, 0);
-            PreviousHighScore = HighScore;
         }
 
         public void AddScore(int baseAmount)
@@ -92,7 +90,6 @@ namespace BlobSurvivor.Systems
             _coinFraction = 0f;
             System.Array.Clear(_coinsBySource, 0, _coinsBySource.Length);
             ExpiredCoins = 0;
-            PreviousHighScore = HighScore;
             HasNewHighScore = false;
             GameEvents.RaiseScoreChanged(CurrentScore);
             GameEvents.RaiseCoinsChanged(Coins);
