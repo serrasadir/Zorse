@@ -25,13 +25,13 @@ namespace BlobSurvivor.Entities.Blob
         private MeshRenderer _ringRenderer;
         private MaterialPropertyBlock _block;
         private Color _color;
-        private Action _onBurst, _onDone;
+        private Action _onBurst;
         private float _time = -1f;
         private bool _burst;
 
         public bool Busy => _time >= 0f;
 
-        public void Play(Transform blob, Color color, Action onBurst, Action onDone)
+        public void Play(Transform blob, Color color, Action onBurst)
         {
             _blob = blob;
             _growth = blob.GetComponent<BlobGrowth>();  // evrim anında, nadiren
@@ -39,7 +39,6 @@ namespace BlobSurvivor.Entities.Blob
             if (_camera == null) _camera = FindAnyObjectByType<CameraController>();
             _color = color;
             _onBurst = onBurst;
-            _onDone = onDone;
             _time = 0f;
             _burst = false;
             EnsureRing();
@@ -52,7 +51,7 @@ namespace BlobSurvivor.Entities.Blob
         {
             if (_time < 0f) return;
             _time = -1f;
-            _onBurst = _onDone = null;
+            _onBurst = null;
             Time.timeScale = 1f;
             if (_camera != null) _camera.CinematicZoom = 1f;
             if (_ring != null) _ring.gameObject.SetActive(false);
@@ -123,9 +122,6 @@ namespace BlobSurvivor.Entities.Blob
             Time.timeScale = 1f;
             if (_camera != null) _camera.CinematicZoom = 1f;
             _time = -1f;
-            Action done = _onDone;
-            _onDone = null;
-            done?.Invoke();
         }
 
         private void SetRing(float radius, float alpha)

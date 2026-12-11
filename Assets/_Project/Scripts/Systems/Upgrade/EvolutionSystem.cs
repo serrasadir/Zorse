@@ -80,7 +80,7 @@ namespace BlobSurvivor.Systems
 
             SkillEvolutionData evo = _pending.Dequeue();
             if (evo.HasOwnMoment) { UpgradeSystem.Instance?.GrantEvolution(evo.Output); return; }
-            _moment.Play(_blob, evo.Color, () => UpgradeSystem.Instance?.GrantEvolution(evo.Output), null);
+            _moment.Play(_blob, evo.Color, () => UpgradeSystem.Instance?.GrantEvolution(evo.Output));
         }
 
         // Kart ipucu: bu skill, elindeki bir skill'le bir evrimin eşiyse o evrimin adı (yoksa null).
