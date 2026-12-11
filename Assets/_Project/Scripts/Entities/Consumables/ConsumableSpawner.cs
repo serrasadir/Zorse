@@ -50,6 +50,7 @@ namespace BlobSurvivor.Entities
 
         private void OnDestroy()
         {
+            if (Instance == this) Instance = null;
             GameEvents.OnBlobTierChanged -= OnTierChanged;
             GameEvents.OnCharacterSelected -= HandleRestart;
         }
