@@ -125,7 +125,7 @@ namespace BlobSurvivor.Systems.Social
 
         // ---------------------------------------------------------------- lobi ve profil
 
-        // Giriş durumu değişince (lobideki profil çipi ve profil paneli tazelenir).
+        // Giriş durumu değişince (ana ekrandaki profil çipi ve Rozetler sayfası tazelenir).
         public event Action SignInChanged;
 
         public bool IsSignedIn => _service.IsAuthenticated;
@@ -135,6 +135,22 @@ namespace BlobSurvivor.Systems.Social
         public int UnlockedCount => _data.unlocked.Count;
         public int BestScore => _score != null ? _score.HighScore : 0;
         public float BestWinSeconds => _data.bestWinCentis / 100f; // 0 = henüz kazanılmadı
+        public bool IsUnlocked(string id) => _data.unlocked.Contains(id);
+
+        // Rozetler sayfası: run'lar arası sayaçlı rozetin değeri (hedef AchievementCatalog'da); sayaçsızsa -1.
+        public int CounterFor(string id)
+        {
+            switch (id)
+            {
+                case Achievements.Pedestrians: return _data.pedestrians;
+                case Achievements.Cars: return _data.cars;
+                case Achievements.Coins: return _data.coins;
+                case Achievements.GasKills: return _data.gasKills;
+                case Achievements.SlipDogs: return _data.slips;
+                case Achievements.WinAll: return _data.wonWith.Count;
+                default: return -1;
+            }
+        }
 
         public void ShowAchievements() => WithLogin(_service.ShowAchievements);
         public void ShowLeaderboards() => WithLogin(_service.ShowLeaderboards);
@@ -142,11 +158,11 @@ namespace BlobSurvivor.Systems.Social
         public void ShowAddFriends() => WithLogin(_service.ShowAddFriends);
         public void SignIn() => WithLogin(() => { });
 
-        // Game Center ekranı açılamadı (giriş yok ya da reddedildi; Editor'da hep): lobi profil panelini açar.
+        // Game Center ekranı açılamadı (giriş yok ya da reddedildi; Editor'da hep): menü Rozetler sayfasını açar.
         public event Action Unavailable;
 
         // Açılışta girişi atlayan oyuncu düğmeye basınca tekrar sorulur. iOS reddedilen girişi aynı oturumda
-        // bir daha göstermez; o zaman Unavailable (profil paneli Ayarlar → Game Center yolunu yazar).
+        // bir daha göstermez; o zaman Unavailable (Rozetler sayfası Ayarlar → Game Center yolunu yazar).
         private void WithLogin(Action show)
         {
             if (_service.IsAuthenticated) { show(); return; }

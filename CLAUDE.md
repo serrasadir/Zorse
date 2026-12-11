@@ -86,7 +86,7 @@ void Update() { _timer -= Time.deltaTime; if (_timer > 0f) return; _timer = Inte
 - **Saydam/özel materyaller** build'de ayıklanmasın diye prefab'da referanslı ya da `Resources/` altında olmalı; runtime'da shader'dan materyal üretme.
 - Steering birimleri (sürü polisi) collider'sız hareket eder: her adım `ClampStepAgainstEnvironment`'tan geçmeli (geri sekme dahil), sonra `MapBounds.Clamp` (CityBounds iç yüzü). Yeni hareket kaynağı eklerken ikisini de uygula.
 - Final boss'un collider'ı havada (`EnemyBase.AirborneHeight`/`AimPoint`); kök yerde NavMesh'te.
-- `FindAnyObjectByType<T>()` pasif objeleri bulmaz: lobi (`LobbyPanel`, kendi paneliyle aynı obje) run sırasında pasif. Paneli/ekranı arıyorsan `FindObjectsInactive.Include` ver.
+- `FindAnyObjectByType<T>()` pasif objeleri bulmaz: menü (`LobbyPanel`, kendi paneliyle aynı obje) run sırasında pasif. Paneli/ekranı arıyorsan `FindObjectsInactive.Include` ver.
 - UnityEvent (OnClick) slotuna Project penceresinden script değil, **Hierarchy'den GameObject** sürüklenir.
 - Proje `~/Developer/zorse`'ta (iCloud dışı). `../zorse-ios-build` ve `~/Developer/zorse-blender` (model kaynakları, `build_*.py`; ayrı private repo `serrasadir/zorse-blender`, `.blend`/render'lar git'e girmez) yan yana durmalı. Script değişince o repo da commit'lenir.
 - graphify repo kökünde çalıştırılır (`graphify-out/` gitignore'da).
@@ -128,12 +128,14 @@ void Update() { _timer -= Time.deltaTime; if (_timer > 0f) return; _timer = Inte
 | Polis Can Barlarını Kur | Polis + elit prefab'ına kafa üstü can barı (`EnemyHealthBar`, iki quad, `Mat_EnemyHealthBar_*`). Vurulunca görünür; `_onlyWhenDamaged` kapatılırsa hep görünür |
 | Kalp Prefab'ını Kur · Haber Bandını Kur · Duraklatma Menüsünü Kur | İlgili sahne/prefab kurulumu |
 | Görsel Ayarları Uygula | Post-processing, ışık, ortam |
+| Menü Temasını Kur | Menü fontlarının TMP asset'leri (`Art/UI/Fonts` Baloo 2 + Nunito → `Resources/UI/Fonts`, Türkçe önceden pişmiş, statik) + logonun konturlu materyali. Font değişince tekrar çalıştır. İkon/şekil sprite'ları: `python3 tools/ui/sprites.py` |
 | Helikopter Mermi Roketini Kur | Final boss mermisi: alan saldırısının roket şablonundan küçük `HeliRocketBullet` (alev titrer, değince patlar, alan hasarı) → `EnemyData_FinalBoss._projectilePrefab`. Elit polis `EnemyBullet`'ta kalır |
 | Tier'ları Boya Göre Kur | Tüketilebilir katman adları + Little/Colossal çarpışması, sahnedeki tier eşikleri, tüm yenebilirlerin tier'ı boydan (`TierRules`: blob çapının %5 fazlasına kadar yenir). Polis/elit hariç. Şehir kurulumu da aynı kuralı kullanır. Sonra Cmd+S |
 | Şehir Kıyısını Kur | Şehrin dışı: `CityShore` kökü (W_SeaWall sur parçaları + köşede W_WallTower, Blender: `build_seawall.py`), alçakta su (`WaterScroll` kaydırır), gri Ground plane'in renderer'ını kapatır (collider kalır), Ground'u ve kıyıyı NavMesh'ten çıkarır (`NavMeshModifier`; sonra Görsel Düzeltmeler bake eder), kaldırım karosunu zemine uygular. Dokular: `build_textures.py`. Sonra Cmd+S |
 | Yeme Efektini Kur | `Resources/FX/EatCrumbs` (kırıntı parçacığı + materyali) ve her yenebilirin/arabanın kırıntı renkleri (modelin palet renkleri). Şehir kurulumu renkleri kendisi de yazar. Sonra Cmd+S |
 | Yenebilir Boyut Raporu | Yenebilir her şeyin oyundaki boyu + kurala göre tier'ı → `Temp/tier_sizes.txt` |
 | (Claude) `Temp/menu.request` · `Temp/snapshot.request` | `MenuRequest`: satır başına menü yolu yazılır, sırayla çalışır → `Temp/menu.done`; `set <Tip> <_alan> <değer>` sahne bileşeni alanı yazar, `save` açık sahneyi kaydeder, `open <sahne yolu>` sahneyi açar (kaydedilmemiş sahne varsa açmaz), `refresh` Unity arka plandayken dosyaları içe aktarıp derler (tek başına gönder, derleme bitince sonraki istek), `prefabshot <prefab yolu> [kalkan pozu 0..1]` prefab'ı boş sahnede çeker → `Temp/prefab_front.png` + `prefab_top.png` (`PrefabShot`). `SceneSnapshot`: "x z mesafe [yaw] [eat t]" → sahnenin oyun açısıyla `Temp/snapshot.png` (görsel kontrol; `eat t` en yakın Medium+ objenin yeme kırıntılarını t sn ilerletip çeker) |
+| (Claude) `Temp/ui.request` | `UiShot` (Play Mode'da da çalışır): `play` · `stop` · `wait <sn>` · `menu <yol>` · `page <Home\|Characters\|Market\|Profile\|Guide>` · `click <obje adı>` · `gameover` · `win` (kayda işler) · `shot <g> <y> <dosya.png>` (overlay canvas'ları o çözünürlükte `Temp/`'e çeker; dünya çizilmez) → `Temp/ui.done` (bitince DONE) |
 | Blob Çevresini Raporla | Play'de blob çevresini `Temp/blob_probe.txt`'ye yazar (`Temp/blob_probe.request` ile de tetiklenir) |
 | TestFlight Xcode Projesi Üret | Release iOS build, TestFlight için (build no +1) |
 | iOS Xcode Projesi Üret | Geliştirme build'i, cihaza doğrudan kurmak için |

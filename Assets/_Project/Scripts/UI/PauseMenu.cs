@@ -112,7 +112,7 @@ namespace BlobSurvivor.UI
             CreatePanelButton("RestartButton", "Yeniden Başla", -200f, () => GameManager.Instance?.StartGame());
             CreatePanelButton("MenuButton", "Ana Menü", -340f, ReturnToMenu);
             Sprite rounded = _resumeButton.targetGraphic is Image ri ? ri.sprite : null;
-            CreatePanelButton("SettingsButton", "Ayarlar", -480f, () => SettingsPanel.Open(this, rounded));
+            CreatePanelButton("SettingsButton", "Ayarlar", -480f, () => SettingsPanel.Open(this));
         }
 
         private void CreatePanelButton(string name, string text, float y, UnityEngine.Events.UnityAction action)
@@ -130,12 +130,12 @@ namespace BlobSurvivor.UI
             if (label != null) { label.text = text; label.fontSize = 46f; }
         }
 
-        // Ana Menü = giriş ekranı (TitleScreen); oradan OYNA ile lobiye geçilir. Run sıfırlanır.
+        // Ana Menü = ana ekran (LobbyPanel). Run sıfırlanır.
         private void ReturnToMenu()
         {
             GameManager.Instance?.ReturnToMenu();
             HandleRunEnded();
-            TitleScreen.ShowTitle();
+            LobbyPanel.ShowHome();
         }
 
         // Panel SafeArea'nın içindeydi: çentik ve alt çubuk şeridi açık kalıyordu. Kök Canvas'a taşınıp tüm ekranı kaplar

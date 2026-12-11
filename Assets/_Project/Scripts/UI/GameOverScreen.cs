@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -5,83 +6,90 @@ using BlobSurvivor.Core;
 using BlobSurvivor.Data;
 using BlobSurvivor.Systems;
 using BlobSurvivor.Systems.Meta;
+using static BlobSurvivor.UI.UiTheme;
 
 namespace BlobSurvivor.UI
 {
-    // Oyun sonu ekranı (ölüm = GAME OVER, final boss yutuldu = KAZANDIN). HUD'un diliyle: yarı saydam gece mavisi
-    // paneller, kalın beyaz yazı, coin altın. Düzen çalışma zamanında bir kez kurulur (HUDController.LayoutHud gibi);
-    // sahnedeki eski başlık/skor yazıları gizlenir, Restart butonu yeniden biçimlenir, Ana Menü butonu eklenir.
-    // Timescale 0 olduğu için giriş animasyonu ve sayaçlar ölçeksiz zamanla akar.
+    // Oyun sonu ekranı (ölüm = GAME OVER, final boss yutuldu = KAZANDIN!), menü temasıyla: haritanın çizimi üstünde koyu
+    // perde, konturlu başlık, karakter portresi, skor kartı (YENİ REKOR!, süre/rekor/seviye, kasaya giren coin),
+    // NEREDEYSE AÇILDI kartı (en yakın 2 kilit), altta ANA MENÜ + TEKRAR OYNA. Düzen ilk gösterimde bir kez kurulur;
+    // sahnedeki eski yazı ve Restart düğmesi gizlenir. Timescale 0: giriş ve sayaçlar ölçeksiz zamanla akar.
     public class GameOverScreen : MonoBehaviour
     {
         [SerializeField] private GameObject _panel;
-        [SerializeField] private Button _restartButton;
 
-        // HUDController / PauseMenu ile aynı renkler.
-        private static readonly Color Backdrop = new Color(0.05f, 0.05f, 0.17f, 0.85f);
-        private static readonly Color PanelColor = new Color(0.05f, 0.05f, 0.17f, 0.55f);
-        private static readonly Color Gold = new Color(1f, 0.82f, 0.25f, 1f);
-        private static readonly Color Subtle = new Color(1f, 1f, 1f, 0.75f);
-        private static readonly Color Crimson = new Color(0.545f, 0f, 0f, 1f);
-        private static readonly Color Secondary = new Color(0.16f, 0.16f, 0.3f, 1f);
-        private static readonly Color LoseTitle = new Color(1f, 0.42f, 0.38f, 1f);
-
-        private const float IntroTime = 0.28f;
+        private const float IntroTime = 0.3f;
         private const float CountTime = 0.9f;
-        private const float InputDelay = 0.4f; // sürüklerken ölünce parmağı kaldırmak butona basmasın
+        private const float InputDelay = 0.4f; // sürüklerken ölünce parmağı kaldırmak düğmeye basmasın
 
         private bool _built;
         private CanvasGroup _group;
         private RectTransform _content;
-        private TMP_Text _title, _subtitle, _record;
-        private TMP_Text _time, _score, _best, _coins, _credit;
-        private TMP_Text _unlocks; // en yakın kilitler
-        private Button _menuButton;
+        private TMP_Text _title, _titleDrop, _subtitle, _score, _time, _best, _level, _creditLine, _credit, _note, _unlockHead;
+        private GameObject _record, _confetti, _unlockCard;
+        private Image _portrait;
+        private RectTransform _unlockList;
+        private Button _menuButton, _replayButton;
 
+        private CharacterData _character;
+        private int _runLevel;
         private float _shownAt = -1f;
-        private int _targetScore, _targetCoins, _targetCredit;
+        private int _targetScore, _targetCredit;
 
         private void OnEnable()
         {
             GameEvents.OnGameOver += ShowGameOver;
             GameEvents.OnRunComplete += ShowRunComplete;
+            GameEvents.OnCharacterSelected += OnRunStarted;
+            GameEvents.OnLevelUp += OnLevelUp;
         }
 
         private void OnDisable()
         {
             GameEvents.OnGameOver -= ShowGameOver;
             GameEvents.OnRunComplete -= ShowRunComplete;
+            GameEvents.OnCharacterSelected -= OnRunStarted;
+            GameEvents.OnLevelUp -= OnLevelUp;
         }
 
+        private void OnRunStarted(CharacterData c) { _character = c; _runLevel = 0; }
+        private void OnLevelUp(int level) => _runLevel = level;
         private void ShowGameOver() => Show(false);
         private void ShowRunComplete(RunEndReason reason) => Show(true);
 
         private void Start()
         {
             if (_panel != null) _panel.SetActive(false);
-            _restartButton?.onClick.AddListener(Restart);
         }
 
         private void Show(bool won)
         {
             if (_panel == null) return;
             Build();
+            _panel.transform.SetAsLastSibling();
             _panel.SetActive(true);
 
-            ScoreSystem score = FindAnyObjectByType<ScoreSystem>();
+            ScoreSystem score = FindAnyObjectByType<ScoreSystem>(); // run sonunda bir kez
             float t = GameManager.Instance != null ? GameManager.Instance.SurvivalTime : 0f;
 
-            _title.text = won ? "KAZANDIN!" : "GAME OVER";
-            _title.color = won ? Gold : LoseTitle;
+            _title.text = _titleDrop.text = won ? "KAZANDIN!" : "GAME OVER";
+            _title.color = won ? Mustard : Tomato;
             _subtitle.text = won ? MapTheme.Texts.WinLine : MapTheme.Texts.LoseLine;
-            _time.text = $"{(int)t / 60:00}:{(int)t % 60:00}";
+            _confetti.SetActive(won);
+            _portrait.sprite = _character != null ? _character.Icon : null;
+            _portrait.enabled = _portrait.sprite != null;
+            _portrait.color = won ? Color.white : new Color(0.82f, 0.8f, 0.86f, 1f);
 
+            _time.text = $"{(int)t / 60}:{(int)t % 60:00}";
+            _level.text = _runLevel.ToString();
             _targetScore = score != null ? score.CurrentScore : 0;
-            _targetCoins = score != null ? score.Coins : 0;
-            _targetCredit = MetaProgression.CreditFor(_targetCoins, won);
-            _best.text = score != null ? $"{Mathf.Max(score.HighScore, _targetScore):N0}" : "0";
-            _record.gameObject.SetActive(score != null && score.HasNewHighScore);
-            _unlocks.text = UnlockHint();
+            int coins = score != null ? score.Coins : 0;
+            _targetCredit = MetaProgression.CreditFor(coins, won);
+            _best.text = score != null ? $"{Mathf.Max(score.HighScore, _targetScore):N0}" : "-";
+            _record.SetActive(score != null && score.HasNewHighScore);
+            _creditLine.text = $"Toplanan {coins:N0} · kasaya %{(won ? 100 : 50)}";
+            _note.text = won ? "Kazandığın için coin'lerin hepsi kasaya girdi" : "Ölünce coin'in yarısı kasaya girer, kazanınca hepsi";
+            FillUnlocks();
             SetCounters(0f);
 
             SetButtonsInteractable(false);
@@ -90,49 +98,9 @@ namespace BlobSurvivor.UI
             _content.localScale = Vector3.one * 0.92f;
         }
 
-        // Koşula en çok yaklaşılan 2 kilitli skill ("Kaygan Zemin · 7:12/10:00"); ilerleme yoksa sıradaki kilidin koşulu.
-        private static readonly SkillUnlocks.Entry[] s_near = new SkillUnlocks.Entry[2];
-
-        private static string UnlockHint()
-        {
-            MetaProgression meta = MetaProgression.Instance;
-            if (meta == null) return "";
-            int count = 0;
-            float best0 = -1f, best1 = -1f;
-            SkillUnlocks.Entry first = default;
-            bool any = false;
-            foreach (SkillUnlocks.Entry e in SkillUnlocks.Locked)
-            {
-                if (meta.IsSkillUnlocked(e.Id)) continue;
-                if (!any) { first = e; any = true; }
-                if (e.Target <= 1) continue;
-                float r = Mathf.Clamp01((float)meta.GetStat(e.Stat) / e.Target);
-                if (r <= 0f) continue;
-                if (r > best0) { s_near[1] = s_near[0]; best1 = best0; s_near[0] = e; best0 = r; }
-                else if (r > best1) { s_near[1] = e; best1 = r; }
-                count = Mathf.Min(count + 1, 2);
-            }
-            if (!any) return "";
-            if (count == 0)
-                return $"<color=#FFFFFFAA>SIRADAKİ KİLİT</color>\n<color=#FFD140>{SkillName(first.Id)}</color> · {first.Text}";
-            string text = "<color=#FFFFFFAA>NEREDEYSE AÇILDI</color>";
-            for (int i = 0; i < count; i++)
-            {
-                SkillUnlocks.Entry e = s_near[i];
-                text += $"\n<color=#FFD140>{SkillName(e.Id)}</color> · {e.Text} · {SkillUnlocks.ProgressText(e, meta.GetStat(e.Stat))}";
-            }
-            return text;
-        }
-
-        private static string SkillName(string id)
-        {
-            UpgradeData u = UpgradeSystem.Instance != null ? UpgradeSystem.Instance.FindById(id) : null;
-            return u != null ? u.DisplayName : id;
-        }
-
         private void Update()
         {
-            if (_shownAt < 0f || _panel == null || !_panel.activeSelf) return;
+            if (_shownAt < 0f || !_panel.activeSelf) return;
             float e = Time.unscaledTime - _shownAt;
             if (e >= InputDelay) SetButtonsInteractable(true);
 
@@ -143,35 +111,91 @@ namespace BlobSurvivor.UI
 
             float count = Mathf.Clamp01((e - IntroTime) / CountTime);
             SetCounters(1f - (1f - count) * (1f - count));
-            if (count >= 1f) _shownAt = -1f;
+            if (count >= 1f && e >= InputDelay) _shownAt = -1f;
         }
 
         private void SetButtonsInteractable(bool on)
         {
-            if (_restartButton != null && _restartButton.interactable != on) _restartButton.interactable = on;
-            if (_menuButton != null && _menuButton.interactable != on) _menuButton.interactable = on;
+            if (_replayButton.interactable != on) _replayButton.interactable = on;
+            if (_menuButton.interactable != on) _menuButton.interactable = on;
         }
 
         private void SetCounters(float k)
         {
             _score.text = $"{Mathf.RoundToInt(_targetScore * k):N0}";
-            _coins.text = $"{Mathf.RoundToInt(_targetCoins * k):N0}";
             _credit.text = $"+{Mathf.RoundToInt(_targetCredit * k):N0}";
         }
 
         private void Restart()
         {
             _shownAt = -1f;
+            _panel.SetActive(false);
             GameManager.Instance?.StartGame();
-            if (_panel != null) _panel.SetActive(false);
         }
 
         private void ReturnToMenu()
         {
             _shownAt = -1f;
             GameManager.Instance?.ReturnToMenuFromRunEnd();
-            if (_panel != null) _panel.SetActive(false);
-            TitleScreen.ShowTitle(); // Ana Menü = giriş ekranı
+            _panel.SetActive(false);
+            LobbyPanel.ShowHome(); // Ana Menü = ana ekran
+        }
+
+        // ---------------------------------------------------------------- en yakın kilitler
+
+        // Koşula en çok yaklaşılan 2 kilitli skill; ilerleme yoksa sıradaki kilidin koşulu (SIRADAKİ KİLİT).
+        private void FillUnlocks()
+        {
+            for (int i = _unlockList.childCount - 1; i >= 0; i--)
+            {
+                GameObject old = _unlockList.GetChild(i).gameObject;
+                old.SetActive(false);
+                Destroy(old); // run sonunda, birkaç satır
+            }
+            MetaProgression meta = MetaProgression.Instance;
+            var near = new List<(SkillUnlocks.Entry e, float r)>(4);
+            SkillUnlocks.Entry first = default;
+            bool any = false;
+            if (meta != null)
+                foreach (SkillUnlocks.Entry e in SkillUnlocks.Locked)
+                {
+                    if (meta.IsSkillUnlocked(e.Id)) continue;
+                    if (!any) { first = e; any = true; }
+                    if (e.Target <= 1) continue;
+                    float r = Mathf.Clamp01((float)meta.GetStat(e.Stat) / e.Target);
+                    if (r > 0f) near.Add((e, r));
+                }
+            _unlockCard.SetActive(any);
+            if (!any) return;
+            near.Sort((a, b) => b.r.CompareTo(a.r));
+            if (near.Count == 0)
+            {
+                _unlockHead.text = "SIRADAKİ KİLİT";
+                UnlockRow(first, -1f, "");
+                return;
+            }
+            _unlockHead.text = "NEREDEYSE AÇILDI";
+            for (int i = 0; i < near.Count && i < 2; i++)
+                UnlockRow(near[i].e, near[i].r, SkillUnlocks.ProgressText(near[i].e, meta.GetStat(near[i].e.Stat)));
+        }
+
+        private void UnlockRow(SkillUnlocks.Entry e, float ratio, string progress)
+        {
+            RectTransform row = UiKit.Node(e.Id, _unlockList);
+            UiKit.Column(row, 3f);
+            RectTransform head = UiKit.Node("Head", row);
+            UiKit.Row(head, 8f);
+            TMP_Text name = UiKit.Text(head, SkillName(e.Id), 15f, Ink);
+            UiKit.Size(name, flexW: 1f);
+            if (progress.Length > 0) UiKit.Text(head, progress, 12f, GreenText, UiKit.Font.Body, TextAlignmentOptions.Right);
+            UiKit.Text(row, e.Text, 12f, Muted, UiKit.Font.Regular, wrap: true);
+            if (ratio >= 0f) UiKit.SetBar(UiKit.Bar(row, 8f, Track, Green), ratio);
+        }
+
+        private static string SkillName(string id)
+        {
+            UpgradeData u = UpgradeSystem.Instance != null ? UpgradeSystem.Instance.FindById(id) : null;
+            return u != null ? u.DisplayName : id;
         }
 
         // ---------------------------------------------------------------- tek seferlik düzen
@@ -181,147 +205,144 @@ namespace BlobSurvivor.UI
             if (_built) return;
             _built = true;
 
-            CoverFullScreen();
-            Image backdrop = _panel.GetComponent<Image>();
-            if (backdrop == null) backdrop = _panel.AddComponent<Image>();
-            backdrop.color = Backdrop;
-            backdrop.sprite = null;
+            // Panel kök Canvas'a taşınır, çentik ve alt şerit dahil tüm ekranı kaplar, en üstte çizilir.
+            Canvas canvas = _panel.GetComponentInParent<Canvas>(true);
+            var rect = (RectTransform)_panel.transform;
+            if (canvas != null) rect.SetParent(canvas.rootCanvas.transform, false);
+            UiKit.Stretch(rect);
+            rect.localScale = Vector3.one;
+            foreach (Transform child in _panel.transform) child.gameObject.SetActive(false); // eski yazılar + Restart
+
+            Image dim = _panel.GetComponent<Image>();
+            if (dim == null) dim = _panel.AddComponent<Image>();
+            dim.sprite = null;
+            dim.color = Ink;
+            dim.raycastTarget = true; // arkadaki HUD'a dokunulmasın
+            // Maketteki gibi haritanın çizimi + yarı saydam perde (kontur ve gölgeler koyu zeminde kaybolmasın).
+            MenuBackdrop.Create(rect).Show(MapSelection.CurrentIndex);
+            UiKit.Solid(UiKit.Stretch("Shade", rect), Hex(0x2A1B3D, 0.6f));
             _group = _panel.GetComponent<CanvasGroup>();
             if (_group == null) _group = _panel.AddComponent<CanvasGroup>();
 
-            // Eski yazılar (Game Over başlığı, skor/özet) gizlenir; sadece Restart butonu yeniden kullanılır.
-            foreach (Transform child in _panel.transform)
-                if (_restartButton == null || child != _restartButton.transform)
-                    child.gameObject.SetActive(false);
+            _confetti = UiKit.Stretch("Confetti", _panel.transform).gameObject;
+            Confetti((RectTransform)_confetti.transform);
 
-            Sprite rounded = _restartButton != null && _restartButton.targetGraphic is Image ri ? ri.sprite : null;
+            RectTransform safe = UiKit.Stretch("Safe", _panel.transform);
+            safe.gameObject.AddComponent<SafeAreaHandler>();
+            RectTransform box = UiKit.Stretch("Fit", safe);
+            box.gameObject.AddComponent<FitBox>();
+            _content = UiKit.Node("Content", box);
+            UiKit.Column(_content, 12f, 16f, 34f, 20f);
 
-            _content = NewRect("Content", (RectTransform)_panel.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(860f, 1500f));
+            // Başlık: konturlu, koyu kopya altta.
+            RectTransform head = UiKit.Node("Head", _content);
+            UiKit.Column(head, 6f);
+            _title = UiKit.OutlinedTitle(head, "GAME OVER", 58f, Tomato, 6f);
+            _titleDrop = _title.transform.parent.Find("Drop").GetComponent<TMP_Text>();
+            _subtitle = UiKit.Text(head, "", 16f, Cream, UiKit.Font.Body, TextAlignmentOptions.Center, wrap: true);
 
-            _title = Label("Title", _content, new Vector2(0f, 600f), new Vector2(860f, 140f), 112f, TextAlignmentOptions.Center, Color.white);
-            _subtitle = Label("Subtitle", _content, new Vector2(0f, 505f), new Vector2(860f, 60f), 38f, TextAlignmentOptions.Center, Subtle);
-            _subtitle.fontStyle = FontStyles.Normal;
+            RectTransform portraitBox = UiKit.Node("Portrait", _content);
+            UiKit.Size(portraitBox, h: 92f);
+            RectTransform p = UiKit.Place(UiKit.Node("Image", portraitBox), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(92f, 92f));
+            _portrait = UiKit.Shape(p, null, Color.white);
+            _portrait.preserveAspect = true;
 
-            RectTransform badge = Panel("RecordBadge", _content, new Vector2(0f, 400f), new Vector2(420f, 84f), rounded, Gold);
-            _record = Label("Text", badge, Vector2.zero, badge.sizeDelta, 44f, TextAlignmentOptions.Center, new Color(0.12f, 0.08f, 0.02f, 1f));
-            _record.text = "YENİ REKOR!";
+            BuildScoreCard();
+            BuildUnlockCard();
+            UiKit.Spacer(_content);
 
-            RectTransform card = Panel("StatsCard", _content, new Vector2(0f, 20f), new Vector2(760f, 600f), rounded, PanelColor);
-            string[] names = { "Süre", "Skor", "Rekor", "Toplanan coin", "Kazanılan coin" };
-            TMP_Text[] values = new TMP_Text[names.Length];
-            for (int i = 0; i < names.Length; i++)
+            RectTransform buttons = UiKit.Node("Buttons", _content);
+            HorizontalLayoutGroup row = UiKit.Row(buttons, 10f);
+            row.childForceExpandHeight = true;
+            UiKit.Size(buttons, h: 66f);
+            _menuButton = UiKit.LabelButton(buttons, "ANA MENÜ", 15f, Cream, Ink, ReturnToMenu, out _, 20f, 5f);
+            _menuButton.name = "MenuButton";
+            UiKit.Size(_menuButton, 120f);
+            _replayButton = UiKit.LabelButton(buttons, "TEKRAR OYNA", 30f, Mustard, Ink, Restart, out _, 20f, 6f, UiKit.Font.Display);
+            _replayButton.name = "ReplayButton";
+            UiKit.Size(_replayButton, flexW: 1f);
+        }
+
+        private void BuildScoreCard()
+        {
+            RectTransform card = UiKit.Card(_content, Cream, 18f, 3f, 5f, "ScoreCard");
+            UiKit.Column(card, 10f, 12f, 12f, 12f);
+
+            // YENİ REKOR! köşede eğik etiket (düzen dışı).
+            RectTransform record = UiKit.Node("Record", card.parent);
+            record.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            UiKit.Place(record, new Vector2(1f, 1f), new Vector2(4f, 10f), new Vector2(112f, 30f));
+            record.pivot = new Vector2(1f, 1f);
+            record.localRotation = Quaternion.Euler(0f, 0f, -8f);
+            UiKit.Shape(record, Round, Ink, 12f);
+            RectTransform recordFace = UiKit.Stretch(UiKit.Node("Face", record), 3f, 5f, 3f, 3f);
+            UiKit.Shape(recordFace, Round, Tomato, 10f);
+            UiKit.Stretch(UiKit.Text(recordFace, "YENİ REKOR!", 13f, Color.white, UiKit.Font.Body, TextAlignmentOptions.Center).rectTransform);
+            _record = record.gameObject;
+
+            RectTransform scoreBox = UiKit.Node("Score", card);
+            UiKit.Column(scoreBox, -4f);
+            TMP_Text label = UiKit.Text(scoreBox, "SKOR", 12f, Muted, UiKit.Font.Body, TextAlignmentOptions.Center);
+            label.characterSpacing = 6f;
+            _score = UiKit.Text(scoreBox, "0", 42f, Ink, UiKit.Font.Display, TextAlignmentOptions.Center);
+
+            RectTransform cells = UiKit.Node("Cells", card);
+            UiKit.Row(cells, 6f).childForceExpandWidth = true;
+            _time = Cell(cells, "SÜRE");
+            _best = Cell(cells, "REKOR");
+            _level = Cell(cells, "SEVİYE");
+
+            RectTransform coin = UiKit.Node("Credit", card);
+            UiKit.Shape(coin, Round, Ink, 14f);
+            UiKit.Row(coin, 10f, 12f, 8f);
+            UiKit.CoinImage(coin, 34f);
+            RectTransform lines = UiKit.Node("Lines", coin);
+            UiKit.Column(lines, -2f, 0f, 0f, 0f, TextAnchor.MiddleLeft);
+            UiKit.Size(lines, flexW: 1f);
+            _creditLine = UiKit.Text(lines, "", 12f, Lilac, UiKit.Font.Body);
+            _credit = UiKit.Text(lines, "+0", 24f, Mustard, UiKit.Font.Display);
+
+            _note = UiKit.Text(card, "", 11f, Muted, UiKit.Font.Body, TextAlignmentOptions.Center, wrap: true);
+        }
+
+        private static TMP_Text Cell(RectTransform parent, string label)
+        {
+            RectTransform box = UiKit.Node(label, parent);
+            UiKit.Shape(box, Round, Paper, 12f);
+            UiKit.Column(box, -2f, 4f, 6f, 6f, TextAnchor.MiddleCenter);
+            UiKit.Size(box, flexW: 1f);
+            UiKit.Text(box, label, 11f, Muted, UiKit.Font.Body, TextAlignmentOptions.Center);
+            return UiKit.Text(box, "-", 20f, Ink, UiKit.Font.Display, TextAlignmentOptions.Center);
+        }
+
+        private void BuildUnlockCard()
+        {
+            RectTransform card = UiKit.Card(_content, Cream, 18f, 3f, 5f, "UnlockCard");
+            _unlockCard = card.parent.gameObject;
+            UiKit.Column(card, 10f, 12f, 12f, 12f);
+            _unlockHead = UiKit.Text(card, "NEREDEYSE AÇILDI", 13f, Muted, UiKit.Font.Body);
+            _unlockHead.characterSpacing = 4f;
+            _unlockList = UiKit.Node("List", card);
+            UiKit.Column(_unlockList, 10f);
+        }
+
+        // Kazanınca ekranın kenarlarında renkli konturlu küçük kareler (sabit, maketteki gibi).
+        private static void Confetti(RectTransform root)
+        {
+            var pieces = new (float x, float y, int c, float r)[]
             {
-                float y = 228f - i * 114f;
-                Label(names[i] + "Label", card, new Vector2(-150f, y), new Vector2(380f, 90f), 42f, TextAlignmentOptions.Left, Subtle).text = names[i];
-                bool gold = i >= 3;
-                values[i] = Label(names[i] + "Value", card, new Vector2(150f, y), new Vector2(380f, 90f), i == 1 ? 58f : 48f,
-                    TextAlignmentOptions.Right, gold ? Gold : Color.white);
-                if (i < names.Length - 1)
-                {
-                    RectTransform line = NewRect("Line", card, new Vector2(0.5f, 0.5f), new Vector2(0f, y - 57f), new Vector2(680f, 2f));
-                    var img = line.gameObject.AddComponent<Image>();
-                    img.color = new Color(1f, 1f, 1f, 0.08f);
-                    img.raycastTarget = false;
-                }
-            }
-            _time = values[0]; _score = values[1]; _best = values[2]; _coins = values[3]; _credit = values[4];
-
-            _unlocks = Label("Unlocks", _content, new Vector2(0f, -350f), new Vector2(800f, 130f), 32f, TextAlignmentOptions.Center, Color.white);
-            _unlocks.fontStyle = FontStyles.Normal;
-            _unlocks.textWrappingMode = TextWrappingModes.Normal;
-            _unlocks.enableAutoSizing = true;
-            _unlocks.fontSizeMin = 22f;
-            _unlocks.fontSizeMax = 32f;
-
-            if (_restartButton != null)
+                (0.10f, 0.89f, 0xFFC93C, 20f), (0.85f, 0.86f, 0xFF8FC0, 45f), (0.18f, 0.76f, 0x7FC8A0, 10f),
+                (0.77f, 0.73f, 0xFFC93C, 60f), (0.05f, 0.64f, 0x8FB8FF, 30f), (0.90f, 0.61f, 0xFF5A3C, 15f),
+            };
+            foreach (var (x, y, c, r) in pieces)
             {
-                StyleButton(_restartButton, _content, new Vector2(0f, -510f), new Vector2(700f, 140f), "Tekrar Oyna", 58f, Crimson, rounded);
-                GameObject copy = Instantiate(_restartButton.gameObject, _content); // tek seferlik UI kurulumu
-                copy.name = "MenuButton";
-                _menuButton = copy.GetComponent<Button>();
-                _menuButton.onClick = new Button.ButtonClickedEvent();
-                _menuButton.onClick.AddListener(ReturnToMenu);
-                StyleButton(_menuButton, _content, new Vector2(0f, -670f), new Vector2(700f, 116f), "Ana Menü", 46f, Secondary, rounded);
+                RectTransform sq = UiKit.Node("Piece", root);
+                sq.anchorMin = sq.anchorMax = new Vector2(x, y);
+                sq.sizeDelta = Vector2.one * Dp(14f);
+                sq.localRotation = Quaternion.Euler(0f, 0f, r);
+                UiKit.Shape(sq, Round, Ink, 4f);
+                UiKit.Shape(UiKit.Stretch(UiKit.Node("Fill", sq), 2f, 2f, 2f, 2f), Round, Hex(c), 3f);
             }
-        }
-
-        // PauseMenu gibi: panel kök Canvas'a taşınıp çentik/alt şerit dahil tüm ekranı kaplar, en üstte çizilir.
-        private void CoverFullScreen()
-        {
-            Canvas canvas = _panel.GetComponentInParent<Canvas>(true);
-            RectTransform rect = _panel.GetComponent<RectTransform>();
-            if (canvas == null || rect == null) return;
-            rect.SetParent(canvas.rootCanvas.transform, false);
-            rect.SetAsLastSibling();
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-            rect.localScale = Vector3.one;
-        }
-
-        private static void StyleButton(Button button, RectTransform parent, Vector2 pos, Vector2 size, string text, float fontSize, Color color, Sprite sprite)
-        {
-            RectTransform rect = (RectTransform)button.transform;
-            rect.SetParent(parent, false);
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = pos;
-            rect.sizeDelta = size;
-            rect.localScale = Vector3.one;
-            if (button.targetGraphic is Image image)
-            {
-                image.color = color;
-                if (sprite != null) { image.sprite = sprite; image.type = Image.Type.Sliced; }
-            }
-            ColorBlock colors = button.colors;
-            colors.disabledColor = Color.white; // giriş korumasında soluk görünmesin
-            button.colors = colors;
-            TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
-            if (label != null)
-            {
-                label.text = text;
-                label.fontSize = fontSize;
-                label.fontStyle = FontStyles.Bold;
-                label.color = Color.white;
-                label.enableAutoSizing = false;
-            }
-        }
-
-        private static RectTransform NewRect(string name, RectTransform parent, Vector2 anchor, Vector2 pos, Vector2 size)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.layer = parent.gameObject.layer;
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(parent, false);
-            rect.anchorMin = rect.anchorMax = rect.pivot = anchor;
-            rect.anchoredPosition = pos;
-            rect.sizeDelta = size;
-            return rect;
-        }
-
-        private static RectTransform Panel(string name, RectTransform parent, Vector2 pos, Vector2 size, Sprite sprite, Color color)
-        {
-            RectTransform rect = NewRect(name, parent, new Vector2(0.5f, 0.5f), pos, size);
-            var image = rect.gameObject.AddComponent<Image>();
-            image.color = color;
-            image.raycastTarget = false;
-            if (sprite != null) { image.sprite = sprite; image.type = Image.Type.Sliced; }
-            return rect;
-        }
-
-        private static TMP_Text Label(string name, RectTransform parent, Vector2 pos, Vector2 size, float fontSize,
-            TextAlignmentOptions alignment, Color color)
-        {
-            RectTransform rect = NewRect(name, parent, new Vector2(0.5f, 0.5f), pos, size);
-            var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
-            text.fontSize = fontSize;
-            text.fontStyle = FontStyles.Bold;
-            text.alignment = alignment;
-            text.color = color;
-            text.textWrappingMode = TextWrappingModes.NoWrap;
-            text.overflowMode = TextOverflowModes.Overflow;
-            text.raycastTarget = false;
-            return text;
         }
     }
 }

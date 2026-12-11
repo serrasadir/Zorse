@@ -1,435 +1,617 @@
+using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
 using BlobSurvivor.Core;
 using BlobSurvivor.Data;
 using BlobSurvivor.Systems.Meta;
+using BlobSurvivor.Systems.Social;
+using static BlobSurvivor.UI.UiTheme;
 
 namespace BlobSurvivor.UI
 {
-    // Karakter seçimi (giriş ekranında OYNA'dan sonra). HUD diliyle: yarı saydam gece mavisi kartlar, kalın beyaz
-    // yazı, kredi altın. Her kart: portre (CharacterData.Icon, build_blobs.py), ad, pasif açıklaması; kilitliyse
-    // soluk + koşul rozeti. Karta dokunmak oyunu başlatır. Düzen çalışma zamanında bir kez kurulur (sahne kurulumu yok).
+    // Menü: oyun açılınca, duraklatmada ve oyun sonunda "Ana Menü" ile gelir. Alttaki sekme çubuğu beş sayfa arasında
+    // geçer: ANA EKRAN (harita çizimi önünde seçili karakter + OYNA), KARAKTERLER, MARKET (MarketPanel), ROZETLER
+    // (ProfilePage) ve REHBER (GuidePanel). Menü opak: açıkken dünya kamerası hiçbir şey çizmez.
+    // Düzen çalışma zamanında bir kez kodla kurulur (UiKit); sahnedeki eski çocuklar gizlenir.
     // Bu bileşen kendi paneliyle aynı objede, run sırasında pasif: bulan taraf FindObjectsInactive.Include kullanmalı.
     public class LobbyPanel : MonoBehaviour
     {
+        public enum Page { Home, Characters, Market, Profile, Guide }
+
         [SerializeField] private GameObject _panel;
         [SerializeField] private GameObject _hud;
         [SerializeField] private CharacterData[] _characters;
-        [SerializeField] private Button[] _buttons;
-
-        // Market'e giriş; Market'in geri tuşu Show()'u çağırır.
-        [SerializeField] private Button _marketButton;
         [SerializeField] private MarketPanel _marketPanel;
 
-        private static readonly Color Backdrop = new Color(0.05f, 0.05f, 0.17f, 0.7f);
-        private static readonly Color CardColor = new Color(0.05f, 0.05f, 0.17f, 0.82f);
-        private static readonly Color Gold = new Color(1f, 0.82f, 0.25f, 1f);
-        private static readonly Color Subtle = new Color(1f, 1f, 1f, 0.78f);
-        private static readonly Color ShadowColor = new Color(0.05f, 0.05f, 0.17f, 0.85f);
+        private const string SelectedKey = "menu.character";
+        private const float NavHeight = 68f;
 
-        private class Card
+        private static LobbyPanel s_instance;
+
+        private MenuBackdrop _backdrop;
+        private RectTransform _paper, _pages;
+        private RectTransform[] _pageRoots;
+        private Image[] _navBg;
+        private TMP_Text[] _navText;
+        private Image[] _navIcon;
+        private GameObject _marketDot;
+        private Page _page;
+        private bool _built;
+
+        // Ana ekran
+        private int _selected;
+        private Image _portrait;
+        private TMP_Text _charName, _charDesc, _homeCoins, _profileName, _mapLabel;
+        private Image[] _dots;
+        private RectTransform _playFace;
+        private AvatarView _profileAvatar;
+
+        // Karakterler sayfası
+        private CharacterCard[] _cards;
+        private TMP_Text _charactersCoins, _charactersSub;
+
+        private Camera _worldCamera;
+        private int _worldMask;
+        private bool _worldHidden; // maske -1 (Everything) olabilir: ayrı bayrak
+
+        public CharacterData[] Characters => _characters;
+
+        // Duraklatma menüsü / oyun sonu "Ana Menü": run sıfırlanır, ana ekran açılır.
+        public static void ShowHome()
         {
-            public Image Portrait;
-            public TMP_Text Name, Description, Lock;
-            public RectTransform LockBadge;
-            public CanvasGroup Group;
+            if (s_instance != null) s_instance.EnterMenu();
         }
 
-        private Card[] _cards;
-        private TMP_Text _credit, _profileName, _mapLabel;
-        private Sprite _rounded;
-        private AvatarView _profileAvatar;
-        private bool _built;
-        private float _cardHeight;
+        private void Awake() => s_instance = this;
 
         private void Start()
         {
             Build();
-            if (_panel != null) _panel.SetActive(true);
-            if (_hud != null) _hud.SetActive(false);
-
-            for (int i = 0; i < _buttons.Length; i++)
+            if (MetaProgression.Instance != null) MetaProgression.Instance.Changed += Refresh;
+            if (AchievementTracker.Instance != null)
             {
-                int index = i;
-                if (index >= _characters.Length || _characters[index] == null) continue;
-                _buttons[i].onClick.AddListener(() => OnCharacterSelected(_characters[index]));
+                AchievementTracker.Instance.SignInChanged += RefreshProfile;
+                AchievementTracker.Instance.Unavailable += OpenProfile;
             }
-
-            if (_marketButton != null)
-                _marketButton.onClick.AddListener(OpenMarket);
-            if (MetaProgression.Instance != null) MetaProgression.Instance.Changed += RefreshCharacterButtons;
-            if (Systems.Social.AchievementTracker.Instance != null)
-            {
-                Systems.Social.AchievementTracker.Instance.SignInChanged += RefreshProfile;
-                Systems.Social.AchievementTracker.Instance.Unavailable += OpenProfile;
-            }
-
-            RefreshCharacterButtons();
+            EnterMenu();
         }
 
         private void OnDestroy()
         {
-            if (MetaProgression.Instance != null) MetaProgression.Instance.Changed -= RefreshCharacterButtons;
-            if (Systems.Social.AchievementTracker.Instance != null)
+            if (s_instance == this) s_instance = null;
+            if (MetaProgression.Instance != null) MetaProgression.Instance.Changed -= Refresh;
+            if (AchievementTracker.Instance != null)
             {
-                Systems.Social.AchievementTracker.Instance.SignInChanged -= RefreshProfile;
-                Systems.Social.AchievementTracker.Instance.Unavailable -= OpenProfile;
+                AchievementTracker.Instance.SignInChanged -= RefreshProfile;
+                AchievementTracker.Instance.Unavailable -= OpenProfile;
             }
         }
 
-        private void OpenProfile() => ProfilePanel.Open(this, _rounded, DefaultPortrait);
+        private void OpenProfile() => ShowPage(Page.Profile);
 
-        // Profil çipi: Game Center adı + fotoğrafı (giriş yoksa "Profil").
+        private void EnterMenu()
+        {
+            GameManager.Instance?.EnterTitle(); // run'ı sıfırlar, blob varsayılan karakterle bekler
+            _panel.SetActive(true);
+            if (_hud != null) _hud.SetActive(false);
+            transform.SetAsLastSibling();
+            SetWorldHidden(true);
+            ShowPage(Page.Home);
+        }
+
+        private void Play()
+        {
+            CharacterData data = SelectedCharacter;
+            if (data == null || GameManager.Instance == null) return;
+            SetWorldHidden(false);
+            _panel.SetActive(false);
+            if (_hud != null) _hud.SetActive(true);
+            GameManager.Instance.StartGame(data);
+        }
+
+        // Menü opak: dünya kamerası boşuna çizmesin (mobil pil/ısı).
+        private void SetWorldHidden(bool hidden)
+        {
+            if (_worldCamera == null) _worldCamera = Camera.main;
+            if (_worldCamera == null) return;
+            if (hidden == _worldHidden) return;
+            _worldHidden = hidden;
+            if (hidden) { _worldMask = _worldCamera.cullingMask; _worldCamera.cullingMask = 0; }
+            else _worldCamera.cullingMask = _worldMask;
+        }
+
+        public void ShowPage(Page page)
+        {
+            Build();
+            _page = page;
+            bool home = page == Page.Home;
+            _backdrop.gameObject.SetActive(home);
+            _paper.gameObject.SetActive(!home);
+            for (int i = 0; i < _pageRoots.Length; i++)
+                if (_pageRoots[i] != null) _pageRoots[i].gameObject.SetActive(i == (int)page);
+            for (int i = 0; i < _navBg.Length; i++)
+            {
+                bool on = i == (int)page;
+                _navBg[i].color = on ? Mustard : Color.clear;
+                _navText[i].color = _navIcon[i].color = on ? Ink : Cream;
+            }
+            if (home) _backdrop.Show(MapSelection.CurrentIndex);
+            if (page == Page.Guide) _guide.Show();
+            if (page == Page.Profile) _profile.Show();
+            Refresh();
+        }
+
+        private void Refresh()
+        {
+            if (!_built) return;
+            MetaProgression meta = MetaProgression.Instance;
+            string coins = $"{(meta != null ? meta.Credit : 0):N0}";
+            _homeCoins.text = coins;
+            _charactersCoins.text = coins;
+            _marketDot.SetActive(meta != null && MarketPanel.HasAffordable(meta));
+            ClampSelection(meta);
+            RefreshHome();
+            RefreshCharacters(meta);
+            RefreshProfile();
+            if (_page == Page.Market) _marketPanel?.Refresh();
+        }
+
+        // ---------------------------------------------------------------- karakter seçimi
+
+        private CharacterData SelectedCharacter =>
+            _characters != null && _selected >= 0 && _selected < _characters.Length ? _characters[_selected] : null;
+
+        private bool IsUnlocked(CharacterData c) => c != null && (MetaProgression.Instance == null || MetaProgression.Instance.IsCharacterUnlocked(c));
+
+        // Kayıtlı seçim; kilitliyse (kilitler sıfırlandı) ilk açık karakter.
+        private void ClampSelection(MetaProgression meta)
+        {
+            if (_characters == null || _characters.Length == 0) return;
+            if (_selected < 0 || _selected >= _characters.Length || !IsUnlocked(_characters[_selected]))
+            {
+                string saved = PlayerPrefs.GetString(SelectedKey, "");
+                _selected = 0;
+                for (int i = 0; i < _characters.Length; i++)
+                    if (_characters[i] != null && _characters[i].SaveId == saved && IsUnlocked(_characters[i])) { _selected = i; break; }
+            }
+        }
+
+        private void Select(int index)
+        {
+            _selected = index;
+            PlayerPrefs.SetString(SelectedKey, _characters[index].SaveId);
+            Refresh();
+        }
+
+        // Oklar sadece açık karakterler arasında döner.
+        private void Step(int dir)
+        {
+            int n = _characters.Length;
+            for (int k = 1; k <= n; k++)
+            {
+                int i = ((_selected + dir * k) % n + n) % n;
+                if (IsUnlocked(_characters[i])) { Select(i); return; }
+            }
+        }
+
+        // ---------------------------------------------------------------- iskelet (bir kez)
+
+        private GuidePanel _guide;
+        private ProfilePage _profile;
+
+        private void Build()
+        {
+            if (_built) return;
+            _built = true;
+            var root = (RectTransform)transform;
+            Canvas canvas = GetComponentInParent<Canvas>(true);
+            if (canvas != null) root.SetParent(canvas.rootCanvas.transform, false); // tüm ekran (güvenli alan dışı da)
+            UiKit.Stretch(root);
+            foreach (Transform c in root) c.gameObject.SetActive(false); // sahnedeki eski düzen
+            Image blocker = GetComponent<Image>();
+            if (blocker == null) blocker = gameObject.AddComponent<Image>();
+            blocker.sprite = null;
+            blocker.color = Ink; // ilk karede bir şey görünmesin; üstü hep dolu
+            blocker.raycastTarget = true;
+
+            _backdrop = MenuBackdrop.Create(root);
+            _paper = UiKit.Stretch("Paper", root);
+            UiKit.Solid(_paper, UiTheme.Paper);
+            RectTransform safe = UiKit.Stretch("Safe", root);
+            safe.gameObject.AddComponent<SafeAreaHandler>();
+            _pages = UiKit.Stretch(UiKit.Node("Pages", safe), 0f, NavHeight, 0f, 0f);
+
+            _pageRoots = new RectTransform[5];
+            RectTransform home = UiKit.Stretch("Home", _pages);
+            home.gameObject.AddComponent<FitBox>();
+            BuildHome(UiKit.Node("Content", home));
+            _pageRoots[(int)Page.Home] = home;
+            _pageRoots[(int)Page.Characters] = BuildCharacters(UiKit.Stretch("Characters", _pages));
+            if (_marketPanel != null)
+                _pageRoots[(int)Page.Market] = _marketPanel.Attach(UiKit.Stretch("Market", _pages), this);
+            _guide = GuidePanel.Create(UiKit.Stretch("Guide", _pages), this);
+            _pageRoots[(int)Page.Guide] = (RectTransform)_guide.transform;
+            _profile = ProfilePage.Create(UiKit.Stretch("Profile", _pages), this);
+            _pageRoots[(int)Page.Profile] = (RectTransform)_profile.transform;
+            BuildNav(safe);
+        }
+
+        // Sayfa başlığı: geri (ana ekrana), başlık + alt satır, coin. Ortak: Market, Rehber ve Rozetler de kullanır.
+        public RectTransform PageHeader(RectTransform page, string title, out TMP_Text subtitle, out TMP_Text coins)
+        {
+            UiKit.Column(page, 8f, 0f, 10f, 0f);
+            RectTransform header = UiKit.Node("Header", page);
+            UiKit.Row(header, 10f, 16f);
+            UiKit.Size(header, h: 58f);
+            UiKit.CircleButton(header, "Back", 44f, () => ShowPage(Page.Home));
+            RectTransform titles = UiKit.Node("Titles", header);
+            UiKit.Column(titles, -2f, 0f, 0f, 0f, TextAnchor.MiddleLeft);
+            UiKit.Size(titles, flexW: 1f);
+            UiKit.Text(titles, title, 30f, Ink, UiKit.Font.Display);
+            subtitle = UiKit.Text(titles, "", 13f, Faint, UiKit.Font.Body);
+            coins = UiKit.CoinChip(header, 40f);
+            return header;
+        }
+
+        // Sayfa gövdesi: başlığın altında kalan alan (esner).
+        public static RectTransform PageBody(RectTransform page)
+        {
+            RectTransform body = UiKit.Node("Body", page);
+            UiKit.Size(body, flexH: 1f);
+            return body;
+        }
+
+        private void BuildNav(RectTransform safe)
+        {
+            RectTransform nav = UiKit.Node("Nav", safe);
+            nav.anchorMin = Vector2.zero;
+            nav.anchorMax = new Vector2(1f, 0f);
+            nav.pivot = new Vector2(0.5f, 0f);
+            nav.offsetMin = Vector2.zero;
+            nav.offsetMax = new Vector2(0f, Dp(NavHeight));
+            // Zemin ekranın altına kadar iner (güvenli alanın altındaki şerit de koyu).
+            RectTransform bg = UiKit.Stretch(UiKit.Node("Bg", nav), 0f, -200f, 0f, 0f);
+            UiKit.Solid(bg, Ink).raycastTarget = true;
+            RectTransform items = UiKit.Stretch(UiKit.Node("Items", nav), 6f, 8f, 6f, 8f);
+            HorizontalLayoutGroup row = UiKit.Row(items, 4f, 0f, 0f, TextAnchor.MiddleCenter);
+            row.childForceExpandWidth = row.childForceExpandHeight = true;
+
+            string[] labels = { "OYNA", "KARAKTER", "MARKET", "ROZET", "REHBER" };
+            string[] icons = { "Home", "Character", "Bag", "Medal", "Book" };
+            _navBg = new Image[labels.Length];
+            _navText = new TMP_Text[labels.Length];
+            _navIcon = new Image[labels.Length];
+            for (int i = 0; i < labels.Length; i++)
+            {
+                var page = (Page)i;
+                RectTransform item = UiKit.Node("Nav_" + labels[i], items);
+                _navBg[i] = UiKit.Shape(item, Round, Color.clear, 14f);
+                _navBg[i].raycastTarget = true;
+                var b = item.gameObject.AddComponent<Button>();
+                b.targetGraphic = _navBg[i];
+                b.transition = Selectable.Transition.None;
+                b.onClick.AddListener(() => ShowPage(page));
+                UiKit.Column(item, 1f, 0f, 4f, 4f, TextAnchor.MiddleCenter).childForceExpandWidth = false;
+                UiKit.Size(item, 0f, flexW: 1f); // eşit genişlik (yazı boyu farkı sekmeyi kaydırmasın)
+                _navIcon[i] = UiKit.IconImage(item, icons[i], 22f, Cream);
+                _navText[i] = UiKit.Text(item, labels[i], 11f, Cream, UiKit.Font.Body, TextAlignmentOptions.Center);
+                if (page == Page.Market)
+                {
+                    RectTransform dot = UiKit.Node("Dot", item);
+                    dot.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                    UiKit.Place(dot, new Vector2(0.5f, 1f), new Vector2(16f, -4f), new Vector2(12f, 12f));
+                    UiKit.Shape(dot, Circle, Tomato);
+                    _marketDot = dot.gameObject;
+                }
+            }
+        }
+
+        // ---------------------------------------------------------------- ana ekran
+
+        private RectTransform BuildHome(RectTransform home)
+        {
+            UiKit.Column(home, 0f, 16f, 10f, 14f);
+
+            // Üst sıra: profil çipi, coin (+ → Market), ayarlar.
+            RectTransform top = UiKit.Node("TopBar", home);
+            UiKit.Row(top, 8f);
+            UiKit.Size(top, h: 52f);
+            Button profile = UiKit.Button(top, Cream, () => ShowPage(Page.Profile), out RectTransform chip, 24f, 3f, 4f, "ProfileChip");
+            UiKit.Row(chip, 8f, 5f).padding.right = Mathf.RoundToInt(Dp(14f));
+            RectTransform avatarHolder = UiKit.Node("AvatarHolder", chip);
+            UiKit.Size(avatarHolder, 36f, 36f);
+            _profileAvatar = AvatarView.Create(avatarHolder, Vector2.zero, Dp(36f), DefaultPortrait);
+            _profileName = UiKit.Text(chip, "Profil", 15f, Ink);
+            UiKit.Size(profile, h: 52f);
+            UiKit.Spacer(top);
+            _homeCoins = UiKit.CoinChip(top, 44f, () => ShowPage(Page.Market));
+            UiKit.CircleButton(top, "Gear", 48f, () => SettingsPanel.Open(this));
+
+            // Logo
+            RectTransform logo = UiKit.Node("Logo", home);
+            UiKit.Column(logo, -4f, 0f, 22f, 0f);
+            UiKit.OutlinedTitle(logo, "LEFT NO", 40f, Cream, 5f);
+            UiKit.OutlinedTitle(logo, "CRUMBS", 76f, Mustard, 8f);
+
+            UiKit.Spacer(home);
+
+            // Seçili karakter: oklar, kaide üstünde portre, bilgi kartı.
+            RectTransform stage = UiKit.Node("Stage", home);
+            UiKit.Row(stage, 6f, 0f, 0f, TextAnchor.MiddleCenter);
+            UiKit.CircleButton(stage, "Back", 48f, () => Step(-1));
+            RectTransform podium = UiKit.Node("Podium", stage);
+            UiKit.Size(podium, 210f, 210f);
+            RectTransform plate = UiKit.Place(UiKit.Node("Plate", podium), new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(180f, 44f));
+            UiKit.Shape(plate, Circle, Ink);
+            UiKit.Shape(UiKit.Stretch(UiKit.Node("Top", plate), 3f, 3f, 3f, 3f), Circle, Cream);
+            RectTransform portrait = UiKit.Stretch(UiKit.Node("Portrait", podium));
+            _portrait = UiKit.Shape(portrait, null, Color.white);
+            _portrait.preserveAspect = true;
+            UiKit.CircleButton(stage, "Forward", 48f, () => Step(1));
+
+            RectTransform infoRow = UiKit.Node("InfoRow", home);
+            UiKit.Row(infoRow, 0f, 0f, 0f, TextAnchor.UpperCenter);
+            RectTransform info = UiKit.Card(infoRow, Cream, 18f);
+            UiKit.Size(info.parent, 300f);
+            UiKit.Column(info, 2f, 16f, 8f, 10f, TextAnchor.UpperCenter);
+            _charName = UiKit.Text(info, "", 26f, Ink, UiKit.Font.Display, TextAlignmentOptions.Center);
+            _charDesc = UiKit.Text(info, "", 14f, Muted, UiKit.Font.Regular, TextAlignmentOptions.Center, wrap: true);
+            RectTransform dots = UiKit.Node("Dots", info);
+            UiKit.Row(dots, 5f, 0f, 4f, TextAnchor.MiddleCenter);
+            _dots = new Image[_characters != null ? _characters.Length : 0];
+            for (int i = 0; i < _dots.Length; i++)
+            {
+                RectTransform d = UiKit.Node("Dot", dots);
+                _dots[i] = UiKit.Shape(d, Circle, Track);
+                UiKit.Size(d, 8f, 8f);
+            }
+
+            RectTransform gap = UiKit.Node("Gap", home);
+            UiKit.Size(gap, h: 12f);
+
+            // Alt: harita + OYNA.
+            RectTransform bottom = UiKit.Node("PlayRow", home);
+            HorizontalLayoutGroup row = UiKit.Row(bottom, 10f);
+            row.childForceExpandHeight = true;
+            UiKit.Size(bottom, h: 88f);
+            if (MapSelection.CanSwitch)
+            {
+                Button map = UiKit.Button(bottom, Cream, MapSelection.Switch, out RectTransform mapFace, 20f, 3f, 5f, "MapButton");
+                UiKit.Size(map, 100f);
+                UiKit.Column(mapFace, 0f, 4f, 8f, 6f, TextAnchor.MiddleCenter).childForceExpandWidth = false;
+                UiKit.IconImage(mapFace, "Map", 26f, Ink);
+                _mapLabel = UiKit.Text(mapFace, MapSelection.CurrentLabel, 12f, Ink, UiKit.Font.Body, TextAlignmentOptions.Center);
+                UiKit.Text(mapFace, "değiştir", 10f, Faint, UiKit.Font.Regular, TextAlignmentOptions.Center);
+            }
+            Button play = UiKit.LabelButton(bottom, "OYNA", 44f, Mustard, Ink, Play, out TMP_Text playLabel, 22f, 7f, UiKit.Font.Display);
+            playLabel.characterSpacing = 4f;
+            UiKit.Size(play, flexW: 1f);
+            _playFace = (RectTransform)playLabel.transform.parent;
+            return home;
+        }
+
+        public Sprite DefaultPortrait => _characters != null && _characters.Length > 0 && _characters[0] != null ? _characters[0].Icon : null;
+
+        private void RefreshHome()
+        {
+            CharacterData c = SelectedCharacter;
+            if (c == null) return;
+            _portrait.sprite = c.Icon;
+            _portrait.enabled = c.Icon != null;
+            _charName.text = c.DisplayName;
+            _charDesc.text = c.Description;
+            for (int i = 0; i < _dots.Length; i++)
+                _dots[i].color = i == _selected ? Tomato : IsUnlocked(_characters[i]) ? Track : Hex(0xE9DCC4, 0.6f);
+            if (_mapLabel != null) _mapLabel.text = MapSelection.CurrentLabel;
+        }
+
         private void RefreshProfile()
         {
             if (_profileName == null) return;
-            var tracker = Systems.Social.AchievementTracker.Instance;
+            AchievementTracker tracker = AchievementTracker.Instance;
             string name = tracker != null && tracker.IsSignedIn ? tracker.PlayerName : null;
             _profileName.text = string.IsNullOrEmpty(name) ? "Profil" : name;
             _profileAvatar.Refresh();
         }
 
-        private Sprite DefaultPortrait => _characters.Length > 0 && _characters[0] != null ? _characters[0].Icon : null;
-
-        public RectTransform PanelRect => _panel != null ? (RectTransform)_panel.transform : null;
-
-        // Market'in Karakterler sekmesi bu sırayla listeler (ShownInMarket olanlar).
-        public CharacterData[] Characters => _characters;
-
-        // Market'in geri tuşu bunu çağırır. Market'te karakter satın alınmış olabileceğinden
-        // kilit durumu her Show()'da yeniden değerlendirilir.
-        public void Show()
+        // Nefes alan OYNA (sadece ana ekranda).
+        private void Update()
         {
-            if (_panel != null) _panel.SetActive(true);
-            RefreshCharacterButtons();
-            RefreshProfile();
-            RefreshMapButton(); // kale run içinde açılmış olabilir
+            if (_page != Page.Home || _playFace == null) return;
+            float s = 1f + Mathf.Sin(Time.unscaledTime * 3.2f) * 0.025f;
+            _playFace.localScale = new Vector3(s, s, 1f);
         }
 
-        // Giriş ekranı açıkken lobi ve HUD gizli.
-        public void HideForTitle()
+        // ---------------------------------------------------------------- karakterler sayfası
+
+        private class CharacterCard
         {
-            if (_panel != null) _panel.SetActive(false);
-            if (_hud != null) _hud.SetActive(false);
+            public CharacterData Data;
+            public Image Face, Portrait;
+            public GameObject LockBadge, SelectedPill, SelectButton, BuyButton, Progress;
+            public TMP_Text Price, ProgressText;
+            public RectTransform ProgressFill;
         }
 
-        // Kilitler: Market'te coin'le (CharacterData.MarketPrice) ya da run sayısıyla (RequiredCompletedRuns,
-        // ölüm de sayılır; Dalcık). Kilitliyken kart soluk, koşul rozette yazar.
-        private void RefreshCharacterButtons()
+        private RectTransform _coinChip;
+
+        private RectTransform BuildCharacters(RectTransform page)
         {
-            Build();
-            MetaProgression meta = MetaProgression.Instance;
-            if (_credit != null) _credit.text = $"{(meta != null ? meta.Credit : 0):N0} coin";
+            PageHeader(page, "Karakterler", out _charactersSub, out _charactersCoins);
+            _coinChip = (RectTransform)_charactersCoins.transform.parent;
+            RectTransform body = PageBody(page);
+            RectTransform content = UiKit.ScrollColumn(body, 14f, 16f, 6f, 16f, out _);
 
-            for (int i = 0; i < _buttons.Length; i++)
-            {
-                if (i >= _characters.Length || _characters[i] == null) continue;
-                CharacterData data = _characters[i];
-                bool marketLocked = meta != null && !meta.IsCharacterPurchased(data);
-                int runsLeft = meta != null ? meta.CharacterRunsLeft(data) : 0;
-                bool locked = marketLocked || runsLeft > 0;
-                string lockReason = marketLocked ? "Market'te açılır" : $"{runsLeft} run sonra açılır";
+            RectTransform grid = UiKit.Node("Grid", content);
+            var layout = grid.gameObject.AddComponent<GridLayoutGroup>();
+            layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            layout.constraintCount = 2;
+            layout.spacing = Vector2.one * Dp(14f);
+            grid.gameObject.AddComponent<GridFit>().CellHeight = Dp(252f);
 
-                if (_buttons[i] != null) _buttons[i].interactable = !locked;
-                if (_cards == null || i >= _cards.Length || _cards[i] == null) continue;
-
-                Card card = _cards[i];
-                card.Portrait.sprite = data.Icon;
-                card.Portrait.enabled = data.Icon != null;
-                card.Name.text = data.DisplayName;
-                card.Description.text = data.Description;
-                card.LockBadge.gameObject.SetActive(locked);
-                card.Lock.text = $"KİLİTLİ · {lockReason}";
-                card.Group.alpha = locked ? 0.55f : 1f;
-            }
+            int n = _characters != null ? _characters.Length : 0;
+            _cards = new CharacterCard[n];
+            for (int i = 0; i < n; i++)
+                if (_characters[i] != null) _cards[i] = BuildCharacterCard(grid, i);
+            return page;
         }
 
-        private void OpenMarket()
+        private CharacterCard BuildCharacterCard(RectTransform grid, int index)
         {
-            if (_panel != null) _panel.SetActive(false);
-            if (_marketPanel != null) _marketPanel.Show(this);
-        }
+            CharacterData c = _characters[index];
+            var card = new CharacterCard { Data = c };
+            Button b = UiKit.Button(grid, Cream, () => OnCharacterCard(card, index), out RectTransform face, 18f, 3f, 4f, c.SaveId);
+            card.Face = face.GetComponent<Image>();
+            UiKit.Column(face, 4f, 10f, 8f, 10f);
 
-        private void OnCharacterSelected(CharacterData data)
-        {
-            if (_panel != null) _panel.SetActive(false);
-            if (_hud != null) _hud.SetActive(true);
-            GameManager.Instance.StartGame(data);
-        }
-
-        // ---------------------------------------------------------------- düzen (bir kez)
-
-        private void Build()
-        {
-            if (_built || _panel == null) return;
-            _built = true;
-            var panel = (RectTransform)_panel.transform;
-
-            Image backdrop = _panel.GetComponent<Image>();
-            Sprite rounded = _marketButton != null && _marketButton.targetGraphic is Image mi ? mi.sprite : null;
-            _rounded = rounded;
-            if (backdrop != null) { backdrop.sprite = null; backdrop.color = Color.clear; }
-            panel.anchorMin = Vector2.zero; panel.anchorMax = Vector2.one;
-            panel.anchoredPosition = Vector2.zero; panel.sizeDelta = Vector2.zero;
-            ScreenBackdrop(panel, Backdrop);
-
-            Shadowed("Title", panel, new Vector2(0f, 760f), new Vector2(1000f, 120f), "KARAKTERİNİ SEÇ", 92f, Color.white);
-
-            RectTransform chip = Box("CreditChip", panel, new Vector2(0f, 650f), new Vector2(360f, 72f), rounded, CardColor);
-            _credit = Text("Credit", chip, Vector2.zero, chip.sizeDelta, 38f, TextAlignmentOptions.Center, Gold);
-
-            // Sahnede 3 buton var; fazla karakter için ilki bir kez kopyalanır (listener'lar Start'ta bağlanır).
-            if (_buttons.Length > 0 && _buttons[0] != null && _characters.Length > _buttons.Length)
-            {
-                var all = new Button[_characters.Length];
-                for (int i = 0; i < all.Length; i++)
-                    all[i] = i < _buttons.Length ? _buttons[i] : Instantiate(_buttons[0], _buttons[0].transform.parent);
-                _buttons = all;
-            }
-
-            // 3 karta kadar büyük kart; fazlası başlık ile Market düğmesi arasına sığacak kadar alçak. Yerleri LayoutCards'ta.
-            int count = _buttons.Length;
-            _cardHeight = count <= 3 ? 340f : 240f;
-            _cards = new Card[count];
-            for (int i = 0; i < count; i++)
-                if (_buttons[i] != null) _cards[i] = BuildCard(_buttons[i], panel, Vector2.zero, _cardHeight, rounded);
-
-            if (_marketButton != null)
-            {
-                Place((RectTransform)_marketButton.transform, panel, new Vector2(-160f, -800f), new Vector2(480f, 120f));
-                StyleImage(_marketButton.targetGraphic as Image, Gold, rounded);
-                foreach (Transform c in _marketButton.transform) c.gameObject.SetActive(false);
-                _marketButton.interactable = true;
-                Text("Label", (RectTransform)_marketButton.transform, Vector2.zero, new Vector2(480f, 70f), 50f,
-                    TextAlignmentOptions.Center, new Color(0.12f, 0.08f, 0.02f, 1f)).text = "MARKET";
-            }
-
-            // Market'in sağında: HARİTA (şehir / kale). Kale kilitliyse soluk, koşulu yazar.
-            RectTransform map = Box("MapButton", panel, new Vector2(260f, -800f), new Vector2(320f, 120f), rounded, CardColor);
-            var mapImage = map.GetComponent<Image>();
-            mapImage.raycastTarget = true;
-            var mapButton = map.gameObject.AddComponent<Button>();
-            mapButton.targetGraphic = mapImage;
-            _mapLabel = Text("Label", map, Vector2.zero, new Vector2(300f, 110f), 34f, TextAlignmentOptions.Center, Color.white);
-            mapButton.onClick.AddListener(OnMapButton);
-            RefreshMapButton();
-
-            // Geri: giriş ekranına (run zaten sıfır, sadece ekran değişir).
-            RectTransform back = Box("BackButton", panel, new Vector2(-420f, 885f), new Vector2(120f, 100f), rounded, CardColor);
-            var backImage = back.GetComponent<Image>();
-            backImage.raycastTarget = true;
-            var backButton = back.gameObject.AddComponent<Button>();
-            backButton.targetGraphic = backImage;
-            backButton.onClick.AddListener(() => TitleScreen.ShowTitle());
-            Text("Label", back, Vector2.zero, back.sizeDelta, 56f, TextAlignmentOptions.Center, Color.white).text = "<";
-
-            // Üst orta: profil çipi (fotoğraf + ad) → profil paneli.
-            RectTransform profile = Box("ProfileChip", panel, new Vector2(-130f, 885f), new Vector2(400f, 100f), rounded, CardColor);
-            var profileImage = profile.GetComponent<Image>();
-            profileImage.raycastTarget = true;
-            var profileButton = profile.gameObject.AddComponent<Button>();
-            profileButton.targetGraphic = profileImage;
-            profileButton.onClick.AddListener(OpenProfile);
-            _profileAvatar = AvatarView.Create(profile, new Vector2(-148f, 0f), 76f, DefaultPortrait);
-            _profileName = Text("Name", profile, new Vector2(46f, 0f), new Vector2(270f, 60f), 36f, TextAlignmentOptions.Left, Color.white);
-            _profileName.overflowMode = TextOverflowModes.Ellipsis;
-            RefreshProfile();
-
-            // Sağ üst: Game Center sıralaması ve rozetler, en sağda ayarlar (dişli).
-            IconButton("LeaderboardButton", panel, new Vector2(160f, 885f), "UI_Podium", rounded,
-                () => Systems.Social.AchievementTracker.Instance?.ShowLeaderboards());
-            IconButton("AchievementsButton", panel, new Vector2(290f, 885f), "UI_Trophy", rounded,
-                () => Systems.Social.AchievementTracker.Instance?.ShowAchievements());
-            IconButton("SettingsButton", panel, new Vector2(420f, 885f), "UI_Gear", rounded, () => SettingsPanel.Open(this, rounded));
-
-            PinToEdge(panel, 1f, "Title", "TitleShadow", "CreditChip", "BackButton", "ProfileChip", "LeaderboardButton", "AchievementsButton", "SettingsButton");
-            if (_marketButton != null) PinToEdge((RectTransform)_marketButton.transform, 0f);
-            PinToEdge(panel, 0f, "MapButton");
-            LayoutCards();
-        }
-
-        // HARİTA düğmesi: diğer haritanın sahnesini yükler.
-        private void OnMapButton() => MapSelection.Switch();
-
-        private void RefreshMapButton()
-        {
-            if (_mapLabel == null) return;
-            // Düğme gideceği haritayı gösterir (sıradaki: şehir → prototip → gelecek → şehir).
-            _mapLabel.text = $"<size=26>HARİTA</size>\n{MapSelection.NextLabel} ▸";
-        }
-
-        // Ekran dönünce (panel boyu değişince) kartlar yeniden dizilir.
-        private void OnRectTransformDimensionsChange()
-        {
-            if (_built) LayoutCards();
-        }
-
-        // Dik ekranda tek sütun (1920'de eski yerleri). Yan ekranda 3'ten fazla kart iki sütuna dizilir (tek kalan ortada),
-        // coin kutusu ile Market düğmesi arasına ortalanır; yine sığmazsa küçülür.
-        private const float ChipBottomFromTop = 960f - 650f + 36f, MarketTopFromBottom = 960f - 800f + 60f, LayoutMargin = 20f;
-        private const float ColumnOffset = 480f;
-
-        private void LayoutCards()
-        {
-            if (_buttons == null || _buttons.Length == 0) return;
-            Rect area = ((RectTransform)_panel.transform).rect;
-            int count = _buttons.Length;
-            bool twoColumns = area.width > area.height && count > 3;
-            float pitch = count <= 3 ? 390f : 260f;
-            int rows = twoColumns ? (count + 1) / 2 : count;
-            float stack = (rows - 1) * pitch + _cardHeight;
-
-            float top = area.height * 0.5f - ChipBottomFromTop - LayoutMargin, bottom = -area.height * 0.5f + MarketTopFromBottom + LayoutMargin;
-            float scale = Mathf.Min(1f, (top - bottom) / stack);
-            // Tek sütunda 1920'deki eski yerleri: 3 kart 330'dan, fazlası −65 merkezli.
-            float center = twoColumns ? (top + bottom) * 0.5f : count <= 3 ? 330f - (count - 1) * 0.5f * pitch : -65f;
-            if (scale < 1f) center = (top + bottom) * 0.5f;
-
-            for (int i = 0; i < count; i++)
-            {
-                if (_buttons[i] == null) continue;
-                int row = twoColumns ? i / 2 : i;
-                float x = 0f;
-                if (twoColumns && !(i == count - 1 && count % 2 == 1)) x = i % 2 == 0 ? -ColumnOffset : ColumnOffset;
-                float y = center + ((rows - 1) * 0.5f - row) * pitch * scale;
-                var rect = (RectTransform)_buttons[i].transform;
-                rect.anchoredPosition = new Vector2(x * scale, y);
-                rect.localScale = new Vector3(scale, scale, 1f);
-            }
-        }
-
-        // Düzen 1080x1920'ye göre çizildi. Uzun ekranda başlık bloğu üste, Market düğmesi alta yapışır (1920'de konum aynı).
-        internal static void PinToEdge(RectTransform panel, float edge, params string[] names)
-        {
-            foreach (string n in names)
-                if (panel.Find(n) is RectTransform r) PinToEdge(r, edge);
-        }
-
-        internal static void PinToEdge(RectTransform r, float edge)
-        {
-            Vector2 p = r.anchoredPosition;
-            r.anchorMin = r.anchorMax = new Vector2(0.5f, edge);
-            p.y += edge > 0.5f ? -960f : 960f;
-            r.anchoredPosition = p;
-        }
-
-        // Panel güvenli alanın içinde; arka plan çentik ve alt çubuk şeridini de kaplasın diye taşar (ekran dışı kırpılır).
-        internal static void ScreenBackdrop(RectTransform panel, Color color)
-        {
-            var go = new GameObject("ScreenBackdrop", typeof(RectTransform));
-            go.layer = panel.gameObject.layer;
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(panel, false);
-            rect.SetAsFirstSibling();
-            rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one;
-            rect.offsetMin = new Vector2(-400f, -600f); rect.offsetMax = new Vector2(400f, 600f);
-            var image = go.AddComponent<Image>();
-            image.color = color;
-            image.raycastTarget = false;
-        }
-
-        private Card BuildCard(Button button, RectTransform panel, Vector2 pos, float height, Sprite rounded)
-        {
-            var rect = (RectTransform)button.transform;
-            Place(rect, panel, pos, new Vector2(900f, height));
-            float k = height / 340f;
-            StyleImage(button.targetGraphic as Image, CardColor, rounded);
-            foreach (Transform c in rect) c.gameObject.SetActive(false); // eski "Button" yazısı
-            ColorBlock colors = button.colors;
-            colors.disabledColor = Color.white; // soluklaştırmayı CanvasGroup yapar
-            colors.pressedColor = new Color(0.75f, 0.75f, 0.85f, 1f);
-            button.colors = colors;
-
-            CanvasGroup group = button.gameObject.GetComponent<CanvasGroup>(); // Unity null'ı: ?? kullanılmaz
-            if (group == null) group = button.gameObject.AddComponent<CanvasGroup>();
-            var card = new Card { Group = group };
-
-            RectTransform frame = Box("PortraitFrame", rect, new Vector2(-300f - (1f - k) * 50f, 0f), new Vector2(270f, 270f) * k, rounded, new Color(1f, 1f, 1f, 0.06f));
-            var portraitRect = NewRect("Portrait", frame, new Vector2(0f, 6f * k), new Vector2(250f, 250f) * k);
-            card.Portrait = portraitRect.gameObject.AddComponent<Image>();
+            RectTransform art = UiKit.Node("Art", face);
+            UiKit.Size(art, h: 104f);
+            card.Portrait = UiKit.Shape(UiKit.Stretch(UiKit.Node("Portrait", art)), c.Icon, Color.white);
             card.Portrait.preserveAspect = true;
-            card.Portrait.raycastTarget = false;
+            RectTransform badge = UiKit.Place(UiKit.Node("Lock", art), new Vector2(1f, 1f), Vector2.zero, new Vector2(28f, 28f));
+            UiKit.Shape(badge, Circle, Ink);
+            Image lockIcon = UiKit.IconImage(badge, "Lock", 14f, Cream);
+            UiKit.Place(lockIcon.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(14f, 14f));
+            card.LockBadge = badge.gameObject;
 
-            card.Name = Text("Name", rect, new Vector2(140f, 86f * k), new Vector2(560f, 90f * k), 70f * Mathf.Sqrt(k), TextAlignmentOptions.Left, Color.white);
-            card.Description = Text("Description", rect, new Vector2(140f, -34f * k), new Vector2(560f, 150f * k), 34f * Mathf.Sqrt(k), TextAlignmentOptions.TopLeft, Subtle);
-            card.Description.fontStyle = FontStyles.Normal;
-            card.Description.textWrappingMode = TextWrappingModes.Normal;
+            UiKit.Text(face, c.DisplayName, 22f, Ink, UiKit.Font.Display);
+            TMP_Text desc = UiKit.Text(face, c.Description, 12f, Muted, UiKit.Font.Regular, wrap: true);
+            UiKit.Size(desc, h: 34f);
 
-            card.LockBadge = Box("LockBadge", rect, new Vector2(140f, -128f * k), new Vector2(560f, 58f * Mathf.Sqrt(k)), rounded, new Color(1f, 0.82f, 0.25f, 0.95f));
-            card.Lock = Text("Text", card.LockBadge, Vector2.zero, card.LockBadge.sizeDelta, 30f * Mathf.Sqrt(k), TextAlignmentOptions.Center,
-                new Color(0.12f, 0.08f, 0.02f, 1f));
+            RectTransform action = UiKit.Node("Action", face);
+            UiKit.Size(action, h: 38f);
+            RectTransform pill = UiKit.Stretch(UiKit.Node("Selected", action));
+            UiKit.Shape(pill, Round, Tomato, 12f);
+            UiKit.Stretch(UiKit.Text(pill, "SEÇİLİ", 13f, Color.white, UiKit.Font.Body, TextAlignmentOptions.Center).rectTransform);
+            card.SelectedPill = pill.gameObject;
+
+            RectTransform select = UiKit.Stretch(UiKit.Node("Select", action));
+            UiKit.Shape(select, Round, Ink, 12f);
+            UiKit.Shape(UiKit.Stretch(UiKit.Node("Fill", select), 2f, 2f, 2f, 2f), Round, Cream, 10f);
+            UiKit.Stretch(UiKit.Text(select, "SEÇ", 13f, Ink, UiKit.Font.Body, TextAlignmentOptions.Center).rectTransform);
+            card.SelectButton = select.gameObject;
+
+            RectTransform buy = UiKit.Stretch(UiKit.Node("Buy", action));
+            UiKit.Shape(buy, Round, Ink, 12f);
+            RectTransform buyFill = UiKit.Stretch(UiKit.Node("Fill", buy), 2f, 2f, 2f, 2f);
+            UiKit.Shape(buyFill, Round, Mustard, 10f);
+            UiKit.Row(buyFill, 4f, 0f, 0f, TextAnchor.MiddleCenter);
+            UiKit.CoinImage(buyFill, 20f);
+            card.Price = UiKit.Text(buyFill, "", 14f, Ink, UiKit.Font.Body, TextAlignmentOptions.Center);
+            card.BuyButton = buy.gameObject;
+
+            RectTransform progress = UiKit.Stretch(UiKit.Node("Progress", action));
+            UiKit.Column(progress, 3f, 0f, 4f, 0f);
+            card.ProgressFill = UiKit.Bar(progress, 8f, Track, Green);
+            card.ProgressText = UiKit.Text(progress, "", 11f, Muted, UiKit.Font.Body, TextAlignmentOptions.Center);
+            card.Progress = progress.gameObject;
             return card;
         }
 
-        // Kart renginde kare düğme, ortasında Resources/UI/Shapes ikonu (Tools → Blob.io → UI Glif ve Şekillerini Kur).
-        private static void IconButton(string name, RectTransform panel, Vector2 pos, string icon, Sprite rounded, UnityEngine.Events.UnityAction onClick)
+        // Açık karakter: seç ve ana ekrana dön. Satılık: satın al. Run'la açılan: ilerlemeyi göster (bir şey yapmaz).
+        private void OnCharacterCard(CharacterCard card, int index)
         {
-            RectTransform rect = Box(name, panel, pos, new Vector2(120f, 100f), rounded, CardColor);
-            var image = rect.GetComponent<Image>();
-            image.raycastTarget = true;
-            var button = rect.gameObject.AddComponent<Button>();
-            button.targetGraphic = image;
-            button.onClick.AddListener(onClick);
-            Image iconImage = NewRect("Icon", rect, Vector2.zero, new Vector2(64f, 64f)).gameObject.AddComponent<Image>();
-            iconImage.sprite = Resources.Load<Sprite>("UI/Shapes/" + icon);
-            iconImage.preserveAspect = true;
-            iconImage.raycastTarget = false;
+            MetaProgression meta = MetaProgression.Instance;
+            if (IsUnlocked(card.Data))
+            {
+                Select(index);
+                ShowPage(Page.Home);
+                return;
+            }
+            if (meta == null || card.Data.MarketPrice <= 0 || meta.IsCharacterPurchased(card.Data)) return;
+            if (meta.TryPurchaseCharacter(card.Data)) Select(index);
+            else StartCoroutine(Shake(_coinChip));
         }
 
-        private static void Place(RectTransform rect, RectTransform parent, Vector2 pos, Vector2 size)
+        private void RefreshCharacters(MetaProgression meta)
         {
-            rect.SetParent(parent, false);
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = pos;
-            rect.sizeDelta = size;
-            rect.localScale = Vector3.one;
+            if (_cards == null) return;
+            int open = 0;
+            for (int i = 0; i < _cards.Length; i++)
+            {
+                CharacterCard card = _cards[i];
+                if (card == null) continue;
+                CharacterData c = card.Data;
+                bool unlocked = IsUnlocked(c);
+                if (unlocked) open++;
+                bool forSale = !unlocked && meta != null && c.MarketPrice > 0 && !meta.IsCharacterPurchased(c);
+                bool byRuns = !unlocked && !forSale && c.RequiredCompletedRuns > 0;
+                card.Face.color = unlocked ? Cream : Sand;
+                card.Portrait.color = unlocked ? Color.white : new Color(0.75f, 0.72f, 0.72f, 0.6f);
+                card.LockBadge.SetActive(!unlocked);
+                card.SelectedPill.SetActive(unlocked && i == _selected);
+                card.SelectButton.SetActive(unlocked && i != _selected);
+                card.BuyButton.SetActive(forSale);
+                card.Progress.SetActive(byRuns);
+                if (forSale) card.Price.text = $"{c.MarketPrice:N0}";
+                if (byRuns && meta != null)
+                {
+                    int left = meta.CharacterRunsLeft(c);
+                    int done = c.RequiredCompletedRuns - left;
+                    UiKit.SetBar(card.ProgressFill, (float)done / c.RequiredCompletedRuns);
+                    card.ProgressText.text = $"{left} run sonra · {done}/{c.RequiredCompletedRuns}";
+                }
+            }
+            _charactersSub.text = $"{open}/{_cards.Length} açık";
         }
 
-        private static void StyleImage(Image image, Color color, Sprite sprite)
+        // Coin yetmedi: coin çipi sallanır (dönerek; konumu layout'un).
+        public static IEnumerator Shake(RectTransform rect)
         {
-            if (image == null) return;
-            image.color = color;
-            if (sprite != null) { image.sprite = sprite; image.type = Image.Type.Sliced; }
+            const float duration = 0.35f;
+            for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
+            {
+                rect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 60f) * 6f * (1f - t / duration));
+                yield return null;
+            }
+            rect.localRotation = Quaternion.identity;
         }
+    }
 
-        private static RectTransform NewRect(string name, RectTransform parent, Vector2 pos, Vector2 size)
+    // Ana ekran tasarım boyuna (en az 720 dp yükseklik, en fazla 600 dp genişlik) sığmazsa tek parça küçülür:
+    // yan ekranda düzen bozulmaz, sadece ölçeklenir. İlk çocuğu ortalar.
+    public class FitBox : MonoBehaviour
+    {
+        private const float MinHeightDp = 720f, MaxWidthDp = 600f;
+        private Vector2 _size = -Vector2.one;
+
+        // Boyut değişmezse olay gelmez: açılışta da bir kez otur (ilk olay çocuk eklenmeden gelmiş olabilir).
+        private void OnEnable() => Fit();
+        private void Start() => Fit();
+        private void OnRectTransformDimensionsChange() => Fit();
+
+        private void Fit()
         {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.layer = parent.gameObject.layer;
-            var rect = (RectTransform)go.transform;
-            Place(rect, parent, pos, size);
-            return rect;
+            if (transform.childCount == 0) return;
+            Vector2 size = ((RectTransform)transform).rect.size;
+            if (size == _size || size.y <= 0f) return;
+            _size = size;
+            float k = Mathf.Min(1f, size.y / UiTheme.Dp(MinHeightDp));
+            var child = (RectTransform)transform.GetChild(0);
+            child.anchorMin = child.anchorMax = child.pivot = new Vector2(0.5f, 0.5f);
+            child.anchoredPosition = Vector2.zero;
+            child.sizeDelta = new Vector2(Mathf.Min(size.x / k, UiTheme.Dp(MaxWidthDp)), size.y / k);
+            child.localScale = new Vector3(k, k, 1f);
         }
+    }
 
-        private static RectTransform Box(string name, RectTransform parent, Vector2 pos, Vector2 size, Sprite sprite, Color color)
-        {
-            RectTransform rect = NewRect(name, parent, pos, size);
-            var image = rect.gameObject.AddComponent<Image>();
-            image.raycastTarget = false;
-            StyleImage(image, color, sprite);
-            return rect;
-        }
+    // GridLayoutGroup hücre genişliği kabın genişliğine göre (sütun sayısı sabit).
+    public class GridFit : MonoBehaviour
+    {
+        public float CellHeight;
+        private GridLayoutGroup _grid;
+        private float _width = -1f;
 
-        private static TMP_Text Text(string name, RectTransform parent, Vector2 pos, Vector2 size, float fontSize,
-            TextAlignmentOptions alignment, Color color)
+        private void OnRectTransformDimensionsChange()
         {
-            RectTransform rect = NewRect(name, parent, pos, size);
-            var t = rect.gameObject.AddComponent<TextMeshProUGUI>();
-            t.fontSize = fontSize;
-            t.fontStyle = FontStyles.Bold;
-            t.alignment = alignment;
-            t.color = color;
-            t.textWrappingMode = TextWrappingModes.NoWrap;
-            t.overflowMode = TextOverflowModes.Overflow;
-            t.raycastTarget = false;
-            return t;
-        }
-
-        private static void Shadowed(string name, RectTransform parent, Vector2 pos, Vector2 size, string text, float fontSize, Color color)
-        {
-            Text(name + "Shadow", parent, pos + new Vector2(0f, -fontSize * 0.06f), size, fontSize, TextAlignmentOptions.Center, ShadowColor).text = text;
-            Text(name, parent, pos, size, fontSize, TextAlignmentOptions.Center, color).text = text;
+            if (_grid == null) _grid = GetComponent<GridLayoutGroup>();
+            float w = ((RectTransform)transform).rect.width;
+            if (_grid == null || Mathf.Approximately(w, _width)) return;
+            _width = w;
+            int cols = Mathf.Max(1, _grid.constraintCount);
+            float cell = (w - _grid.padding.horizontal - _grid.spacing.x * (cols - 1)) / cols;
+            _grid.cellSize = new Vector2(Mathf.Max(1f, cell), CellHeight);
         }
     }
 }

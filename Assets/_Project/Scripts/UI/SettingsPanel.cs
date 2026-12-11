@@ -1,30 +1,23 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
 using BlobSurvivor.Core;
+using static BlobSurvivor.UI.UiTheme;
 
 namespace BlobSurvivor.UI
 {
-    // Ayarlar: Müzik ve Efekt sesi (sürgü), Titreşim (aç/kapa). Lobiden (dişli) ve duraklatma menüsünden açılır.
-    // Kök Canvas'ın üstünde tam ekran; düzen ilk açılışta kodla bir kez kurulur. Değerler GameSettings'te.
+    // Ayarlar: Müzik ve Efekt sesi (sürgü), Titreşim (aç/kapa). Ana ekrandan (dişli) ve duraklatma menüsünden açılır.
+    // Kök Canvas'ın üstünde karartma + ortada krem kart (menü teması); ilk açılışta kodla bir kez kurulur. Değerler GameSettings'te.
     public class SettingsPanel : MonoBehaviour
     {
         private static SettingsPanel s_instance;
 
-        private static readonly Color Dim = new Color(0.02f, 0.02f, 0.08f, 0.75f);
-        private static readonly Color CardColor = new Color(0.05f, 0.05f, 0.17f, 0.95f);
-        private static readonly Color Track = new Color(1f, 1f, 1f, 0.15f);
-        private static readonly Color Gold = new Color(1f, 0.82f, 0.25f, 1f);
-        private static readonly Color Off = new Color(0.3f, 0.3f, 0.42f, 1f);
-        private static readonly Color Ink = new Color(0.12f, 0.08f, 0.02f, 1f);
-        private static readonly Color Subtle = new Color(1f, 1f, 1f, 0.8f);
-
-        private Sprite _rounded, _circle;
         private Slider _music, _sfx;
-        private Image _vibrationImage;
+        private Image _vibrationBg;
+        private RectTransform _vibrationKnob;
         private TMP_Text _vibrationText, _musicValue, _sfxValue;
 
-        public static void Open(Component anyUnderCanvas, Sprite rounded)
+        public static void Open(Component anyUnderCanvas)
         {
             if (s_instance == null)
             {
@@ -33,7 +26,7 @@ namespace BlobSurvivor.UI
                 var go = new GameObject("SettingsPanel", typeof(RectTransform));
                 go.layer = canvas.gameObject.layer;
                 s_instance = go.AddComponent<SettingsPanel>();
-                s_instance.Build((RectTransform)canvas.rootCanvas.transform, rounded);
+                s_instance.Build((RectTransform)canvas.rootCanvas.transform);
             }
             s_instance.transform.SetAsLastSibling();
             s_instance.Refresh();
@@ -53,138 +46,120 @@ namespace BlobSurvivor.UI
             _musicValue.text = Percent(GameSettings.MusicVolume);
             _sfxValue.text = Percent(GameSettings.SfxVolume);
             bool on = GameSettings.Vibration;
-            _vibrationImage.color = on ? Gold : Off;
+            _vibrationBg.color = on ? Green : Track;
             _vibrationText.text = on ? "AÇIK" : "KAPALI";
-            _vibrationText.color = on ? Ink : Color.white;
+            _vibrationKnob.anchorMin = _vibrationKnob.anchorMax = _vibrationKnob.pivot = new Vector2(on ? 1f : 0f, 0.5f);
+            _vibrationKnob.anchoredPosition = new Vector2(Dp(on ? -4f : 4f), 0f);
         }
 
         private static string Percent(float v) => $"%{Mathf.RoundToInt(v * 100f)}";
 
         // ---------------------------------------------------------------- düzen (bir kez)
 
-        private void Build(RectTransform root, Sprite rounded)
+        private void Build(RectTransform root)
         {
-            _rounded = rounded;
-            _circle = Resources.Load<Sprite>("UI/Shapes/UI_Circle");
             var rect = (RectTransform)transform;
             rect.SetParent(root, false);
-            rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one;
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            UiKit.Stretch(rect);
 
             // Karartma: dokunmayı tutar, kartın dışına dokunmak kapatır. Kart kardeş (çocuğu olsa tıklama ona da çıkardı).
-            RectTransform dim = Box("Dim", rect, Vector2.zero, Vector2.zero, Dim, null);
-            dim.anchorMin = Vector2.zero; dim.anchorMax = Vector2.one;
-            Image dimImage = dim.GetComponent<Image>();
+            RectTransform dim = UiKit.Stretch("Dim", rect);
+            Image dimImage = UiKit.Solid(dim, Hex(0x2A1B3D, 0.7f));
             dimImage.raycastTarget = true;
             var dimButton = dim.gameObject.AddComponent<Button>();
             dimButton.transition = Selectable.Transition.None;
             dimButton.targetGraphic = dimImage;
             dimButton.onClick.AddListener(Close);
 
-            RectTransform card = Box("Card", rect, Vector2.zero, new Vector2(900f, 860f), CardColor, _rounded);
-            card.GetComponent<Image>().raycastTarget = true; // karta dokunmak kapatmasın
+            RectTransform holder = UiKit.Node("Holder", rect);
+            UiKit.Place(holder, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(330f, 0f));
+            var fit = holder.gameObject.AddComponent<ContentSizeFitter>();
+            fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            UiKit.Column(holder, 0f);
+            RectTransform card = UiKit.Card(holder, Cream, 22f, 3f, 6f, "Card");
+            card.parent.GetComponent<Image>().raycastTarget = true; // karta dokunmak kapatmasın
+            UiKit.Column(card, 14f, 20f, 18f, 20f);
 
-            Text("Title", card, new Vector2(0f, 340f), new Vector2(800f, 100f), 76f, TextAlignmentOptions.Center, Color.white).text = "AYARLAR";
+            UiKit.Text(card, "Ayarlar", 32f, Ink, UiKit.Font.Display, TextAlignmentOptions.Center);
+            _music = SliderRow(card, "Müzik", out _musicValue, v => { GameSettings.MusicVolume = v; _musicValue.text = Percent(v); });
+            _sfx = SliderRow(card, "Efekt sesi", out _sfxValue, v => { GameSettings.SfxVolume = v; _sfxValue.text = Percent(v); });
 
-            _music = SliderRow(card, 180f, "Müzik", out _musicValue, v => { GameSettings.MusicVolume = v; _musicValue.text = Percent(v); });
-            _sfx = SliderRow(card, 20f, "Efekt", out _sfxValue, v => { GameSettings.SfxVolume = v; _sfxValue.text = Percent(v); });
-
-            Text("VibrationLabel", card, new Vector2(-180f, -140f), new Vector2(400f, 70f), 46f, TextAlignmentOptions.Left, Color.white).text = "Titreşim";
-            RectTransform pill = Box("VibrationToggle", card, new Vector2(240f, -140f), new Vector2(260f, 96f), Gold, _rounded);
-            _vibrationImage = pill.GetComponent<Image>();
-            _vibrationImage.raycastTarget = true;
-            var toggle = pill.gameObject.AddComponent<Button>();
-            toggle.targetGraphic = _vibrationImage;
-            toggle.onClick.AddListener(() =>
+            RectTransform vib = UiKit.Node("Vibration", card);
+            UiKit.Row(vib, 10f);
+            UiKit.Size(vib, h: 40f);
+            TMP_Text label = UiKit.Text(vib, "Titreşim", 18f, Ink);
+            UiKit.Size(label, flexW: 1f);
+            _vibrationText = UiKit.Text(vib, "", 13f, Muted, UiKit.Font.Body, TextAlignmentOptions.Right);
+            RectTransform toggle = UiKit.Node("Toggle", vib);
+            UiKit.Size(toggle, 64f, 36f);
+            UiKit.Shape(toggle, Round, Ink, 18f);
+            RectTransform track = UiKit.Stretch(UiKit.Node("Track", toggle), 2.5f, 2.5f, 2.5f, 2.5f);
+            _vibrationBg = UiKit.Shape(track, Round, Green, 16f);
+            _vibrationBg.raycastTarget = true;
+            _vibrationKnob = UiKit.Node("Knob", track);
+            _vibrationKnob.sizeDelta = Vector2.one * Dp(25f);
+            UiKit.Shape(_vibrationKnob, Circle, Cream);
+            var button = track.gameObject.AddComponent<Button>();
+            button.targetGraphic = _vibrationBg;
+            button.transition = Selectable.Transition.None;
+            button.onClick.AddListener(() =>
             {
                 GameSettings.Vibration = !GameSettings.Vibration;
                 Refresh();
                 Haptics.Impact(1); // açınca hissettir (kapalıyken çalmaz)
             });
-            _vibrationText = Text("Label", pill, Vector2.zero, pill.sizeDelta, 40f, TextAlignmentOptions.Center, Ink);
 
-            RectTransform close = Box("CloseButton", card, new Vector2(0f, -320f), new Vector2(560f, 120f), Gold, _rounded);
-            Image closeImage = close.GetComponent<Image>();
-            closeImage.raycastTarget = true;
-            var closeButton = close.gameObject.AddComponent<Button>();
-            closeButton.targetGraphic = closeImage;
-            closeButton.onClick.AddListener(Close);
-            Text("Label", close, Vector2.zero, close.sizeDelta, 50f, TextAlignmentOptions.Center, Ink).text = "TAMAM";
+            Button ok = UiKit.LabelButton(card, "TAMAM", 24f, Mustard, Ink, Close, out _, 18f, 6f, UiKit.Font.Display);
+            UiKit.Size(ok, h: 64f);
         }
 
-        private Slider SliderRow(RectTransform card, float y, string label, out TMP_Text value, UnityEngine.Events.UnityAction<float> onChange)
+        private Slider SliderRow(RectTransform card, string label, out TMP_Text value, UnityEngine.Events.UnityAction<float> onChange)
         {
-            Text(label + "Label", card, new Vector2(-180f, y + 50f), new Vector2(400f, 60f), 46f, TextAlignmentOptions.Left, Color.white).text = label;
-            value = Text(label + "Value", card, new Vector2(290f, y + 50f), new Vector2(160f, 60f), 40f, TextAlignmentOptions.Right, Subtle);
+            RectTransform row = UiKit.Node(label, card);
+            UiKit.Column(row, 2f);
+            RectTransform head = UiKit.Node("Head", row);
+            UiKit.Row(head, 8f);
+            TMP_Text name = UiKit.Text(head, label, 18f, Ink);
+            UiKit.Size(name, flexW: 1f);
+            value = UiKit.Text(head, "", 14f, Muted, UiKit.Font.Body, TextAlignmentOptions.Right);
 
-            // Dokunma alanı geniş (90), görünen ray ince (24).
-            RectTransform area = NewRect(label + "Slider", card, new Vector2(0f, y - 20f), new Vector2(740f, 90f));
-            var hit = area.gameObject.AddComponent<Image>();
-            hit.color = Color.clear;
-            RectTransform track = Box("Track", area, Vector2.zero, Vector2.zero, Track, _rounded);
-            track.anchorMin = new Vector2(0f, 0.5f); track.anchorMax = new Vector2(1f, 0.5f);
-            track.sizeDelta = new Vector2(0f, 24f);
+            // Dokunma alanı geniş (40), görünen ray ince (12).
+            RectTransform area = UiKit.Node("Slider", row);
+            UiKit.Size(area, h: 40f);
+            UiKit.Solid(area, Color.clear).raycastTarget = true;
+            RectTransform track = UiKit.Node("Track", area);
+            track.anchorMin = new Vector2(0f, 0.5f);
+            track.anchorMax = new Vector2(1f, 0.5f);
+            track.sizeDelta = new Vector2(0f, Dp(12f));
+            UiKit.Shape(track, Round, Track, 6f);
 
-            RectTransform fillArea = NewRect("FillArea", area, Vector2.zero, Vector2.zero);
-            fillArea.anchorMin = new Vector2(0f, 0.5f); fillArea.anchorMax = new Vector2(1f, 0.5f);
-            fillArea.sizeDelta = new Vector2(0f, 24f);
-            RectTransform fill = Box("Fill", fillArea, Vector2.zero, Vector2.zero, Gold, _rounded);
-            fill.anchorMin = Vector2.zero; fill.anchorMax = new Vector2(0f, 1f);
+            RectTransform fillArea = UiKit.Node("FillArea", area);
+            fillArea.anchorMin = new Vector2(0f, 0.5f);
+            fillArea.anchorMax = new Vector2(1f, 0.5f);
+            fillArea.sizeDelta = new Vector2(0f, Dp(12f));
+            RectTransform fill = UiKit.Node("Fill", fillArea);
+            UiKit.Shape(fill, Round, Tomato, 6f);
+            fill.anchorMin = Vector2.zero;
+            fill.anchorMax = new Vector2(0f, 1f);
             fill.sizeDelta = Vector2.zero;
 
-            RectTransform handleArea = NewRect("HandleArea", area, Vector2.zero, Vector2.zero);
-            handleArea.anchorMin = Vector2.zero; handleArea.anchorMax = Vector2.one;
-            handleArea.offsetMin = new Vector2(30f, 0f); handleArea.offsetMax = new Vector2(-30f, 0f);
-            RectTransform handle = Box("Handle", handleArea, Vector2.zero, new Vector2(60f, 60f), Color.white, _circle != null ? _circle : _rounded);
-            handle.anchorMin = handle.anchorMax = new Vector2(0f, 0.5f);
-            Image handleImage = handle.GetComponent<Image>();
-            handleImage.preserveAspect = _circle != null;
+            // Slider topun dikey çapalarını alana gerer: boyu alanın iç payından gelir (40 - 2×7 = 26).
+            RectTransform handleArea = UiKit.Stretch(UiKit.Node("HandleArea", area), 13f, 7f, 13f, 7f);
+            RectTransform handle = UiKit.Node("Handle", handleArea);
+            handle.sizeDelta = new Vector2(Dp(26f), 0f);
+            Image ring = UiKit.Shape(handle, Circle, Ink);
+            UiKit.Shape(UiKit.Stretch(UiKit.Node("Face", handle), 3f, 3f, 3f, 3f), Circle, Mustard);
 
             var slider = area.gameObject.AddComponent<Slider>();
             slider.fillRect = fill;
             slider.handleRect = handle;
-            slider.targetGraphic = handleImage;
+            slider.targetGraphic = ring;
+            slider.transition = Selectable.Transition.None;
             slider.direction = Slider.Direction.LeftToRight;
-            slider.minValue = 0f; slider.maxValue = 1f;
+            slider.minValue = 0f;
+            slider.maxValue = 1f;
             slider.onValueChanged.AddListener(onChange);
             return slider;
-        }
-
-        private static RectTransform NewRect(string name, RectTransform parent, Vector2 pos, Vector2 size)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.layer = parent.gameObject.layer;
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(parent, false);
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = pos;
-            rect.sizeDelta = size;
-            return rect;
-        }
-
-        private static RectTransform Box(string name, RectTransform parent, Vector2 pos, Vector2 size, Color color, Sprite sprite)
-        {
-            RectTransform rect = NewRect(name, parent, pos, size);
-            var image = rect.gameObject.AddComponent<Image>();
-            image.color = color;
-            image.raycastTarget = false;
-            if (sprite != null) { image.sprite = sprite; image.type = sprite.border.sqrMagnitude > 0f ? Image.Type.Sliced : Image.Type.Simple; }
-            return rect;
-        }
-
-        private static TMP_Text Text(string name, RectTransform parent, Vector2 pos, Vector2 size, float fontSize,
-            TextAlignmentOptions alignment, Color color)
-        {
-            RectTransform rect = NewRect(name, parent, pos, size);
-            var t = rect.gameObject.AddComponent<TextMeshProUGUI>();
-            t.fontSize = fontSize;
-            t.fontStyle = FontStyles.Bold;
-            t.alignment = alignment;
-            t.color = color;
-            t.textWrappingMode = TextWrappingModes.NoWrap;
-            t.overflowMode = TextOverflowModes.Overflow;
-            t.raycastTarget = false;
-            return t;
         }
     }
 }

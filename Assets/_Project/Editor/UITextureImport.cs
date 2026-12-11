@@ -14,6 +14,8 @@ namespace BlobSurvivor.EditorTools
             importer.alphaIsTransparency = true;
             importer.mipmapEnabled = false;
             importer.maxTextureSize = assetPath.Contains("/Resources/UI/") ? 1024 : 512; // logo büyük
+            // Menü teması (sprites.py): Round 9-slice, kenar köşe yarıçapı kadar.
+            if (assetPath.EndsWith("/Resources/UI/Theme/Round.png")) importer.spriteBorder = new UnityEngine.Vector4(32f, 32f, 32f, 32f);
         }
     }
 }

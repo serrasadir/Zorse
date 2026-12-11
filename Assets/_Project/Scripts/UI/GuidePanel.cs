@@ -1,236 +1,305 @@
 using System.Collections.Generic;
 using System.Text;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
 using BlobSurvivor.Data;
 using BlobSurvivor.Systems;
 using BlobSurvivor.Systems.Meta;
-using M = BlobSurvivor.UI.MarketPanel;
+using static BlobSurvivor.UI.UiTheme;
 
 namespace BlobSurvivor.UI
 {
-    // Giriş ekranındaki REHBER: oyunun minik wikisi. Üç sekme: KARAKTERLER (başlangıç/favori skill, hedef evrim,
-    // kilit), SKİLLER (her seviye, kilit koşulu + ilerleme, evrim eşi) ve EVRİMLER (tarifler). Market'in görsel
-    // dilini ve yardımcılarını kullanır. Sayfalar her açılışta yeniden yazılır (kilit ilerlemesi run'lar arası değişir).
+    // Menünün REHBER sayfası: oyunun minik wikisi. Dört sekme: OYNANIŞ (kısa kurallar), SKİLLER (tür filtresi; karta
+    // dokununca seviyeler, evrim eşi ve kilit koşulu açılır), EVRİMLER (tarifler) ve KARAKTERLER (başlangıç/favori skill,
+    // hedef evrim, kilit). Metinler veriden (UpgradeData, CharacterData, SkillUnlocks, EvolutionSystem) okunur;
+    // sayfalar her açılışta yeniden yazılır (kilit ilerlemesi run'lar arası değişir).
     public class GuidePanel : MonoBehaviour
     {
-        private const float Pad = 34f, IconSize = 150f, TitleHeight = 60f, BodySize = 28f, BarHeight = 16f;
-        private static readonly Color StarColor = new Color(1f, 0.82f, 0.25f, 1f);
-        private const string GoldHex = "#FFD140", GreenHex = "#59D173", FaintHex = "#FFFFFFAA";
+        private static readonly string Accent = HexOf(Tomato), Good = HexOf(GreenText);
 
-        private RectTransform _panel;
+        private LobbyPanel _lobby;
         private RectTransform[] _pages;
-        private RectTransform[] _contents;
-        private Image[] _tabs;
-        private TMP_Text[] _tabTexts;
-        private int _tab;
-        private Sprite _rounded;
-        private CharacterData[] _characters;
-        private System.Action _onBack;
+        private RectTransform[] _lists;
+        private TMP_Text _coins;
+        private int _filter; // 0 hepsi, 1 aktif, 2 pasif, 3 nadir, 4 kilitli
+        private Image[] _filterBg;
+        private TMP_Text[] _filterText;
+        private readonly HashSet<string> _open = new HashSet<string>();
 
-        public static GuidePanel Create(RectTransform parent, Sprite rounded, CharacterData[] characters, System.Action onBack)
+        public static GuidePanel Create(RectTransform page, LobbyPanel lobby)
         {
-            var go = new GameObject("GuidePanel", typeof(RectTransform));
-            go.layer = parent.gameObject.layer;
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(parent, false);
-            rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one;
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
-            GuidePanel guide = go.AddComponent<GuidePanel>(); // menü kurulumu, bir kez
-            guide._rounded = rounded;
-            guide._characters = characters;
-            guide._onBack = onBack;
-            guide.Build();
-            go.SetActive(false);
+            GuidePanel guide = page.gameObject.AddComponent<GuidePanel>();
+            guide._lobby = lobby;
+            guide.Build(page);
             return guide;
         }
 
         public void Show()
         {
-            gameObject.SetActive(true);
-            transform.SetAsLastSibling();
-            FillCharacters(_contents[0]);
-            FillSkills(_contents[1]);
-            FillEvolutions(_contents[2]);
-            ShowTab(_tab);
+            MetaProgression meta = MetaProgression.Instance;
+            _coins.text = $"{(meta != null ? meta.Credit : 0):N0}";
+            FillHowTo(_lists[0]);
+            FillSkills(_lists[1]);
+            FillEvolutions(_lists[2]);
+            FillCharacters(_lists[3]);
         }
 
-        private void Back()
+        private void Build(RectTransform page)
         {
-            gameObject.SetActive(false);
-            _onBack?.Invoke();
-        }
-
-        // ---------------------------------------------------------------- iskelet (bir kez)
-
-        private void Build()
-        {
-            // Yazılar güvenli alanda; arka plan tüm ekranı kaplar.
-            _panel = M.NewRect("Safe", (RectTransform)transform, Vector2.zero, Vector2.zero);
-            Rect area = Screen.safeArea;
-            _panel.anchorMin = new Vector2(area.xMin / Screen.width, area.yMin / Screen.height);
-            _panel.anchorMax = new Vector2(area.xMax / Screen.width, area.yMax / Screen.height);
-            _panel.offsetMin = _panel.offsetMax = Vector2.zero;
-            var blocker = _panel.gameObject.AddComponent<Image>();
-            blocker.color = Color.clear; // arkadaki giriş ekranına dokunulmasın
-            LobbyPanel.ScreenBackdrop(_panel, M.Backdrop);
-
-            M.Shadowed("Title", _panel, new Vector2(0f, 760f), new Vector2(1000f, 120f), "REHBER", 92f, M.Gold);
-            RectTransform back = M.Box("BackButton", _panel, new Vector2(-420f, 760f), new Vector2(120f, 100f), _rounded, M.CardColor);
-            M.MakeButton(back, Back);
-            M.Text("Label", back, Vector2.zero, back.sizeDelta, 56f, TextAlignmentOptions.Center, Color.white).text = "<";
-
-            string[] tabNames = { "KARAKTERLER", "SKİLLER", "EVRİMLER" };
-            RectTransform tabs = M.NewRect("Tabs", _panel, new Vector2(0f, 540f), new Vector2(900f, 96f));
-            _tabs = new Image[tabNames.Length];
-            _tabTexts = new TMP_Text[tabNames.Length];
-            const float tabWidth = 292f;
-            for (int i = 0; i < tabNames.Length; i++)
+            _lobby.PageHeader(page, "Rehber", out TMP_Text sub, out _coins);
+            sub.gameObject.SetActive(false);
+            RectTransform tabsHolder = UiKit.Node("TabsHolder", page);
+            UiKit.Column(tabsHolder, 0f, 16f, 0f, 4f);
+            new UiKit.Tabs(tabsHolder, new[] { "Oynanış", "Skiller", "Evrimler", "Karakter" }, ShowTab);
+            RectTransform body = LobbyPanel.PageBody(page);
+            _pages = new RectTransform[4];
+            _lists = new RectTransform[4];
+            for (int i = 0; i < 4; i++)
             {
-                int index = i;
-                RectTransform tab = M.Box("Tab_" + i, tabs, new Vector2((i - 1) * (tabWidth + 12f), 0f), new Vector2(tabWidth, 96f), _rounded, M.CardColor);
-                M.MakeButton(tab, () => ShowTab(index));
-                _tabs[i] = tab.GetComponent<Image>();
-                _tabTexts[i] = M.Text("Label", tab, Vector2.zero, tab.sizeDelta, 36f, TextAlignmentOptions.Center, Color.white);
-                _tabTexts[i].text = tabNames[i];
+                _pages[i] = UiKit.Stretch("Page_" + i, body);
+                _lists[i] = UiKit.ScrollColumn(_pages[i], 10f, 16f, 4f, 16f, out _);
             }
-
-            _pages = new RectTransform[tabNames.Length];
-            _contents = new RectTransform[tabNames.Length];
-            for (int i = 0; i < tabNames.Length; i++)
-                _pages[i] = M.BuildScrollPage("Page_" + i, _panel, out _contents[i]);
-
-            LobbyPanel.PinToEdge(_panel, 1f, "Title", "TitleShadow", "BackButton", "Tabs");
+            ShowTab(0);
         }
 
         private void ShowTab(int tab)
         {
-            _tab = tab;
             for (int i = 0; i < _pages.Length; i++)
             {
-                bool on = i == tab;
-                _pages[i].gameObject.SetActive(on);
-                _tabs[i].color = on ? M.Gold : M.CardColor;
-                _tabTexts[i].color = on ? M.GoldInk : Color.white;
-                if (on) _contents[i].anchoredPosition = Vector2.zero; // sekme değişince başa
+                _pages[i].gameObject.SetActive(i == tab);
+                if (i == tab) _lists[i].anchoredPosition = Vector2.zero; // sekme değişince başa
             }
         }
 
-        // ---------------------------------------------------------------- sayfalar
+        // ---------------------------------------------------------------- sekmeler
 
-        private void FillCharacters(RectTransform content)
+        private static readonly (string title, string body)[] HowTo =
         {
-            var layout = Begin(content);
+            ("Ye, büyü", "Tek yaptığın hareket etmek. Kendinden küçük her şeyi yutarak büyürsün; senden büyük şeyler seni durdurur."),
+            ("Seviye ve kartlar", "Yediğin her şey XP verir. Seviye atlayınca 3 karttan birini seçersin. En fazla 3 aktif + 3 pasif skill, her biri en fazla Sv.5."),
+            ("Evrimler", "Bir aktif skill'i MAX yap ve evrim eşini al: evrim kendiliğinden gelir, slot harcamaz."),
+            ("Polis ve boss'lar", "Büyüdükçe baskı artar. Belirli seviyelerde boss gelir; sonuncusunu yutarsan run'ı kazanırsın."),
+            ("Coin ve Market", "Run'da topladığın coin kasaya girer: ölünce yarısı, kazanınca hepsi. Kasadaki coin'le Market'ten kalıcı güç ve karakter alırsın."),
+        };
+
+        private void FillHowTo(RectTransform list)
+        {
+            Clear(list);
+            foreach (var (title, body) in HowTo)
+            {
+                RectTransform face = UiKit.Card(list, Cream, 18f);
+                UiKit.Column(face, 4f, 14f, 12f, 14f);
+                UiKit.Text(face, title, 18f, Ink, UiKit.Font.Display);
+                UiKit.Text(face, body, 13f, Muted, UiKit.Font.Regular, wrap: true);
+            }
+        }
+
+        private void FillSkills(RectTransform list)
+        {
+            Clear(list);
+            BuildFilters(list);
+            UpgradeData[] all = UpgradeSystem.Instance != null ? UpgradeSystem.Instance.AllUpgrades : null;
+            if (all == null) return;
             MetaProgression meta = MetaProgression.Instance;
-            if (_characters == null) { layout.Finish(); return; }
+            SkillKind[] order = { SkillKind.Active, SkillKind.Passive, SkillKind.Rare };
+            foreach (SkillKind kind in order)
+                foreach (UpgradeData u in all)
+                {
+                    if (u == null || u.IsEvolution || u.Kind != kind) continue;
+                    bool locked = meta != null && SkillUnlocks.IsLocked(u.Id) && !meta.IsSkillUnlocked(u.Id);
+                    if (!PassesFilter(u, locked)) continue;
+                    SkillCard(list, u, locked, meta);
+                }
+        }
+
+        private bool PassesFilter(UpgradeData u, bool locked)
+        {
+            switch (_filter)
+            {
+                case 1: return u.Kind == SkillKind.Active;
+                case 2: return u.Kind == SkillKind.Passive;
+                case 3: return u.Kind == SkillKind.Rare;
+                case 4: return locked;
+                default: return true;
+            }
+        }
+
+        private void BuildFilters(RectTransform list)
+        {
+            string[] names = { "Hepsi", "Aktif", "Pasif", "Nadir", "Kilitli" };
+            RectTransform row = UiKit.Node("Filters", list);
+            UiKit.Row(row, 6f);
+            _filterBg = new Image[names.Length];
+            _filterText = new TMP_Text[names.Length];
+            for (int i = 0; i < names.Length; i++)
+            {
+                int index = i;
+                RectTransform chip = UiKit.Node(names[i], row);
+                _filterBg[i] = UiKit.Shape(chip, Round, Cream, 10f);
+                _filterBg[i].raycastTarget = true;
+                UiKit.Row(chip, 0f, 10f, 0f, TextAnchor.MiddleCenter);
+                UiKit.Size(chip, h: 36f);
+                _filterText[i] = UiKit.Text(chip, names[i], 13f, Ink, UiKit.Font.Body, TextAlignmentOptions.Center);
+                var b = chip.gameObject.AddComponent<Button>();
+                b.targetGraphic = _filterBg[i];
+                b.transition = Selectable.Transition.None;
+                b.onClick.AddListener(() => { _filter = index; FillSkills(_lists[1]); });
+            }
+            for (int i = 0; i < names.Length; i++)
+            {
+                bool on = i == _filter;
+                _filterBg[i].color = on ? Ink : Cream;
+                _filterText[i].color = on ? Mustard : Ink;
+            }
+        }
+
+        // Kapalı: ad, tür, kısa açıklama. Dokununca: her seviye, evrim eşi, kilit koşulu.
+        private void SkillCard(RectTransform list, UpgradeData u, bool locked, MetaProgression meta)
+        {
+            bool open = _open.Contains(u.Id);
+            Button card = UiKit.Button(list, locked ? Sand : Cream, () =>
+            {
+                if (!_open.Remove(u.Id)) _open.Add(u.Id);
+                FillSkills(_lists[1]);
+            }, out RectTransform face, 18f, 3f, 4f, u.Id);
+            UiKit.Column(face, 4f, 12f, 10f, 12f);
+
+            RectTransform head = UiKit.Node("Head", face);
+            UiKit.Row(head, 8f);
+            TMP_Text name = UiKit.Text(head, u.DisplayName, 16f, Ink);
+            UiKit.Size(name, flexW: 1f);
+            if (locked) UiKit.Pill(head, "KİLİTLİ", Ink, Cream);
+            UiKit.Pill(head, MarketPanel.KindName(u.Kind), MarketPanel.KindBg(u.Kind), MarketPanel.KindInk(u.Kind));
+            UiKit.IconImage(head, "Forward", 14f, Faint).rectTransform.localRotation =
+                Quaternion.Euler(0f, 0f, open ? -90f : 0f);
+
+            UiKit.Text(face, u.Description, 13f, Muted, UiKit.Font.Regular, wrap: true);
+            if (!open) return;
+
             var sb = new StringBuilder();
-            foreach (CharacterData c in _characters)
+            if (u.MaxLevel > 1)
+                for (int level = 1; level <= u.MaxLevel; level++)
+                {
+                    if (level > 1) sb.Append('\n');
+                    sb.Append($"<color={Accent}>Sv.{level}</color>  {u.GetDescriptionForLevel(level)}");
+                }
+            if (sb.Length > 0)
+            {
+                TMP_Text levels = UiKit.Text(face, sb.ToString(), 12f, Hex(0x3E2F52), UiKit.Font.Regular, wrap: true);
+                levels.lineSpacing = 6f;
+            }
+
+            SkillEvolutionData evo = EvolutionOf(u);
+            if (evo != null) Callout(face, $"{UiGlyphs.Star} Evrim: {evo.Output.DisplayName} · {Recipe(evo)}", UiTheme.Gold);
+
+            if (meta != null && SkillUnlocks.TryGet(u.Id, out SkillUnlocks.Entry entry))
+            {
+                if (!locked) Callout(face, $"Açıldı: {entry.Text}", Hex(0xD9F2E3));
+                else
+                {
+                    int value = meta.GetStat(entry.Stat);
+                    string p = SkillUnlocks.ProgressText(entry, value);
+                    Callout(face, $"Açmak için: {entry.Text}{(p.Length > 0 ? " · " + p : "")}", Sand);
+                    if (entry.Target > 1) UiKit.SetBar(UiKit.Bar(face, 8f, Track, Green), (float)value / entry.Target);
+                }
+            }
+        }
+
+        private void FillEvolutions(RectTransform list)
+        {
+            Clear(list);
+            UiKit.Text(list, "Aktif skill'i MAX yap, eşini al: evrim kendiliğinden gelir, slot harcamaz. Kartlardaki yıldızlı not evrim eşini gösterir.",
+                13f, Muted, UiKit.Font.Regular, wrap: true);
+            IReadOnlyList<SkillEvolutionData> evos = EvolutionSystem.Instance != null ? EvolutionSystem.Instance.Evolutions : null;
+            if (evos == null) return;
+            foreach (SkillEvolutionData evo in evos)
+            {
+                if (evo == null || evo.Output == null || evo.InputA == null || evo.InputB == null) continue;
+                RectTransform face = UiKit.Card(list, Cream, 18f);
+                UiKit.Column(face, 4f, 14f, 12f, 14f);
+                RectTransform head = UiKit.Node("Head", face);
+                UiKit.Row(head, 8f);
+                TMP_Text title = UiKit.Text(head, $"{UiGlyphs.Star} {evo.Output.DisplayName}", 18f, Ink, UiKit.Font.Display);
+                UiGlyphs.Apply(title);
+                UiKit.Size(title, flexW: 1f);
+                UiKit.Pill(head, "EVRİM", Mustard, Ink);
+                Callout(face, Recipe(evo), UiTheme.Gold);
+                UiKit.Text(face, evo.Output.Description, 13f, Muted, UiKit.Font.Regular, wrap: true);
+                string who = CharacterFor(evo);
+                if (who != null) UiKit.Text(face, $"En kolay: {who}", 12f, Faint, UiKit.Font.Body);
+            }
+        }
+
+        private void FillCharacters(RectTransform list)
+        {
+            Clear(list);
+            CharacterData[] characters = _lobby.Characters;
+            if (characters == null) return;
+            MetaProgression meta = MetaProgression.Instance;
+            var sb = new StringBuilder();
+            foreach (CharacterData c in characters)
             {
                 if (c == null) continue;
                 bool unlocked = meta == null || meta.IsCharacterUnlocked(c);
+                RectTransform face = UiKit.Card(list, unlocked ? Cream : Sand, 18f);
+                UiKit.Row(face, 12f, 12f, 12f).childAlignment = TextAnchor.UpperLeft;
+
+                RectTransform art = UiKit.Node("Art", face);
+                UiKit.Size(art, 72f, 72f);
+                Image portrait = UiKit.Shape(UiKit.Stretch(UiKit.Node("Portrait", art)), c.Icon, unlocked ? Color.white : new Color(1f, 1f, 1f, 0.55f));
+                portrait.preserveAspect = true;
+
+                RectTransform text = UiKit.Node("Text", face);
+                UiKit.Column(text, 4f, 0f, 0f, 0f, TextAnchor.UpperLeft);
+                UiKit.Size(text, flexW: 1f);
+                RectTransform head = UiKit.Node("Head", text);
+                UiKit.Row(head, 8f);
+                TMP_Text name = UiKit.Text(head, c.DisplayName, 20f, Ink, UiKit.Font.Display);
+                UiKit.Size(name, flexW: 1f);
+                UiKit.Pill(head, unlocked ? "AÇIK" : "KİLİTLİ", unlocked ? Green : Ink, unlocked ? Color.white : Cream);
+
                 sb.Clear();
                 sb.Append(c.Description);
-                if (c.StartingWeapon != null)
-                    sb.Append($"\n<color={GoldHex}>Silah:</color> {c.StartingWeapon.DisplayName} Sv.{c.StartingWeaponLevel}");
-                if (c.StartingUpgrade != null)
-                    sb.Append($"\n<color={GoldHex}>Başlangıç:</color> {c.StartingUpgrade.DisplayName} Sv.{c.StartingUpgradeLevel}");
-                if (c.FavoredUpgrade != null)
-                    sb.Append($"\n<color={GoldHex}>Favori:</color> {c.FavoredUpgrade.DisplayName} (kartta {c.FavoredWeightMultiplier:0} kat sık)");
+                if (c.StartingWeapon != null) sb.Append($"\n<color={Accent}>Silah:</color> {c.StartingWeapon.DisplayName} Sv.{c.StartingWeaponLevel}");
+                if (c.StartingUpgrade != null) sb.Append($"\n<color={Accent}>Başlangıç:</color> {c.StartingUpgrade.DisplayName} Sv.{c.StartingUpgradeLevel}");
+                if (c.FavoredUpgrade != null) sb.Append($"\n<color={Accent}>Favori:</color> {c.FavoredUpgrade.DisplayName} (kartta {c.FavoredWeightMultiplier:0} kat sık)");
                 SkillEvolutionData evo = EvolutionOf(c.FavoredUpgrade);
-                if (evo != null)
-                    sb.Append($"\n<color={GoldHex}>{UiGlyphs.Star} Hedef evrim:</color> {evo.Output.DisplayName} ({Recipe(evo)})");
+                if (evo != null) sb.Append($"\n<color={Accent}>{UiGlyphs.Star} Hedef evrim:</color> {evo.Output.DisplayName}");
+                TMP_Text body = UiKit.Text(text, sb.ToString(), 12f, Muted, UiKit.Font.Regular, wrap: true);
+                UiGlyphs.Apply(body);
+                body.lineSpacing = 4f;
 
-                float progress = -1f;
-                if (!unlocked)
+                if (!unlocked && meta != null)
                 {
                     if (c.MarketPrice > 0 && !meta.IsCharacterPurchased(c))
-                        sb.Append($"\n<color={GoldHex}>Market'te {c.MarketPrice:N0} coin</color>");
+                        Callout(text, $"Karakterler sayfasında {c.MarketPrice:N0} coin", Sand);
                     else if (c.RequiredCompletedRuns > 0)
                     {
                         int done = c.RequiredCompletedRuns - meta.CharacterRunsLeft(c);
-                        sb.Append($"\n<color={GoldHex}>{c.RequiredCompletedRuns} run bitir ({done}/{c.RequiredCompletedRuns}). Ölüm de sayılır.</color>");
-                        progress = (float)done / c.RequiredCompletedRuns;
+                        Callout(text, $"{c.RequiredCompletedRuns} run bitir ({done}/{c.RequiredCompletedRuns}). Ölüm de sayılır.", Sand);
+                        UiKit.SetBar(UiKit.Bar(text, 8f, Track, Green), (float)done / c.RequiredCompletedRuns);
                     }
                 }
-                Add(layout, Card(content, c.DisplayName, Color.white, unlocked ? "AÇIK" : "KİLİTLİ",
-                    unlocked ? M.Owned : M.Faint, sb.ToString(), c.Icon, progress, !unlocked));
             }
-            layout.Finish();
-        }
-
-        private void FillSkills(RectTransform content)
-        {
-            var layout = Begin(content);
-            UpgradeData[] all = UpgradeSystem.Instance != null ? UpgradeSystem.Instance.AllUpgrades : null;
-            if (all == null) { layout.Finish(); return; }
-            Add(layout, Note(content,
-                "Seviye atlayınca 3 karttan birini seçersin. En fazla 3 aktif + 3 pasif skill; her biri en fazla Sv.5. Bazı seviyeler yeni yetenek açar."));
-
-            SkillKind[] order = { SkillKind.Active, SkillKind.Passive, SkillKind.Rare };
-            string[] headers = { "AKTİF", "PASİF", "NADİR" };
-            var sb = new StringBuilder();
-            for (int k = 0; k < order.Length; k++)
-            {
-                layout.Add(M.SectionLabel(content, headers[k]), M.HeaderHeight);
-                foreach (UpgradeData u in all)
-                {
-                    if (u == null || u.IsEvolution || u.Kind != order[k]) continue;
-                    sb.Clear();
-                    if (u.MaxLevel <= 1) sb.Append(u.Description);
-                    else
-                        for (int level = 1; level <= u.MaxLevel; level++)
-                        {
-                            if (level > 1) sb.Append('\n');
-                            sb.Append($"<color={GoldHex}>Sv.{level}</color>  {u.GetDescriptionForLevel(level)}");
-                        }
-
-                    SkillEvolutionData evo = EvolutionOf(u);
-                    if (evo != null)
-                        sb.Append($"\n<color={GoldHex}>{UiGlyphs.Star} Evrim: {evo.Output.DisplayName}</color> ({Recipe(evo)})");
-
-                    float progress = -1f;
-                    bool locked = false;
-                    MetaProgression meta = MetaProgression.Instance;
-                    if (meta != null && SkillUnlocks.TryGet(u.Id, out SkillUnlocks.Entry entry))
-                    {
-                        if (meta.IsSkillUnlocked(u.Id)) sb.Append($"\n<color={GreenHex}>Açıldı: {entry.Text}</color>");
-                        else
-                        {
-                            locked = true;
-                            int value = meta.GetStat(entry.Stat);
-                            string p = SkillUnlocks.ProgressText(entry, value);
-                            sb.Append($"\n<color={GoldHex}>Kilitli: {entry.Text}{(p.Length > 0 ? " · " + p : "")}</color>");
-                            if (entry.Target > 1) progress = Mathf.Clamp01((float)value / entry.Target);
-                        }
-                    }
-                    Color kindColor = u.Kind == SkillKind.Active ? M.ActiveColor : u.Kind == SkillKind.Rare ? M.RareColor : M.PassiveColor;
-                    Add(layout, Card(content, u.DisplayName, Color.white, locked ? "KİLİTLİ" : headers[k], locked ? M.Faint : kindColor,
-                        sb.ToString(), null, progress, locked));
-                }
-            }
-            layout.Finish();
-        }
-
-        private void FillEvolutions(RectTransform content)
-        {
-            var layout = Begin(content);
-            Add(layout, Note(content,
-                "Aktif skill'i MAX yap, eşini al: evrim kendiliğinden gerçekleşir. Slot harcamaz. Kartlarda altın yıldızlı not, bir skill'in evrim eşi olduğunu söyler."));
-            IReadOnlyList<SkillEvolutionData> evos = EvolutionSystem.Instance != null ? EvolutionSystem.Instance.Evolutions : null;
-            if (evos != null)
-                foreach (SkillEvolutionData evo in evos)
-                {
-                    if (evo == null || evo.Output == null || evo.InputA == null || evo.InputB == null) continue;
-                    string body = $"<color={GoldHex}>{Recipe(evo)}</color>\n{evo.Output.Description}";
-                    string who = CharacterFor(evo);
-                    if (who != null) body += $"\n<color={FaintHex}>En kolay: {who}</color>";
-                    Add(layout, Card(content, UiGlyphs.Star + " " + evo.Output.DisplayName, StarColor, "EVRİM", M.Gold, body, null, -1f, false));
-                }
-            layout.Finish();
         }
 
         // ---------------------------------------------------------------- yardımcılar
+
+        // Renkli zeminli kısa not (evrim tarifi, kilit koşulu).
+        private static void Callout(Transform parent, string text, Color bg)
+        {
+            RectTransform box = UiKit.Node("Callout", parent);
+            UiKit.Shape(box, Round, bg, 12f);
+            UiKit.Column(box, 0f, 10f, 7f, 7f, TextAnchor.MiddleLeft);
+            TMP_Text t = UiKit.Text(box, text, 12f, Ink, UiKit.Font.Body, wrap: true);
+            UiGlyphs.Apply(t);
+        }
+
+        private static void Clear(RectTransform list)
+        {
+            for (int i = list.childCount - 1; i >= 0; i--) { GameObject old = list.GetChild(i).gameObject; old.SetActive(false); Destroy(old); } // menüde, açılışta
+        }
 
         private static SkillEvolutionData EvolutionOf(UpgradeData skill)
         {
@@ -249,92 +318,11 @@ namespace BlobSurvivor.UI
 
         private string CharacterFor(SkillEvolutionData evo)
         {
-            if (_characters == null) return null;
-            foreach (CharacterData c in _characters)
+            CharacterData[] characters = _lobby.Characters;
+            if (characters == null) return null;
+            foreach (CharacterData c in characters)
                 if (c != null && (c.FavoredUpgrade == evo.InputA || c.FavoredUpgrade == evo.InputB)) return c.DisplayName;
             return null;
-        }
-
-        private static void Add(M.ListLayout layout, RectTransform rect) => layout.Add(rect, rect.sizeDelta.y);
-
-        private static M.ListLayout Begin(RectTransform content)
-        {
-            for (int i = content.childCount - 1; i >= 0; i--) Destroy(content.GetChild(i).gameObject); // menüde, açılışta
-            return new M.ListLayout(content);
-        }
-
-        private RectTransform Note(RectTransform content, string text)
-        {
-            TMP_Text t = M.Text("Note", content, Vector2.zero, new Vector2(M.RowWidth, 10f), BodySize, TextAlignmentOptions.TopLeft, M.Subtle);
-            t.fontStyle = FontStyles.Normal;
-            t.textWrappingMode = TextWrappingModes.Normal;
-            UiGlyphs.Apply(t);
-            t.text = text;
-            float h = t.GetPreferredValues(text, M.RowWidth, 0f).y;
-            t.rectTransform.sizeDelta = new Vector2(M.RowWidth, h);
-            return t.rectTransform;
-        }
-
-        // Yükseklik içeriğe göre: başlık + sarılan gövde (+ ilerleme çubuğu). ListLayout bu kartın boyunu okur.
-        private RectTransform Card(RectTransform content, string title, Color titleColor, string tag, Color tagColor,
-            string body, Sprite icon, float progress, bool dim)
-        {
-            float left = icon != null ? Pad + IconSize + 24f : Pad;
-            float textWidth = M.RowWidth - left - Pad;
-
-            TMP_Text bodyText = M.Text("Body", content, Vector2.zero, new Vector2(textWidth, 10f), BodySize, TextAlignmentOptions.TopLeft, M.Subtle);
-            bodyText.fontStyle = FontStyles.Normal;
-            bodyText.textWrappingMode = TextWrappingModes.Normal;
-            bodyText.lineSpacing = 4f;
-            UiGlyphs.Apply(bodyText);
-            bodyText.text = body;
-            float bodyHeight = bodyText.GetPreferredValues(body, textWidth, 0f).y;
-
-            float height = Pad + TitleHeight + 8f + bodyHeight + (progress >= 0f ? 18f + BarHeight : 0f) + Pad;
-            if (icon != null) height = Mathf.Max(height, IconSize + Pad * 2f);
-
-            RectTransform card = M.Box("Card", content, Vector2.zero, new Vector2(M.RowWidth, height), _rounded, M.CardColor);
-            TopLeft(bodyText.rectTransform, card, left, Pad + TitleHeight + 8f, textWidth, bodyHeight);
-
-            TMP_Text titleText = M.Text("Title", card, Vector2.zero, Vector2.zero, 44f, TextAlignmentOptions.Left, titleColor);
-            UiGlyphs.Apply(titleText);
-            titleText.text = title;
-            TopLeft(titleText.rectTransform, card, left, Pad, textWidth - 200f, TitleHeight);
-
-            TMP_Text tagText = M.Text("Tag", card, Vector2.zero, Vector2.zero, 28f, TextAlignmentOptions.Right, tagColor);
-            tagText.text = tag;
-            TopLeft(tagText.rectTransform, card, M.RowWidth - Pad - 220f, Pad, 220f, TitleHeight);
-
-            if (icon != null)
-            {
-                RectTransform frame = M.Box("Portrait", card, Vector2.zero, Vector2.zero, _rounded, new Color(1f, 1f, 1f, 0.06f));
-                TopLeft(frame, card, Pad, Pad, IconSize, IconSize);
-                var img = M.NewRect("Icon", frame, Vector2.zero, new Vector2(IconSize - 12f, IconSize - 12f)).gameObject.AddComponent<Image>();
-                img.sprite = icon;
-                img.preserveAspect = true;
-                img.raycastTarget = false;
-                if (dim) img.color = new Color(1f, 1f, 1f, 0.45f);
-            }
-
-            if (progress >= 0f)
-            {
-                RectTransform bar = M.Box("Progress", card, Vector2.zero, Vector2.zero, _rounded, new Color(1f, 1f, 1f, 0.12f));
-                TopLeft(bar, card, left, height - Pad - BarHeight, textWidth, BarHeight);
-                RectTransform fill = M.Box("Fill", bar, Vector2.zero, Vector2.zero, _rounded, M.Gold);
-                fill.anchorMin = Vector2.zero;
-                fill.anchorMax = new Vector2(Mathf.Clamp01(progress), 1f);
-                fill.offsetMin = fill.offsetMax = Vector2.zero;
-            }
-            return card;
-        }
-
-        private static void TopLeft(RectTransform rect, RectTransform parent, float x, float y, float width, float height)
-        {
-            rect.SetParent(parent, false);
-            rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = new Vector2(x, -y);
-            rect.sizeDelta = new Vector2(width, height);
         }
     }
 }

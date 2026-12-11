@@ -3,37 +3,30 @@ using UnityEngine.SceneManagement;
 
 namespace BlobSurvivor.UI
 {
-    // Haritalar = sahneler: 1. şehir (GameScene, ana harita), 2. Crownreach (CrownreachScene, prototip, kilitsiz),
-    // 3. Vesper Coil (VesperCoilScene, distopik gelecek, kurulum aşamasında). Lobideki HARİTA düğmesi sıradakini yükler,
-    // yeni sahne giriş ekranını atlayıp lobiyi açar. Build'de olmayan sahne atlanır.
+    // Haritalar = sahneler: 1. şehir (GameScene, ana harita), 2. krallık (CrownreachScene), 3. gelecek (VesperCoilScene).
+    // Ana ekrandaki harita düğmesi sıradakini yükler (geçiş perdesiyle, yeni sahne ana ekranla açılır). Build'de olmayan sahne atlanır.
     public static class MapSelection
     {
         public const string CityScene = "GameScene";
         public const string CrownreachScene = "CrownreachScene";
         public const string VesperCoilScene = "VesperCoilScene";
         private static readonly string[] Order = { CityScene, CrownreachScene, VesperCoilScene };
-        private static readonly string[] Labels = { "ŞEHİR", "PROTOTİP", "GELECEK" };
-
-        public static bool OpenLobbyOnLoad;
+        private static readonly string[] Labels = { "ŞEHİR", "KRALLIK", "GELECEK" };
 
         private static string Active => SceneManager.GetActiveScene().name;
 
         public static void Switch()
         {
-            OpenLobbyOnLoad = true;
             int next = NextIndex();
-            if (next >= 0) SceneManager.LoadScene(Order[next]);
+            if (next >= 0) MapTransition.Go(Order[next], next, Labels[next]);
         }
 
-        // Düğmede gösterilecek: sıradaki (build'de olan) haritanın adı.
-        public static string NextLabel
-        {
-            get
-            {
-                int next = NextIndex();
-                return next >= 0 ? Labels[next] : Labels[0];
-            }
-        }
+        // Açık harita: 0 şehir, 1 krallık, 2 gelecek (bilinmeyen sahne = şehir). Ana ekranın arka planı buna göre.
+        public static int CurrentIndex => Mathf.Max(0, System.Array.IndexOf(Order, Active));
+        public static string CurrentLabel => Labels[CurrentIndex];
+
+        // Başka harita build'de var mı (yoksa harita düğmesi gizlenir).
+        public static bool CanSwitch => NextIndex() >= 0;
 
         private static int NextIndex()
         {
