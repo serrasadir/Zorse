@@ -22,16 +22,13 @@ namespace BlobSurvivor.Entities.Enemies
         [SerializeField] private float _tailRotorSpeed = 1800f;
 
         [Header("Hover")]
-        [SerializeField] private float _hoverHeight = 1.6f;
         [SerializeField] private float _bobAmplitude = 0.15f;
         [SerializeField] private float _bobFrequency = 1.3f;
         [SerializeField] private float _maxTilt = 12f;            // derece, tam hızda
         [SerializeField] private float _speedForMaxTilt = 4f;
 
         [Header("Edible Phase")]
-        [SerializeField] private float _landedHeight = 0.15f;
         [SerializeField] [Range(0f, 1f)] private float _landedRotorFactor = 0.6f; // son kademede rotor hızı
-        [SerializeField] private float _descendSpeed = 1.2f;      // birim/sn
 
         private EnemyBase _enemy;
         private FinalBossController _boss;
@@ -54,7 +51,7 @@ namespace BlobSurvivor.Entities.Enemies
         private void OnEnable()
         {
             // Pool'dan tekrar çıkınca havadan başlasın.
-            _height = _boss != null ? _boss.CurrentAltitude : _hoverHeight;
+            _height = _boss != null ? _boss.CurrentAltitude : 0f;
             _bobPhase = Random.Range(0f, Mathf.PI * 2f);
             _tilt = Vector3.zero;
         }
@@ -64,15 +61,7 @@ namespace BlobSurvivor.Entities.Enemies
             float dt = Time.deltaTime;
             bool edible = _boss != null && _boss.IsEdible;
 
-            if (_boss != null)
-            {
-                _height = _boss.CurrentAltitude; // irtifa geçişini boss zaten yumuşatıyor
-            }
-            else
-            {
-                float targetHeight = edible ? _landedHeight : _hoverHeight;
-                _height = Mathf.MoveTowards(_height, targetHeight, _descendSpeed * dt);
-            }
+            if (_boss != null) _height = _boss.CurrentAltitude; // irtifa geçişini boss zaten yumuşatıyor
 
             _bobPhase += _bobFrequency * Mathf.PI * 2f * dt;
             float bob = Mathf.Sin(_bobPhase) * _bobAmplitude;
