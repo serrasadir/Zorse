@@ -59,14 +59,12 @@ namespace BlobSurvivor.Entities.Enemies
         {
             _stageIndex = 0;
             _altitude = _stages.Length > 0 ? _stages[0].Altitude : 0f;
-            _enemyBase.OnDeath += HandleDeath;
             Active = this;
             ApplyAltitude();
         }
 
         private void OnDisable()
         {
-            _enemyBase.OnDeath -= HandleDeath;
             if (Active == this) Active = null;
         }
 
@@ -105,14 +103,6 @@ namespace BlobSurvivor.Entities.Enemies
             {
                 _enemyBase.AirborneHeight = Mathf.Max(0.01f, _altitude);
             }
-        }
-
-        private void HandleDeath(EnemyBase boss)
-        {
-#if UNITY_EDITOR
-            Debug.Log("[FinalBossController] Final boss yutuldu — yutulma sahnesi (BossDeathEffect), sonra OnFinalBossConsumed.");
-#endif
-            // Run'ı bitiren olay sahne bitince BossSpawner → BossDeathEffect.PlaySwallow'dan ateşlenir.
         }
     }
 }
