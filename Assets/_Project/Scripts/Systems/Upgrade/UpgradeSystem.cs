@@ -93,9 +93,15 @@ namespace BlobSurvivor.Systems
         public void GrantEvolution(UpgradeData data)
         {
             if (data == null || GetLevel(data) > 0) return;
-            SetLevel(data, 1);
+            ApplyLevel(data, 1);
+        }
+
+        // Seviyeyi yaz, efekti blob'a uygula, olayı at (kart, evrim, başlangıç skill'i, test hilesi).
+        private void ApplyLevel(UpgradeData data, int level)
+        {
+            SetLevel(data, level);
             if (_blobRoot != null && data.Effect != null) data.Effect.Apply(_blobRoot, data);
-            GameEvents.RaiseUpgradeApplied(data, 1);
+            GameEvents.RaiseUpgradeApplied(data, level);
         }
 
         private void OnEnable()
@@ -135,11 +141,7 @@ namespace BlobSurvivor.Systems
             if (data == null) return;
             int target = Mathf.Min(startLevel, data.MaxLevel);
             for (int level = GetLevel(data) + 1; level <= target; level++)
-            {
-                SetLevel(data, level);
-                if (data.Effect != null) data.Effect.Apply(_blobRoot, data);
-                GameEvents.RaiseUpgradeApplied(data, level);
-            }
+                ApplyLevel(data, level);
         }
 
         public int GetLevel(UpgradeData data)
@@ -188,13 +190,7 @@ namespace BlobSurvivor.Systems
             if (data == null) return;
             _awaitingChoice = false;
 
-            int newLevel = GetLevel(data) + 1;
-            SetLevel(data, newLevel);
-
-            if (_blobRoot != null && data.Effect != null)
-                data.Effect.Apply(_blobRoot, data);
-
-            GameEvents.RaiseUpgradeApplied(data, newLevel);
+            ApplyLevel(data, GetLevel(data) + 1);
 
             // Sırada bekleyen level-up varsa oyun duraklamış kalır, sıradaki kartlar gösterilir.
             while (_pendingLevelUps > 0)
@@ -225,9 +221,7 @@ namespace BlobSurvivor.Systems
                 if (u == null || u.Id != id) continue;
                 int level = GetLevel(u);
                 if (level >= u.MaxLevel) return $"{u.DisplayName} zaten max ({level}/{u.MaxLevel}).";
-                SetLevel(u, level + 1);
-                if (_blobRoot != null && u.Effect != null) u.Effect.Apply(_blobRoot, u);
-                GameEvents.RaiseUpgradeApplied(u, level + 1);
+                ApplyLevel(u, level + 1);
                 return $"{u.DisplayName} Sv.{level + 1}/{u.MaxLevel}";
             }
             return $"'{id}' skill'i bulunamadı.";
