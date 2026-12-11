@@ -118,7 +118,11 @@ namespace BlobSurvivor.EditorTools
             try
             {
                 for (int k = 0; k < 3; k++) Canvas.ForceUpdateCanvases(); // iç içe layout'lar otursun
-                cam.Render();
+                // URP: Camera.Render, Game görünümü çizilmezken (sekme arkada) boş kalabiliyor; render isteği her zaman çizer.
+                var request = new UnityEngine.Rendering.RenderPipeline.StandardRequest { destination = rt };
+                if (UnityEngine.Rendering.RenderPipeline.SupportsRenderRequest(cam, request))
+                    UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(cam, request);
+                else cam.Render();
                 RenderTexture prev = RenderTexture.active;
                 RenderTexture.active = rt;
                 var tex = new Texture2D(width, height, TextureFormat.RGB24, false);

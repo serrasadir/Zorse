@@ -3,32 +3,38 @@ using UnityEngine.UI;
 using TMPro;
 using BlobSurvivor.Core;
 using BlobSurvivor.Data;
+using static BlobSurvivor.UI.UiTheme;
 
 namespace BlobSurvivor.UI
 {
-    // Sağ üst köşede (skor/coin kutusunun sağında) duraklatma butonu + Devam / Yeniden Başla / Ana Menü / Ayarlar paneli. Bu obje hep aktif kalır; panel ve buton child'larıdır.
+    // Sağ üst köşede (skor/coin kutusunun sağında) duraklatma butonu (HUD stili) + menü temalı panel: MOLA başlığı, krem kartta
+    // DEVAM, YENİDEN BAŞLA, ANA MENÜ ve AYARLAR. Run'ı bitiren iki düğme iki dokunuşla çalışır ("EMİN MİSİN?").
+    // Bu obje hep aktif kalır; panel ve buton child'larıdır.
     // Panel OnGamePaused'da açılır: hem butonla hem uygulama arka plana atılınca (GameManager) gelir.
     // Buton sadece run sırasında görünür (lobi ve oyun sonu ekranlarında gizli).
     public class PauseMenu : MonoBehaviour
     {
         [SerializeField] private Button _pauseButton;
         [SerializeField] private GameObject _panel;
-        [SerializeField] private Button _resumeButton;
+
+        private const float ConfirmTime = 2.5f;
+        private Button _resume;
+        private TMP_Text _restartLabel, _menuLabel;
+        private Image _restartFace, _menuFace;
+        private float _restartArmedUntil = -1f, _menuArmedUntil = -1f;
 
         private void Awake()
         {
             _pauseButton.onClick.AddListener(() => GameManager.Instance?.PauseGame());
-            _resumeButton.onClick.AddListener(() => GameManager.Instance?.ResumeFromPause());
             _panel.SetActive(false);
             _pauseButton.gameObject.SetActive(false);
             CoverFullScreen();
             PlacePauseButton();
-            AddPanelButtons();
+            BuildPanel();
         }
 
         // Tuş sağ üst köşede, skor kutusuyla dikeyde ortalı (HUDController.LayoutHud ile aynı stil; kutu PauseReserve kadar solda).
         private static readonly Color PauseVisualColor = new Color(0.05f, 0.05f, 0.17f, 0.85f);
-        private static readonly Color SecondaryColor = new Color(0.16f, 0.16f, 0.3f, 1f);
         private const float PauseHitSize = 120f, PauseVisualSize = 88f;
 
         private void PlacePauseButton()
@@ -106,28 +112,84 @@ namespace BlobSurvivor.UI
             }
         }
 
-        // Devam'ın altına Yeniden Başla + Ana Menü + Ayarlar (Devam butonunun kopyası; bir kerelik UI kurulumu).
-        private void AddPanelButtons()
+        // ---------------------------------------------------------------- panel (bir kez)
+
+        private void BuildPanel()
         {
-            CreatePanelButton("RestartButton", "Yeniden Başla", -200f, () => GameManager.Instance?.StartGame());
-            CreatePanelButton("MenuButton", "Ana Menü", -340f, ReturnToMenu);
-            Sprite rounded = _resumeButton.targetGraphic is Image ri ? ri.sprite : null;
-            CreatePanelButton("SettingsButton", "Ayarlar", -480f, () => SettingsPanel.Open(this));
+            foreach (Transform child in _panel.transform) child.gameObject.SetActive(false); // sahnedeki eski yazı/düğme
+            Image dim = _panel.GetComponent<Image>();
+            if (dim == null) dim = _panel.AddComponent<Image>();
+            dim.sprite = null;
+            dim.color = Hex(0x2A1B3D, 0.82f);
+            dim.raycastTarget = true;
+
+            RectTransform safe = UiKit.Stretch("Safe", _panel.transform);
+            safe.gameObject.AddComponent<SafeAreaHandler>();
+            RectTransform box = UiKit.Stretch("Fit", safe);
+            box.gameObject.AddComponent<FitBox>();
+            RectTransform content = UiKit.Node("Content", box);
+            UiKit.Column(content, 18f, 28f, 0f, 0f, TextAnchor.MiddleCenter).childForceExpandWidth = true;
+
+            UiKit.OutlinedTitle(content, "MOLA", 64f, Mustard, 7f);
+            UiKit.Text(content, "Oyun durdu, kırıntılar bekliyor", 15f, Cream, UiKit.Font.Body, TextAlignmentOptions.Center);
+
+            RectTransform card = UiKit.Card(content, Cream, 22f, 3f, 6f, "Card");
+            UiKit.Column(card, 12f, 16f, 16f, 16f);
+            _resume = UiKit.LabelButton(card, "DEVAM", 34f, Mustard, Ink, () => GameManager.Instance?.ResumeFromPause(), out _, 20f, 6f, UiKit.Font.Display);
+            _resume.name = "ResumeButton";
+            UiKit.Size(_resume, h: 78f);
+            Button restart = UiKit.LabelButton(card, "YENİDEN BAŞLA", 17f, Cream, Ink, Restart, out _restartLabel, 18f, 5f);
+            restart.name = "RestartButton";
+            UiKit.Size(restart, h: 58f);
+            _restartFace = _restartLabel.transform.parent.GetComponent<Image>();
+
+            RectTransform row = UiKit.Node("Row", card);
+            HorizontalLayoutGroup rowLayout = UiKit.Row(row, 10f);
+            rowLayout.childForceExpandWidth = rowLayout.childForceExpandHeight = true;
+            UiKit.Size(row, h: 58f);
+            Button menu = UiKit.LabelButton(row, "ANA MENÜ", 15f, Cream, Ink, AskMenu, out _menuLabel, 18f, 5f);
+            menu.name = "MenuButton";
+            UiKit.Size(menu, flexW: 1f);
+            _menuFace = _menuLabel.transform.parent.GetComponent<Image>();
+            Button settings = UiKit.LabelButton(row, "AYARLAR", 15f, Cream, Ink, () => SettingsPanel.Open(this), out _, 18f, 5f);
+            settings.name = "SettingsButton";
+            UiKit.Size(settings, flexW: 1f);
         }
 
-        private void CreatePanelButton(string name, string text, float y, UnityEngine.Events.UnityAction action)
+        // Run'ı bitiren düğmeler: ilk dokunuş sorar, ConfirmTime içinde ikincisi yapar.
+        private void Restart()
         {
-            GameObject copy = Instantiate(_resumeButton.gameObject, _resumeButton.transform.parent);
-            copy.name = name;
-            RectTransform rect = copy.GetComponent<RectTransform>();
-            rect.anchoredPosition = new Vector2(_resumeButton.GetComponent<RectTransform>().anchoredPosition.x, y);
-            rect.sizeDelta = new Vector2(rect.sizeDelta.x, 110f);
-            Button button = copy.GetComponent<Button>();
-            button.onClick.RemoveAllListeners();
-            button.onClick.AddListener(action);
-            if (button.targetGraphic != null) button.targetGraphic.color = SecondaryColor;
-            TMP_Text label = copy.GetComponentInChildren<TMP_Text>(true);
-            if (label != null) { label.text = text; label.fontSize = 46f; }
+            if (Time.unscaledTime > _restartArmedUntil) { _restartArmedUntil = Time.unscaledTime + ConfirmTime; SetArmed(); return; }
+            _restartArmedUntil = -1f;
+            GameManager.Instance?.StartGame();
+        }
+
+        private void AskMenu()
+        {
+            if (Time.unscaledTime > _menuArmedUntil) { _menuArmedUntil = Time.unscaledTime + ConfirmTime; SetArmed(); return; }
+            _menuArmedUntil = -1f;
+            ReturnToMenu();
+        }
+
+        private void SetArmed()
+        {
+            bool r = Time.unscaledTime <= _restartArmedUntil, m = Time.unscaledTime <= _menuArmedUntil;
+            _restartLabel.text = r ? "EMİN MİSİN? RUN SIFIRLANIR" : "YENİDEN BAŞLA";
+            _restartFace.color = r ? Tomato : Cream;
+            _restartLabel.color = r ? Color.white : Ink;
+            _menuLabel.text = m ? "EMİN MİSİN?" : "ANA MENÜ";
+            _menuFace.color = m ? Tomato : Cream;
+            _menuLabel.color = m ? Color.white : Ink;
+        }
+
+        private void Update()
+        {
+            // Onay süresi dolunca düğmeler eski haline döner (sadece panel açıkken, onay beklerken).
+            if (!_panel.activeSelf || (_restartArmedUntil < 0f && _menuArmedUntil < 0f)) return;
+            bool expired = false;
+            if (_restartArmedUntil >= 0f && Time.unscaledTime > _restartArmedUntil) { _restartArmedUntil = -1f; expired = true; }
+            if (_menuArmedUntil >= 0f && Time.unscaledTime > _menuArmedUntil) { _menuArmedUntil = -1f; expired = true; }
+            if (expired) SetArmed();
         }
 
         // Ana Menü = ana ekran (LobbyPanel). Run sıfırlanır.
@@ -174,6 +236,8 @@ namespace BlobSurvivor.UI
 
         private void ShowPanel()
         {
+            _restartArmedUntil = _menuArmedUntil = -1f;
+            SetArmed();
             _panel.SetActive(true);
             _pauseButton.gameObject.SetActive(false);
         }
