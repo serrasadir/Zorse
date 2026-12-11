@@ -19,6 +19,10 @@ namespace BlobSurvivor.Core
         private void Awake() =>
             MapTheme.Set(MapKind.Future, "Fut", Resources.Load<Material>("FX/Weapons/Mat_FutWeapon"), _texts);
 
-        private void OnDestroy() => MapTheme.Clear();
+        // Sahne değişiminde yeni haritanın Awake'i önce gelebilir: sadece kendi yazdığını sil.
+        private void OnDestroy()
+        {
+            if (MapTheme.Kind == MapKind.Future) MapTheme.Clear();
+        }
     }
 }

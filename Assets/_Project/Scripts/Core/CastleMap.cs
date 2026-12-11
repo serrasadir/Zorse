@@ -41,11 +41,13 @@ namespace BlobSurvivor.Core
             MapTheme.Set(MapKind.Medieval, "Med", Resources.Load<Material>("FX/Weapons/Mat_MedWeapon"), _texts); // materyali MedievalSkinSetup pişirir
         }
 
+        // Sahne değişiminde yeni haritanın Awake'i önce gelebilir: sadece kendi yazdığını sil.
         private void OnDestroy()
         {
-            if (Instance == this) Instance = null;
+            if (Instance != this) return;
+            Instance = null;
             MapRegions.Clear();
-            MapTheme.Clear();
+            if (MapTheme.Kind == MapKind.Medieval) MapTheme.Clear();
         }
 
 #if UNITY_EDITOR
