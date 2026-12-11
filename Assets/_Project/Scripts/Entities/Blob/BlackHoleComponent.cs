@@ -143,7 +143,7 @@ namespace BlobSurvivor.Entities.Blob
             {
                 _burst = true;
                 if (_vacuum != null) _vacuum.SetDarkFx(true);
-                _shock.gameObject.SetActive(true);
+                if (_shock != null) _shock.gameObject.SetActive(true); // materyal yoksa efekt kurulmadı (CreateFx)
                 _growth?.PunchScale(0.35f);
                 if (_visual != null) _visual.Gulp(0.45f);
                 _camera?.Shake(0.3f, 0.5f);
@@ -157,18 +157,21 @@ namespace BlobSurvivor.Entities.Blob
                 float easeOut = 1f - (1f - u) * (1f - u);
                 if (_vacuum != null) { _vacuum.FxScale = Mathf.Lerp(0.08f, 1f, easeOut); _vacuum.FxSpinBoost = Mathf.Lerp(5f, 1f, u); }
                 _horizonScale = easeOut + Mathf.Sin(u * Mathf.PI) * 0.25f;
-                float reach = (_vacuum != null ? _vacuum.EffectiveRadius : BodyRadius() * 3f) * 1.6f;
-                float r = Mathf.Lerp(BodyRadius(), reach, easeOut);
-                _shock.localScale = new Vector3(r * 2f, 1f, r * 2f);
-                Color c = _shockColor;
-                c.a *= 1f - u;
-                _shockBlock.SetColor(BaseColorId, c);
-                _shockRenderer.SetPropertyBlock(_shockBlock);
+                if (_shock != null)
+                {
+                    float reach = (_vacuum != null ? _vacuum.EffectiveRadius : BodyRadius() * 3f) * 1.6f;
+                    float r = Mathf.Lerp(BodyRadius(), reach, easeOut);
+                    _shock.localScale = new Vector3(r * 2f, 1f, r * 2f);
+                    Color c = _shockColor;
+                    c.a *= 1f - u;
+                    _shockBlock.SetColor(BaseColorId, c);
+                    _shockRenderer.SetPropertyBlock(_shockBlock);
+                }
                 return;
             }
 
             // Toparlanma: zaman ve kamera normale döner.
-            _shock.gameObject.SetActive(false);
+            if (_shock != null) _shock.gameObject.SetActive(false);
             _horizonScale = 1f;
             if (_vacuum != null) { _vacuum.FxScale = 1f; _vacuum.FxSpinBoost = 1f; }
             float k = Mathf.Clamp01((t - ExpandEnd) / (IntroEnd - ExpandEnd));
