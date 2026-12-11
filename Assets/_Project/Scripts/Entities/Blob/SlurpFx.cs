@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace BlobSurvivor.Entities.Blob
@@ -103,6 +104,8 @@ namespace BlobSurvivor.Entities.Blob
             }
         }
 
+        private static readonly List<Material> s_materials = new List<Material>(4);
+
         private void Spawn(MeshRenderer renderer, Mesh mesh, Transform blob, bool flight)
         {
             _target = blob;
@@ -111,7 +114,8 @@ namespace BlobSurvivor.Entities.Blob
 
             Transform src = renderer.transform;
             item.Filter.sharedMesh = mesh;
-            item.Renderer.sharedMaterials = renderer.sharedMaterials;
+            renderer.GetSharedMaterials(s_materials); // sharedMaterials getter her yemede dizi ayırırdı
+            item.Renderer.SetSharedMaterials(s_materials);
             item.From = src.position;
             item.Rotation = src.rotation;
             item.Scale = src.lossyScale;
