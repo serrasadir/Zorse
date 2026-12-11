@@ -94,6 +94,7 @@ namespace BlobSurvivor.Entities.Vehicles
             _blockedByCarTime = 0f;
             _ignoreCarsUntil = 0f;
             _damageTimer = 0f;
+            _cachedIsCarAhead = _cachedIsBlobDangerous = false; // havuzdan önceki ömrün "dur" kararıyla çıkmasın
             _isActive = true;
             _state = CarState.Moving;
             _currentSpeed = data.MoveSpeed;
