@@ -176,7 +176,11 @@ namespace BlobSurvivor.Systems.Social
         {
             _character = character != null ? character.SaveId : null;
             _policeEaten = 0;
-            _lastHealth = -1f;
+            // Run başı can olayları (ResetHealth, Market canı) bu olaydan önce gelir: ilk hasar
+            // başlangıç sanılıp kaçmasın diye taban şimdiki can.
+            GameObject blob = GameObject.FindWithTag("Blob");
+            BlobHealth health = blob != null ? blob.GetComponent<BlobHealth>() : null;
+            _lastHealth = health != null ? health.CurrentHealth : -1f;
             _lastDamageTime = 0f;
             _runEnded = false;
         }
