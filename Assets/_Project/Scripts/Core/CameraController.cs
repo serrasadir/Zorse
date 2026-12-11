@@ -93,6 +93,18 @@ namespace BlobSurvivor.Core
             _urpAsset = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             if (_urpAsset != null) _baseShadowDistance = _urpAsset.shadowDistance;
             UpdateShadowDistance();
+            GameEvents.OnCharacterSelected += SnapToTarget;
+        }
+
+        // Restart: kamera ölüm noktasından kayarak / büyük blob uzaklığından inerek gelmesin, spawn'a oturur.
+        private void SnapToTarget(Data.CharacterData _)
+        {
+            if (_target == null) return;
+            _heightMultiplier = 1f;
+            _heldBossZoom = 0f;
+            _followPosition = CalculatePosition(_target.position);
+            transform.position = _followPosition;
+            UpdateShadowDistance();
         }
 
         private void OnValidate()
@@ -130,6 +142,7 @@ namespace BlobSurvivor.Core
         private void OnDestroy()
         {
             if (_health != null) _health.OnDamaged -= HandleDamaged;
+            GameEvents.OnCharacterSelected -= SnapToTarget;
         }
 
         private void HandleDamaged(float _)
