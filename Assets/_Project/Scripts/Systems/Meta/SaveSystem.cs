@@ -70,34 +70,20 @@ namespace BlobSurvivor.Systems.Meta
 
             try
             {
-                File.WriteAllText(FilePath, JsonUtility.ToJson(data, true));
+                SafeJsonFile.Write(FilePath, JsonUtility.ToJson(data, true));
             }
             catch (Exception e)
             {
-#if UNITY_EDITOR
-                Debug.LogWarning($"[SaveSystem] Kayıt yazılamadı: {e.Message}");
-#endif
+                EditorWarning($"Kayıt yazılamadı: {e.Message}");
             }
         }
 
+        [System.Diagnostics.Conditional("UNITY_EDITOR")]
+        private static void EditorWarning(string message) => Debug.LogWarning($"[SaveSystem] {message}");
+
         public AnalyticsSaveData Load()
         {
-            if (!File.Exists(FilePath))
-                return new AnalyticsSaveData();
-
-            try
-            {
-                string json = File.ReadAllText(FilePath);
-                AnalyticsSaveData data = JsonUtility.FromJson<AnalyticsSaveData>(json);
-                return data ?? new AnalyticsSaveData();
-            }
-            catch (Exception e)
-            {
-#if UNITY_EDITOR
-                Debug.LogWarning($"[SaveSystem] Kayıt okunamadı: {e.Message}");
-#endif
-                return new AnalyticsSaveData();
-            }
+            return SafeJsonFile.TryRead(FilePath, out AnalyticsSaveData data, m => EditorWarning(m)) ? data : new AnalyticsSaveData();
         }
     }
 }

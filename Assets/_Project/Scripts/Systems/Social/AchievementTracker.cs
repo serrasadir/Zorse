@@ -341,7 +341,7 @@ namespace BlobSurvivor.Systems.Social
             _dirty = false;
             try
             {
-                File.WriteAllText(FilePath, JsonUtility.ToJson(_data));
+                SafeJsonFile.Write(FilePath, JsonUtility.ToJson(_data));
             }
             catch (Exception e)
             {
@@ -351,18 +351,10 @@ namespace BlobSurvivor.Systems.Social
 
         private void Load()
         {
-            if (!File.Exists(FilePath)) return;
-            try
-            {
-                AchievementSaveData loaded = JsonUtility.FromJson<AchievementSaveData>(File.ReadAllText(FilePath));
-                if (loaded != null) _data = loaded;
-                _data.unlocked ??= new List<string>();
-                _data.wonWith ??= new List<string>();
-            }
-            catch (Exception e)
-            {
-                EditorWarning($"Kayıt okunamadı: {e.Message}");
-            }
+            if (!SafeJsonFile.TryRead(FilePath, out AchievementSaveData loaded, m => EditorWarning(m))) return;
+            _data = loaded;
+            _data.unlocked ??= new List<string>();
+            _data.wonWith ??= new List<string>();
         }
 
         [System.Diagnostics.Conditional("UNITY_EDITOR")]

@@ -386,7 +386,7 @@ namespace BlobSurvivor.Systems.Meta
             Changed?.Invoke();
             try
             {
-                File.WriteAllText(FilePath, JsonUtility.ToJson(_data, true));
+                SafeJsonFile.Write(FilePath, JsonUtility.ToJson(_data, true));
             }
             catch (Exception e)
             {
@@ -411,20 +411,10 @@ namespace BlobSurvivor.Systems.Meta
 
         private void Load()
         {
-            if (!File.Exists(FilePath)) return;
-
-            try
-            {
-                string json = File.ReadAllText(FilePath);
-                MetaProgressionSaveData loaded = JsonUtility.FromJson<MetaProgressionSaveData>(json);
-                if (loaded != null) _data = loaded;
-                if (_data.unlockedCharacters == null) _data.unlockedCharacters = new List<string>();
-                Migrate();
-            }
-            catch (Exception e)
-            {
-                EditorWarning($"Kayıt okunamadı: {e.Message}");
-            }
+            if (!SafeJsonFile.TryRead(FilePath, out MetaProgressionSaveData loaded, m => EditorWarning(m))) return;
+            _data = loaded;
+            if (_data.unlockedCharacters == null) _data.unlockedCharacters = new List<string>();
+            Migrate();
         }
     }
 }
