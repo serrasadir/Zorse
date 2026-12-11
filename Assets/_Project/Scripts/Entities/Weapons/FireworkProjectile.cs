@@ -106,7 +106,7 @@ namespace BlobSurvivor.Entities.Weapons
 
         // ---------------------------------------------------------------- Bayram Gecesi (evrim): misket
 
-        private const int EnemyMask = 1 << 14;
+        private const int EnemyMask = Layers.EnemyMask;
         private const float MisketScale = 0.55f;
         private const float MisketSearchRadius = 6f;
         private static readonly Collider[] s_near = new Collider[16];

@@ -45,7 +45,7 @@ namespace BlobSurvivor.Entities.Vehicles
         private BlobGrowth _blobGrowth;
         private BlobConsumption _blobConsumption;
         private BlobHealth _blobHealth;
-        private const int BlobLayer = 8;
+        private const int BlobLayer = Layers.Blob;
         private ScoreSystem _scoreSystem;
 
         // Throttle: physics sorguları her frame değil, belirli aralıkla
@@ -62,8 +62,8 @@ namespace BlobSurvivor.Entities.Vehicles
         // kaldırım süpürmeye girmez. Yarıçap dar tutuldu ki yan kaldırımdaki yaya yüzünden durmasın.
         private const float AheadSweepRadius = 0.5f;
         private const float StopMargin = 2f; // 6 hız / 15 fren ≈ 1.2 duruş mesafesi + pay
-        // Hazard(15, arabalar) + Enemy(14) + ConsumableTier1-5(9-13, yayalar bu katmanlarda)
-        private const int AheadMask = (1 << 15) | (1 << 14) | TierLayers.ConsumableMask;
+        // Hazard (arabalar) + Enemy + tüketilebilir katmanlar (yayalar bu katmanlarda)
+        private const int AheadMask = Layers.HazardMask | Layers.EnemyMask | TierLayers.ConsumableMask;
         private readonly RaycastHit[] _aheadHits = new RaycastHit[8];
         private float _halfLength = 1f;
 

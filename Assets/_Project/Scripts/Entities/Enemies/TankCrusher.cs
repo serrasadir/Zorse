@@ -16,8 +16,8 @@ namespace BlobSurvivor.Entities.Enemies
         private const float CheckInterval = 0.1f;
         // Tank gövdesinden biraz küçük: kenara sürtünen eşya ezilmesin, gerçekten altına giren ezilsin.
         private const float RadiusFactor = 0.85f;
-        // ConsumableTier1-5 (9-13, şehir eşyaları) + Hazard (15, arabalar)
-        private const int CrushMask = TierLayers.ConsumableMask | (1 << 15);
+        // Tüketilebilir katmanlar (şehir eşyaları) + Hazard (arabalar)
+        private const int CrushMask = TierLayers.ConsumableMask | Layers.HazardMask;
 
         private readonly Collider[] _hits = new Collider[16];
         private CapsuleCollider _body;

@@ -1,4 +1,5 @@
 using UnityEngine;
+using BlobSurvivor.Core;
 using BlobSurvivor.Entities.Enemies;
 
 namespace BlobSurvivor.Entities.Blob
@@ -33,7 +34,7 @@ namespace BlobSurvivor.Entities.Blob
         private const float WidthFactor = 0.8f;   // iz yarı genişliği = gövde yarıçapı × bu + sabit
         private const float WidthExtra = 0.3f;
         private const float SlipCooldown = 1.5f;
-        private const int EnemyMask = 1 << 14;
+        private const int EnemyMask = Layers.EnemyMask;
         private const int MaxPoints = 48; // Sabun Sörfü'nün uzun izi (8 sn) için; normal iz ~12 nokta kullanır
         // Görsel: her iz noktasına yere yapışan sümük lekesi (Blender: build_skill_fx.py → Resources/FX/Slime/FX_Slime,
         // yarıçap 0.5, renk/saydamlık köşe renginde). Leke belirir, ömrünün sonunda küçülüp söner. Asit: sarı ton.

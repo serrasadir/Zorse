@@ -99,6 +99,18 @@ namespace BlobSurvivor.Core
         Colossal = 7 // oyunda "Dev"; katmanı 20 (14 Enemy dolu)
     }
 
+    // Sabit katmanlar (CLAUDE.md katman tablosu). Tüketilebilir katmanlar TierLayers'ta.
+    public static class Layers
+    {
+        public const int Blob = 8;
+        public const int Enemy = 14;
+        public const int Hazard = 15;
+        public const int Environment = 16;
+        public const int EnemyMask = 1 << Enemy;
+        public const int HazardMask = 1 << Hazard;
+        public const int EnvironmentMask = 1 << Environment;
+    }
+
     public static class TierLayers
     {
         public const BlobTier MaxTier = BlobTier.Colossal;

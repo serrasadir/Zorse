@@ -1,4 +1,5 @@
 using UnityEngine;
+using BlobSurvivor.Core;
 using BlobSurvivor.Entities.Blob;
 using BlobSurvivor.Entities.Enemies;
 using BlobSurvivor.Systems;
@@ -15,9 +16,9 @@ namespace BlobSurvivor.Entities.Weapons
         // Ateş yayı (yüzün baktığı yöne göre, derece). 360 = her yöne.
         [SerializeField, Range(30f, 360f)] protected float _fireArc = 360f;
         [SerializeField] protected Projectile _projectilePrefab;
-        private const int EnemyLayerMask = 1 << 14;
+        private const int EnemyLayerMask = Layers.EnemyMask;
         // 2026-11-03: arada bina varsa hedef alınmaz (elit polisin RangedAttackState'iyle aynı kural).
-        private const int WallMask = 1 << 16; // Environment: bina engel kutuları + harita duvarı
+        private const int WallMask = Layers.EnvironmentMask; // Environment: bina engel kutuları + harita duvarı
         private const int MaxTargets = 6; // dizi boyu; kaç hedef alınacağı TargetsWanted
         private const int InitialPoolSize = 40;
         // Mermi blob boyundan bağımsız, polisin göğüs hizasından çıkar (büyük blob'da kafaların üstünden geçmesin).

@@ -21,8 +21,8 @@ namespace BlobSurvivor.Entities.Blob
         private const float MinInterval = 1.5f;   // karşılık verme hissi; sersemletmeyle sürekli kilitlemesin
         private const float Knockback = 0.6f;
         private const float VerticalReach = 3f;
-        private const int EnemyMask = 1 << 14;
-        private const int WallMask = 1 << 16;
+        private const int EnemyMask = Layers.EnemyMask;
+        private const int WallMask = Layers.EnvironmentMask;
 
         private readonly Collider[] _hits = new Collider[48];
         private BlobHealth _health;

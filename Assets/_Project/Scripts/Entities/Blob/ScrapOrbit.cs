@@ -23,7 +23,7 @@ namespace BlobSurvivor.Entities.Blob
         private const float TickInterval = 0.1f;
         private const float PieceCooldown = 0.4f;
         private const float PopDuration = 0.3f;
-        private const int EnemyMask = 1 << 14;
+        private const int EnemyMask = Layers.EnemyMask;
         private const string ScrapFolder = "FX/Scrap/";
         private const string MaterialPath = "FX/Shield/Mat_ShieldPalette";
         private static readonly string[] Meshes = { "FX_Scrap1_Tire", "FX_Scrap2_Door", "FX_Scrap3_Bumper", "FX_Scrap4_Hood" };

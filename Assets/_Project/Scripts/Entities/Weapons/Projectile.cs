@@ -27,11 +27,11 @@ namespace BlobSurvivor.Entities.Weapons
         // WeaponBase'in "önden kesme" (lead) hesabı için — bkz. WeaponBase.GetPredictedAimPoint.
         public float Speed => _speed;
 
-        private const int EnemyLayer = 14;
-        private const int EnvironmentLayer = 16;
-        // Enemy(14) + ConsumableTier1-5(9-13) + Environment(16, bina engelleri ve harita duvarı) —
+        private const int EnemyLayer = Layers.Enemy;
+        private const int EnvironmentLayer = Layers.Environment;
+        // Enemy + tüketilebilir katmanlar + Environment (bina engelleri ve harita duvarı) —
         // Rigidbody/Collider gerektirmez, doğrudan spatial sorgu.
-        private const int HitMask = (1 << 14) | TierLayers.ConsumableMask | (1 << EnvironmentLayer);
+        private const int HitMask = Layers.EnemyMask | TierLayers.ConsumableMask | Layers.EnvironmentMask;
         // Hak biterse kalan yol sadece düşman + duvara bakılarak gidilir (sorgusuz ilerleme yok).
         private const int SolidMask = (1 << EnemyLayer) | (1 << EnvironmentLayer);
         // Pas geçilen (ağaç, yaya) hitlerden sonra aynı karede arkadakini de görebilsin.

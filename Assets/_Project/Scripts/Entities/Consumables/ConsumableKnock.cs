@@ -1,4 +1,5 @@
 using UnityEngine;
+using BlobSurvivor.Core;
 
 namespace BlobSurvivor.Entities
 {
@@ -8,7 +9,7 @@ namespace BlobSurvivor.Entities
     {
         private const float Deceleration = 14f;   // m/sn²
         private const float SpinPerSpeed = 120f;  // derece/sn, hız başına
-        private const int EnvironmentMask = 1 << 16;
+        private const int EnvironmentMask = Layers.EnvironmentMask;
 
         private Vector3 _velocity;
         private float _spin;

@@ -12,7 +12,7 @@ namespace BlobSurvivor.Entities.Blob
     {
         [SerializeField] private float _radiusMultiplier = 2f; // gövde yarıçapının katı
         private const float CheckInterval = 0.1f;
-        // ConsumableTier1-5 (9-13) — polis/çevre/zemin taranmasın
+        // Tüketilebilir katmanlar — polis/çevre/zemin taranmasın
         private const int ConsumableMask = TierLayers.ConsumableMask;
 
         private BlobGrowth _growth;

@@ -31,7 +31,7 @@ namespace BlobSurvivor.Entities.Weapons
         private const int PuddlePool = 8;
         private const int MaxTargets = 2;
         private const int Fragments = 3;
-        private const int EnemyLayerMask = 1 << 14;
+        private const int EnemyLayerMask = Layers.EnemyMask;
         private const float FullInterval = 1f;   // depoda çöp varken
         private const float EmptyInterval = 3f;  // depo boşken (silahsız kalmasın)
         private const float FlightTime = 0.55f;

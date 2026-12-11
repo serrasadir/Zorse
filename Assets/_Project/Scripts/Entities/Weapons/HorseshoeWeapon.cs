@@ -27,8 +27,8 @@ namespace BlobSurvivor.Entities.Weapons
         }
 
         private const int MaxNals = 2;
-        private const int EnemyLayerMask = 1 << 14;
-        private const int WallMask = 1 << 16;
+        private const int EnemyLayerMask = Layers.EnemyMask;
+        private const int WallMask = Layers.EnvironmentMask;
         private const float OutTime = 0.45f;        // menzilin sonuna varış (yavaşlayarak)
         private const float BackSpeedFactor = 1.5f; // dönüş, gidişin ortalama hızına göre
         private const float OrbitTime = 0.5f;

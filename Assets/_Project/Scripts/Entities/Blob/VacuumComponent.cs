@@ -16,7 +16,7 @@ namespace BlobSurvivor.Entities.Blob
         // eksikti — sorgu LayerMask'siz her frame çalışıyordu (CLAUDE.md'nin kendi throttle/LayerMask
         // kuralına aykırı, Enemy/Ground/Environment collider'ları da boşuna taranıyordu). Aynı dosyada
         // "yaya/polis çekilmesin" düzeltmesi yapılırken ikisi birlikte ele alındı: LayerMask artık sadece
-        // ConsumableTier1-5'i tarıyor (Enemy zaten IConsumable değil, ekstra güvenlik), throttle standart
+        // Tüketilebilir katmanları tarıyor (Enemy zaten IConsumable değil, ekstra güvenlik), throttle standart
         // 0.15s tick'e bağlandı.
         private const float UpdateInterval = 0.15f;
         private static int s_consumableMask = -1;

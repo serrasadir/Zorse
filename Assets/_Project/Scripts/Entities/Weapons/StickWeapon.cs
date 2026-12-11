@@ -1,4 +1,5 @@
 using UnityEngine;
+using BlobSurvivor.Core;
 using BlobSurvivor.Entities.Blob;
 using BlobSurvivor.Entities.Enemies;
 
@@ -27,8 +28,8 @@ namespace BlobSurvivor.Entities.Weapons
         [Tooltip("Savuruş başına ağza uçan en fazla düşman (en ağırlar); kalanlar yerinde kırıntıya dağılır.")]
         [SerializeField] private int _maxFlights = 3;
 
-        private const int EnemyLayerMask = 1 << 14;
-        private const int WallMask = 1 << 16; // Environment: bina engel kutuları + harita duvarı
+        private const int EnemyLayerMask = Layers.EnemyMask;
+        private const int WallMask = Layers.EnvironmentMask; // Environment: bina engel kutuları + harita duvarı
         // Menzil yatay ölçülür: blob'un üstünde bu yüksekliğe kadar uçan hedef (helikopter) de sayılır.
         private const float VerticalReach = 14f;
         private const float OverheadSqr = 0.25f; // tam tepedeki hedef her yayda sayılır

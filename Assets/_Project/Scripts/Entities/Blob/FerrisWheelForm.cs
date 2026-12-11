@@ -66,7 +66,7 @@ namespace BlobSurvivor.Entities.Blob
         private Rigidbody _rigidbody;
         private CameraController _camera;
         private readonly Collider[] _hits = new Collider[48];
-        private static readonly int CrushMask = TierLayers.ConsumableMask | (1 << 14); // + Enemy
+        private static readonly int CrushMask = TierLayers.ConsumableMask | Layers.EnemyMask;
 
         // BlobConsumption: dönme dolap yenince.
         public static void Begin(GameObject blob, bool windmill = false)
@@ -273,7 +273,7 @@ namespace BlobSurvivor.Entities.Blob
                 GameObject target = _hits[i].gameObject;
                 if (!target.activeInHierarchy) continue;
 
-                if (target.layer == 14)
+                if (target.layer == Layers.Enemy)
                 {
                     EnemyBase enemy = target.GetComponent<EnemyBase>(); // 0,1 sn'de bir, temas edenler
                     if (enemy == null || enemy.IsDead) continue;

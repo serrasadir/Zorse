@@ -41,7 +41,7 @@ namespace BlobSurvivor.Entities.Blob
         private const float HitInvulnerability = 0.35f;
         private const float HitPushReach = 1.2f;     // blob yüzeyinden
         private const float HitPushDistance = 1.1f;
-        private const int EnemyLayerMask = 1 << 14;
+        private const int EnemyLayerMask = Layers.EnemyMask;
         private static readonly Collider[] s_pushHits = new Collider[24];
         private float _solidRadius = -1f;
         public bool TemporarilyInvulnerable => Time.time < _invulnerableUntil;

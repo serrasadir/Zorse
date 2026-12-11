@@ -22,7 +22,7 @@ namespace BlobSurvivor.Entities.Blob
         public float BurpKnockback = 2f;
         public float BurpStun = 0.8f;
         private const float BurpPulseTime = 0.45f;
-        private const int WallMask = 1 << 16;
+        private const int WallMask = Layers.EnvironmentMask;
         private static readonly Color BurpA = new Color(0.62f, 0.32f, 0.85f), BurpB = new Color(0.86f, 0.62f, 1f);
         // Gaz mor: yeşil çimenli zeminde (kale köyü) kayboluyordu. Bulut modelinin köşe renkleri bu tona çevrilir.
         private const float GasHue = 0.78f;
@@ -32,7 +32,7 @@ namespace BlobSurvivor.Entities.Blob
         private BlobVisual _visual;
 
         private const float TickInterval = 0.25f;
-        private const int EnemyMask = 1 << 14;
+        private const int EnemyMask = Layers.EnemyMask;
         private const float VerticalReach = 3f;
         private const string MaterialPath = "FX/SpeedTrail/Mat_SpeedTrail"; // köşe rengi + saydam
         // Görsel: sadece alanın KENARINDA dönen gaz bulutları (Blender: build_skill_fx.py → Resources/FX/Gas/FX_Gas,
