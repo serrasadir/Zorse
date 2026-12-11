@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace BlobSurvivor.Core
 {
-    // Ses: arka plan döngüsü (şimdilik yağmur; müzik gelince aynı kanal) + efekt kaynakları havuzu.
+    // Ses: arka plan döngüsü (şimdilik yağmur; müzik gelince aynı kanal). Efekt sesi henüz yok.
     // Kendiliğinden kurulur (sahne objesi yok). Seviyeler GameSettings'ten (Müzik / Efekt), değişince anında uygulanır.
     // Açılış videosu oynarken (StudioSplash) arka plan bekler, video bitince yavaşça açılır.
     public class AudioManager : MonoBehaviour
@@ -12,11 +12,8 @@ namespace BlobSurvivor.Core
         private const string AmbiencePath = "Audio/Ambience/RainLoop";
         private const float AmbienceLevel = 0.6f;   // tam müzik sesinde yağmurun seviyesi
         private const float FadeInTime = 2.5f;
-        private const int SfxVoices = 8;
 
         private AudioSource _ambience;
-        private AudioSource[] _sfx;
-        private int _nextSfx;
         private float _fade;       // 0→1, açılış sonrası
         private int _holds;        // açılış ekranı gibi bekletenler
 
@@ -37,14 +34,6 @@ namespace BlobSurvivor.Core
             _ambience.spatialBlend = 0f;
             _ambience.priority = 0;
 
-            _sfx = new AudioSource[SfxVoices];
-            for (int i = 0; i < SfxVoices; i++)
-            {
-                AudioSource s = gameObject.AddComponent<AudioSource>();
-                s.playOnAwake = false;
-                s.spatialBlend = 0f;
-                _sfx[i] = s;
-            }
             GameSettings.Changed += ApplyVolumes;
         }
 
@@ -65,22 +54,6 @@ namespace BlobSurvivor.Core
         private void ApplyVolumes()
         {
             _ambience.volume = AmbienceLevel * GameSettings.MusicVolume * _fade * _fade;
-        }
-
-        // Kısa efekt: sıradaki boş (yoksa en eski) kaynaktan çalar. Ses Efekt ayarıyla ölçeklenir.
-        public void PlaySfx(AudioClip clip, float volume = 1f, float pitch = 1f)
-        {
-            float v = volume * GameSettings.SfxVolume;
-            if (clip == null || v <= 0.001f) return;
-            AudioSource s = _sfx[_nextSfx];
-            for (int i = 0; i < SfxVoices; i++)
-            {
-                AudioSource c = _sfx[(_nextSfx + i) % SfxVoices];
-                if (!c.isPlaying) { s = c; _nextSfx = (_nextSfx + i) % SfxVoices; break; }
-            }
-            _nextSfx = (_nextSfx + 1) % SfxVoices;
-            s.pitch = pitch;
-            s.PlayOneShot(clip, v);
         }
     }
 }
