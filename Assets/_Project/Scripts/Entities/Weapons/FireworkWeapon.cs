@@ -33,7 +33,7 @@ namespace BlobSurvivor.Entities.Weapons
 
         public void Setup(Projectile prefab, float fireRate, float damage, float range)
         {
-            Configure(prefab, fireRate, damage, range, 360f);
+            Configure(prefab, fireRate, damage, range);
             _launcher = gameObject.AddComponent<WeaponVisual>(); // run başına tek seferlik; obje silinince gider
             _launcher.Setup(Visual != null ? Visual.ModelRenderer : null, Model, false, "Firework"); // FireworkEffect SetForm(1) ile "pop" eder
         }

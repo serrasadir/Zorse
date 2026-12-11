@@ -13,8 +13,6 @@ namespace BlobSurvivor.Entities.Weapons
         [SerializeField] protected float _damage = 4f;
         [Tooltip("Menzil gövde YÜZEYİNDEN (Vakum gibi): blob büyüdükçe menzil de onunla büyür.")]
         [SerializeField] protected float _range = 3f;
-        // Ateş yayı (yüzün baktığı yöne göre, derece). 360 = her yöne.
-        [SerializeField, Range(30f, 360f)] protected float _fireArc = 360f;
         [SerializeField] protected Projectile _projectilePrefab;
         private const int EnemyLayerMask = Layers.EnemyMask;
         // 2026-11-03: arada bina varsa hedef alınmaz (elit polisin RangedAttackState'iyle aynı kural).
@@ -55,12 +53,11 @@ namespace BlobSurvivor.Entities.Weapons
             (_blobRoot != null ? _blobRoot.localScale.x * _bodyLocalRadius : 0f) + _range;
 
         // Runtime'da kurulan silah (skill efekti) için: AddComponent'ten sonra çağrılır.
-        protected void Configure(Projectile prefab, float fireRate, float damage, float range, float arc)
+        protected void Configure(Projectile prefab, float fireRate, float damage, float range)
         {
             _fireRate = fireRate;
             _damage = damage;
             _range = range;
-            _fireArc = arc;
             SetProjectilePrefab(prefab);
         }
 
@@ -117,10 +114,6 @@ namespace BlobSurvivor.Entities.Weapons
                 Fire(targets[i]);
         }
 
-        // Yay < 360: hedef yalnızca yüzün baktığı koni içinde. Yüz = BlobVisual.Forward (gidiş yönü; dururken son yön).
-        // Görünümsüz küre ve tam tepedeki hedef (helikopter) serbest.
-        private const float OverheadSqr = 0.25f;
-
         // Hedef sıralaması: küçük = önce. Varsayılan en yakın; Havai Fişek boss/elit önceliği ekler.
         protected virtual float TargetCost(Collider hit, float flatSqr) => flatSqr;
 
@@ -128,9 +121,6 @@ namespace BlobSurvivor.Entities.Weapons
         private int FindNearestEnemies(int wanted)
         {
             Vector3 origin = transform.position;
-            bool frontOnly = _fireArc < 359.9f && _blobVisual != null && _blobVisual.HasFacing;
-            Vector3 forward = frontOnly ? _blobVisual.Forward : Vector3.forward;
-            float cosHalf = Mathf.Cos(_fireArc * 0.5f * Mathf.Deg2Rad);
             int hitCount = Physics.OverlapCapsuleNonAlloc(origin, origin + Vector3.up * VerticalReach, EffectiveRange, _hits, EnemyLayerMask);
             int found = 0;
 
@@ -140,7 +130,6 @@ namespace BlobSurvivor.Entities.Weapons
                 Vector3 flat = t.position - origin;
                 flat.y = 0f;
                 float flatSqr = flat.sqrMagnitude;
-                if (frontOnly && flatSqr > OverheadSqr && Vector3.Dot(forward, flat) < cosHalf * Mathf.Sqrt(flatSqr)) continue; // yay dışında
                 float sqr = TargetCost(_hits[i], flatSqr);
 
                 int slot = found;
