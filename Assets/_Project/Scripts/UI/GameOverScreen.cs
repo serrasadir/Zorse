@@ -79,7 +79,7 @@ namespace BlobSurvivor.UI
 
             _targetScore = score != null ? score.CurrentScore : 0;
             _targetCoins = score != null ? score.Coins : 0;
-            _targetCredit = Mathf.RoundToInt(_targetCoins * (won ? 1f : 0.5f)); // MetaProgression ile aynı oran
+            _targetCredit = MetaProgression.CreditFor(_targetCoins, won);
             _best.text = score != null ? $"{Mathf.Max(score.HighScore, _targetScore):N0}" : "0";
             _record.gameObject.SetActive(score != null && score.HasNewHighScore);
             _unlocks.text = UnlockHint();

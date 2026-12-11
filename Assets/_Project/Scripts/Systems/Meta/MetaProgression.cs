@@ -130,17 +130,20 @@ namespace BlobSurvivor.Systems.Meta
             GameEvents.OnRunComplete -= HandleRunComplete;
         }
 
-        // Ölümde %50, tamamlanan run'da %100 (GDD §8).
-        // Her biten run (ölüm de) sayılır — Dalcık 5 run sonra açılır (CharacterData.RequiredCompletedRuns).
-        private void HandleGameOver() => FinishRun(0.5f);
-        private void HandleRunComplete(RunEndReason reason) => FinishRun(1f);
+        // Ölümde %50, tamamlanan run'da %100 (GDD §8). Sonuç ekranı ve analitik de bunu kullanır.
+        private const float DeathCreditFraction = 0.5f;
+        public static int CreditFor(int coins, bool won) => Mathf.RoundToInt(coins * (won ? 1f : DeathCreditFraction));
 
-        private void FinishRun(float creditFraction)
+        // Her biten run (ölüm de) sayılır — Dalcık 5 run sonra açılır (CharacterData.RequiredCompletedRuns).
+        private void HandleGameOver() => FinishRun(won: false);
+        private void HandleRunComplete(RunEndReason reason) => FinishRun(won: true);
+
+        private void FinishRun(bool won)
         {
             _data.completedRuns++;
             ScoreSystem scoreSystem = FindAnyObjectByType<ScoreSystem>();
             if (scoreSystem != null && scoreSystem.Coins > 0)
-                _data.credit += Mathf.RoundToInt(scoreSystem.Coins * creditFraction);
+                _data.credit += CreditFor(scoreSystem.Coins, won);
             Save();
         }
 

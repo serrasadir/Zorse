@@ -110,7 +110,7 @@ namespace BlobSurvivor.Systems.Meta
                 finalLevel = _level,
                 levelTimes = new List<float>(_levelTimes)
             };
-            record.coinsBanked = Mathf.RoundToInt(record.coinsEarned * (reason == "PlayerDied" ? 0.5f : 1f)); // MetaProgression ile aynı oran
+            record.coinsBanked = MetaProgression.CreditFor(record.coinsEarned, won: reason != "PlayerDied");
 
             SaveSystem.Instance?.SaveRun(record);
         }
