@@ -1,13 +1,18 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace BlobSurvivor.Core
 {
-    // Haritanın yürünebilir iç sınırı: CityBounds duvarlarının iç yüzü (bir kez okunur).
+    // Haritanın yürünebilir iç sınırı: CityBounds duvarlarının iç yüzü (sahne başına bir kez okunur).
     // Collider'sız hareket eden (steering) birimler bununla son kontrol yapar — duvarın içinden
     // itilip suya düşmesinler. CityBounds yoksa sınır yok.
     public static class MapBounds
     {
         private static float s_halfExtent = -1f;
+
+        // Harita değişimi (LoadScene) statikleri sıfırlamaz: yeni sahnenin duvarı yeniden okunsun.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void Init() => SceneManager.sceneLoaded += (_, _) => s_halfExtent = -1f;
 
         public static float HalfExtent
         {
