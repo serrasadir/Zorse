@@ -98,8 +98,10 @@ namespace BlobSurvivor.Entities.Blob
         {
             if (Time.time < _nextKickAt || _blobGrowth == null) return;
             if (GameManager.Instance == null || !GameManager.Instance.IsPlaying) return;
-            var ped = collision.collider.GetComponent<Pedestrians.PedestrianController>(); // çarpışma anında, nadiren
-            if (ped == null || !ped.isActiveAndEnabled) return;
+            // Yayalar tüketilebilir katmanlarda: bina/polis çarpışmasında bileşen aranmasın.
+            Collider other = collision.collider;
+            if ((TierLayers.ConsumableMask & (1 << other.gameObject.layer)) == 0) return;
+            if (!other.TryGetComponent(out Pedestrians.PedestrianController ped) || !ped.isActiveAndEnabled) return;
             int diff = (int)ped.RequiredTier - (int)_blobGrowth.CurrentTier;
             if (diff <= 0) return; // yiyebiliyoruz
             int i = Mathf.Min(diff, KickSpeed.Length) - 1;
