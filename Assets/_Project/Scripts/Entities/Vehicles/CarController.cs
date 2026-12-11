@@ -5,7 +5,6 @@ using BlobSurvivor.Data;
 using BlobSurvivor.Entities;
 using BlobSurvivor.Entities.Blob;
 using BlobSurvivor.Entities.Enemies;
-using BlobSurvivor.Systems;
 
 namespace BlobSurvivor.Entities.Vehicles
 {
@@ -46,7 +45,6 @@ namespace BlobSurvivor.Entities.Vehicles
         private BlobConsumption _blobConsumption;
         private BlobHealth _blobHealth;
         private const int BlobLayer = Layers.Blob;
-        private ScoreSystem _scoreSystem;
 
         // Throttle: physics sorguları her frame değil, belirli aralıkla
         private float _aiUpdateTimer;
@@ -110,9 +108,6 @@ namespace BlobSurvivor.Entities.Vehicles
                     _blobConsumption = blob.GetComponent<BlobConsumption>();
                 }
             }
-
-            if (_scoreSystem == null)
-                _scoreSystem = FindAnyObjectByType<ScoreSystem>();
 
             if (_waypointCount > 0)
             {
