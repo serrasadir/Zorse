@@ -39,9 +39,33 @@ namespace BlobSurvivor.Systems
             if (CurrentScore > HighScore)
             {
                 HasNewHighScore = true;
-                HighScore = CurrentScore;
-                PlayerPrefs.SetInt(HighScoreKey, HighScore);
+                HighScore = CurrentScore; // diske run sonunda (her yemede PlayerPrefs'e yazılmasın)
             }
+        }
+
+        private void OnEnable()
+        {
+            GameEvents.OnGameOver += SaveHighScore;
+            GameEvents.OnRunComplete += SaveHighScoreOnWin;
+        }
+
+        private void OnDisable()
+        {
+            GameEvents.OnGameOver -= SaveHighScore;
+            GameEvents.OnRunComplete -= SaveHighScoreOnWin;
+            SaveHighScore();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) SaveHighScore();
+        }
+
+        private void SaveHighScoreOnWin(RunEndReason _) => SaveHighScore();
+
+        private void SaveHighScore()
+        {
+            if (HighScore > PlayerPrefs.GetInt(HighScoreKey, 0)) PlayerPrefs.SetInt(HighScoreKey, HighScore);
         }
 
         public void AddCoin(int amount, CoinSource source)
@@ -61,6 +85,7 @@ namespace BlobSurvivor.Systems
 
         public void ResetScore()
         {
+            SaveHighScore(); // run ana menüden terk edildiyse
             CurrentScore = 0;
             Coins = 0;
             _coinGainMultiplier = 1f;
