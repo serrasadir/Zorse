@@ -17,6 +17,9 @@ namespace BlobSurvivor.Entities.Enemies
         {
             if (enemy.BlobTransform == null || enemy.Data == null) return;
 
+            // StopMoving dönüşü de keser: temas halinde blob'a dönsün (kalkanlının dönüş tavanı geçerli).
+            enemy.FaceTowards(enemy.DirectionToBlob());
+
             if (_burstHitsRemaining > 0)
                 UpdateBurst(enemy);
             else
