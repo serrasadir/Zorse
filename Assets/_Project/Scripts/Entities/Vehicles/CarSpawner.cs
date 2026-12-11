@@ -77,8 +77,10 @@ namespace BlobSurvivor.Entities.Vehicles
         private void Start()
         {
             _pools = new ObjectPool<CarController>[_carPrefabs.Length];
+            // Prefab rastgele seçilir: tavanı paylaştırıp pay bırak, oyun sırasında Instantiate olmasın.
+            int perPrefab = Mathf.Max(_poolSize, Mathf.CeilToInt((float)_maxActive / Mathf.Max(1, _carPrefabs.Length)) + 2);
             for (int i = 0; i < _carPrefabs.Length; i++)
-                _pools[i] = new ObjectPool<CarController>(_carPrefabs[i], _poolSize, transform);
+                _pools[i] = new ObjectPool<CarController>(_carPrefabs[i], perPrefab, transform);
 
             _streetLines = new float[_gridBlockCount + 1];
             for (int i = 0; i <= _gridBlockCount; i++)

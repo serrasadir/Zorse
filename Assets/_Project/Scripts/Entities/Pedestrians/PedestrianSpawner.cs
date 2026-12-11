@@ -106,12 +106,14 @@ namespace BlobSurvivor.Entities.Pedestrians
         {
             if (PoolManager.Instance == null || _pedestrianPool == null) return;
 
+            // Tür rastgele seçilir: payla, tavan dolunca bile oyun sırasında Instantiate olmasın.
+            int perType = Mathf.CeilToInt((float)_maxActive / Mathf.Max(1, _pedestrianPool.Length)) + 3;
             foreach (PedestrianData data in _pedestrianPool)
             {
                 if (data == null || data.Prefab == null) continue;
                 PedestrianController prefabComponent = data.Prefab.GetComponent<PedestrianController>();
                 if (prefabComponent == null) continue;
-                _pools[data] = PoolManager.Instance.CreatePool(prefabComponent, 6);
+                _pools[data] = PoolManager.Instance.CreatePool(prefabComponent, perType);
             }
         }
 
