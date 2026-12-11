@@ -97,10 +97,11 @@ namespace BlobSurvivor.Core
         }
 
         // Restart: kamera ölüm noktasından kayarak / büyük blob uzaklığından inerek gelmesin, spawn'a oturur.
+        // Menünün yakın kadrajı (CinematicZoom < 1) korunur: oyun başlarken oradan yavaşça açılır.
         private void SnapToTarget(Data.CharacterData _)
         {
             if (_target == null) return;
-            _heightMultiplier = 1f;
+            _heightMultiplier = Mathf.Min(_heightMultiplier, 1f);
             _heldBossZoom = 0f;
             _followPosition = CalculatePosition(_target.position);
             transform.position = _followPosition;
