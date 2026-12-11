@@ -146,6 +146,7 @@ namespace BlobSurvivor.Entities.Weapons
                 Projectile misket = Pool.Get(origin, Quaternion.LookRotation(dir));
                 misket.SetVisualScale(VisualScale * MisketScale);
                 misket.Launch(Pool, dir, _misketDamage);
+                misket.IgnoreEnemy(enemy); // çarpma noktası vurulanın yüzeyinde: hepsi ona geri dönmesin
                 if (misket is FireworkProjectile fp) fp.SetCluster(0, 0f);
             }
         }

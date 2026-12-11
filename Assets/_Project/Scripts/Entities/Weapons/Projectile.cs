@@ -40,6 +40,7 @@ namespace BlobSurvivor.Entities.Weapons
         // Silahı değil havuzu tutar: restart'ta silah Destroy edilir, havuz (PoolManager) yaşamaya devam eder.
         private ObjectPool<Projectile> _pool;
         private float _elapsed;
+        private EnemyBase _ignoreEnemy; // içinde doğduğu düşman (misket) vurulmaz
 
         protected float Damage { get; private set; }
         protected ObjectPool<Projectile> Pool => _pool; // alt mermi (Bayram Gecesi misketi) aynı havuzdan
@@ -69,6 +70,7 @@ namespace BlobSurvivor.Entities.Weapons
             Damage = damage;
             _elapsed = 0f;
             _popTime = 0f;
+            _ignoreEnemy = null;
             transform.localScale = _baseScale * (_visualScale * PopScale);
             if (_trail != null)
             {
@@ -130,6 +132,9 @@ namespace BlobSurvivor.Entities.Weapons
                 _spinModel.Rotate(Vector3.right, _spinSpeed * dt, Space.Self);
         }
 
+        // Launch'tan sonra çağrılır (Launch sıfırlar).
+        public void IgnoreEnemy(EnemyBase enemy) => _ignoreEnemy = enemy;
+
         protected void KnockbackEnemy(EnemyBase enemy) => enemy.Knockback(Direction, _knockback);
 
         private bool CheckOverlap()
@@ -148,6 +153,7 @@ namespace BlobSurvivor.Entities.Weapons
             if (other.gameObject.layer == EnemyLayer)
             {
                 EnemyBase enemy = other.GetComponent<EnemyBase>();
+                if (enemy != null && enemy == _ignoreEnemy) return false;
                 if (enemy != null)
                 {
                     enemy.TakeDamage(Damage);
