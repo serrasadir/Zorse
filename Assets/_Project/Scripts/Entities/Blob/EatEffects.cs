@@ -22,7 +22,6 @@ namespace BlobSurvivor.Entities.Blob
         private void Awake()
         {
             _camera = FindAnyObjectByType<CameraController>();
-            _visual = GetComponent<BlobVisual>();
 
             EatCrumbs prefab = Resources.Load<EatCrumbs>("FX/EatCrumbs");
             if (prefab == null) return;
@@ -55,6 +54,8 @@ namespace BlobSurvivor.Entities.Blob
 
             Haptics.Impact(Haptic[i]);
             if (Shake[i] > 0f && _camera != null) _camera.Shake(Shake[i], 0.22f);
+            // BlobVisual run başında (ApplyCharacter) eklenir, Awake'te henüz yok.
+            if (_visual == null) _visual = GetComponent<BlobVisual>();
             if (_visual != null) _visual.Gulp(Gulp[i]);
 
             if (_crumbs == null) return;
