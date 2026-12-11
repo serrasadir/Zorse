@@ -102,13 +102,12 @@ namespace BlobSurvivor.UI
         {
             if (!_built) Build();
             if (!_castle || CastleMap.Instance == null) return;
-            Vector3 blob = MapRegions.BlobPosition;
-            ZoneGate next = ZoneGate.NextFor(blob);
-
             if (_map == null) return;
             _mapTimer -= Time.unscaledDeltaTime;
             if (_mapTimer > 0f) return;
             _mapTimer = MapInterval;
+            Vector3 blob = MapRegions.BlobPosition;
+            ZoneGate next = ZoneGate.NextFor(blob);
             _blobMarker.anchoredPosition = WorldToMap(blob);
             for (int i = 0; i < _gateMarkers.Length && i < ZoneGate.All.Count; i++)
             {
