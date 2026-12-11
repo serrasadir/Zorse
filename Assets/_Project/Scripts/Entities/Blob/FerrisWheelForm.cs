@@ -131,14 +131,16 @@ namespace BlobSurvivor.Entities.Blob
             if (_phase != Phase.None) Restore();
         }
 
-        private void ForceEnd(CharacterData _) => ForceEndNow();
+        // Restart: BlobVisual.Apply yüksekliği yeni karaktere göre zaten yazdı, eski run'ınki geri yazılmasın.
+        private void ForceEnd(CharacterData _) => ForceEndNow(restoreLift: false);
         private void ForceEndRun(RunEndReason _) => ForceEndNow();
+        private void ForceEndNow() => ForceEndNow(restoreLift: true);
 
-        private void ForceEndNow()
+        private void ForceEndNow(bool restoreLift)
         {
             if (_phase == Phase.None) return;
             if (_phase == Phase.Morph && Mathf.Approximately(Time.timeScale, 0f)) Time.timeScale = 1f;
-            Restore();
+            Restore(restoreLift);
         }
 
         private void StartForm()
@@ -314,7 +316,7 @@ namespace BlobSurvivor.Entities.Blob
             Restore();
         }
 
-        private void Restore()
+        private void Restore(bool restoreLift = true)
         {
             _phase = Phase.None;
             IsActive = false;
@@ -323,7 +325,7 @@ namespace BlobSurvivor.Entities.Blob
                 _form.gameObject.SetActive(false);
                 foreach (Renderer r in _formRenderers) if (r != null) r.enabled = true;
             }
-            if (_visual != null) _visual.Lift = _savedLift;
+            if (restoreLift && _visual != null) _visual.Lift = _savedLift;
             if (_controller != null) _controller.FormSpeedFactor = 1f;
             if (_camera != null) _camera.CinematicZoom = 1f;
         }
