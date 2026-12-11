@@ -45,6 +45,7 @@ namespace BlobSurvivor.Entities.Enemies
 
         private const float GroundLift = 0.17f;     // HeliShadow (0.15) üstü, z-fighting olmasın
         private const float BlastDuration = 0.4f;
+        private const int MaxVolley = 3;            // can %50 altında yaylım başına roket
         private const float RocketArcHeight = 1.5f;
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly Color RingColor = new Color(1f, 0.22f, 0.18f, 1f);
@@ -81,6 +82,9 @@ namespace BlobSurvivor.Entities.Enemies
             _block = new MaterialPropertyBlock();
             foreach (GameObject t in new[] { _rocketTemplate, _markerTemplate, _blastTemplate })
                 if (t != null) t.SetActive(false);
+            // En büyük yaylım baştan kurulur: savaş ortasında Instantiate olmasın.
+            if (_rocketTemplate != null && _markerTemplate != null && _blastTemplate != null)
+                for (int i = 0; i < MaxVolley; i++) _strikes.Add(CreateStrike());
         }
 
         private void OnEnable()
@@ -132,7 +136,7 @@ namespace BlobSurvivor.Entities.Enemies
         private void StartVolley(Transform blob)
         {
             float fraction = _enemy.MaxHealth > 0f ? _enemy.CurrentHealth / _enemy.MaxHealth : 1f;
-            int count = fraction > 0.75f ? 1 : fraction > 0.5f ? 2 : 3;
+            int count = fraction > 0.75f ? 1 : fraction > 0.5f ? 2 : MaxVolley;
 
             Vector3 velocity = _blobBody != null ? _blobBody.linearVelocity : Vector3.zero;
             velocity.y = 0f;
@@ -253,6 +257,13 @@ namespace BlobSurvivor.Entities.Enemies
             foreach (Strike s in _strikes)
                 if (!s.Active) return s;
 
+            Strike strike = CreateStrike();
+            _strikes.Add(strike);
+            return strike;
+        }
+
+        private Strike CreateStrike()
+        {
             if (_holder == null) _holder = new GameObject("HeliRocketFX").transform;
             var strike = new Strike
             {
@@ -266,7 +277,6 @@ namespace BlobSurvivor.Entities.Enemies
             strike.Wave = strike.Blast.transform.Find("Wave").GetComponent<Renderer>();
             strike.Flame = strike.Rocket.transform.Find("Flame");
             strike.Trail = strike.Rocket.GetComponentInChildren<TrailRenderer>(true);
-            _strikes.Add(strike);
             return strike;
         }
 
