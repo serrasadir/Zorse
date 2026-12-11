@@ -12,8 +12,12 @@ namespace BlobSurvivor.Systems
         private void Awake()
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
-            Instance = this;
-            if (transform.parent == null) DontDestroyOnLoad(gameObject); // child ise uyarı basar; tek sahne, gerekmiyor
+            Instance = this; // sahne başına bir tane: harita değişince havuzlar sahneyle birlikte yok olur
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
         }
 
         public ObjectPool<T> CreatePool<T>(T prefab, int initialSize) where T : MonoBehaviour
