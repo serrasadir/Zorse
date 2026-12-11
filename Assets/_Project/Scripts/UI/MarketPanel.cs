@@ -305,10 +305,10 @@ namespace BlobSurvivor.UI
         {
             switch (type)
             {
-                case MetaStatType.Speed: return Stacked("+%5 hareket hızı", meta.SpeedBonus * 100f, "%");
-                case MetaStatType.MaxHealth: return Stacked("+10 max can", meta.MaxHealthBonus, "");
-                case MetaStatType.MassGain: return Stacked("+%5 kütle", meta.MassGainBonus * 100f, "%");
-                case MetaStatType.CoinGain: return Stacked("+%5 coin", meta.CoinGainBonus * 100f, "%");
+                case MetaStatType.Speed: return Stacked($"+%{meta.SpeedBonusPerLevel * 100f:0} hareket hızı", meta.SpeedBonus * 100f, "%");
+                case MetaStatType.MaxHealth: return Stacked($"+{meta.MaxHealthBonusPerLevel:0} max can", meta.MaxHealthBonus, "");
+                case MetaStatType.MassGain: return Stacked($"+%{meta.MassGainBonusPerLevel * 100f:0} kütle", meta.MassGainBonus * 100f, "%");
+                case MetaStatType.CoinGain: return Stacked($"+%{meta.CoinGainBonusPerLevel * 100f:0} coin", meta.CoinGainBonus * 100f, "%");
                 case MetaStatType.XpMultiplier:
                     string xp = $"Kalıcı +%{meta.XpMultiplierBonusValue * 100f:0} XP";
                     return meta.XpMultiplierPurchased ? xp : $"{xp} · tek sefer";

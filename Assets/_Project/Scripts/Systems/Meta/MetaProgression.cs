@@ -100,6 +100,11 @@ namespace BlobSurvivor.Systems.Meta
         public float CoinGainBonus => CoinGainLevel * _coinGainBonusPerLevel;
         public float XpMultiplierBonus => XpMultiplierPurchased ? _xpMultiplierBonus : 0f;
         public float XpMultiplierBonusValue => _xpMultiplierBonus; // Market metni (alınmamışken de)
+        // Market metni: seviye başı artış (inspector'daki değer).
+        public float SpeedBonusPerLevel => _speedBonusPerLevel;
+        public float MaxHealthBonusPerLevel => _maxHealthBonusPerLevel;
+        public float MassGainBonusPerLevel => _massGainBonusPerLevel;
+        public float CoinGainBonusPerLevel => _coinGainBonusPerLevel;
 
         private void Awake()
         {
