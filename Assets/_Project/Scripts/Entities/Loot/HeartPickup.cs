@@ -71,7 +71,8 @@ namespace BlobSurvivor.Entities.Loot
 
         private void OnTriggerStay(Collider other)
         {
-            if (!other.CompareTag("Blob")) return;
+            // Blob'un iki collider'ı aynı adımda iki kez tetikleyebilir: ikincisi pasif kalbi yemesin.
+            if (!gameObject.activeInHierarchy || !other.CompareTag("Blob")) return;
 
             BlobHealth health = other.GetComponent<BlobHealth>();
             if (health == null) return;
