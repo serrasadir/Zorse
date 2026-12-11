@@ -3,8 +3,6 @@ using BlobSurvivor.Core;
 
 namespace BlobSurvivor.Entities.Blob
 {
-    public enum DamageType { Physical, Toxic, Chemical }
-
     public class BlobHealth : MonoBehaviour
     {
         [SerializeField] private float _maxHealth = 100f;
@@ -113,7 +111,7 @@ namespace BlobSurvivor.Entities.Blob
             BonusShield = Mathf.Min(cap, BonusShield + amount);
         }
 
-        public void TakeDamage(float amount, DamageType type = DamageType.Physical)
+        public void TakeDamage(float amount)
         {
             if (!IsAlive || amount <= 0f || Invulnerable || TemporarilyInvulnerable) return;
 
