@@ -52,7 +52,8 @@ namespace BlobSurvivor.Core
         private void OnRunStarted(Data.CharacterData _)
         {
             _windowTime = 0f; _windowFrames = 0; _lowStreak = 0;
-            if (Cap != 30) return;
+            // Giriş ekranı da bu olayı atar (EnterTitle, state Menu): sadece gerçek run sayılsın.
+            if (Cap != 30 || GameManager.Instance == null || !GameManager.Instance.IsPlaying) return;
             int runs = PlayerPrefs.GetInt(RunsKey, 0) + 1;
             if (runs >= RetryAfterRuns)
             {
