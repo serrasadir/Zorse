@@ -179,7 +179,7 @@ namespace BlobSurvivor.Core
             BlobSkills.ResetStatics();
             DestroyNow<DizzyStars>(blob); // tekme yıldızları
             RemoveComponent<SpeedTrail>(blob);
-            RemoveComponent<ArmorShield>(blob); // Zırh baloncuğu + dikenler (kalkan havuzunu ResetHealth sıfırlar)
+            DestroyNow<ArmorShield>(blob); // Zırh baloncuğu + dikenler (kalkan havuzunu ResetHealth sıfırlar)
 
             blob.GetComponent<BlobController>()?.ResetRunState();
             blob.GetComponent<BlobGrowth>()?.ResetGrowth();
