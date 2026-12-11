@@ -147,6 +147,30 @@ namespace BlobSurvivor.Entities.Enemies
             }
             _camera = Camera.main;
             _nextEncircleTime = _encircleFirstTime;
+            PrewarmPools();
+        }
+
+        // Dalga tablosundaki her türün (ve döndüğü türün) havuzu + kalbi sahne başında: tür ilk çıktığında
+        // savaş ortasında Instantiate olmasın.
+        private void PrewarmPools()
+        {
+            if (_waveController == null || _waveController.AllWaves == null || PoolManager.Instance == null) return;
+            foreach (WaveData wave in _waveController.AllWaves)
+            {
+                if (wave == null || wave.EnemyTypes == null) continue;
+                foreach (var entry in wave.EnemyTypes)
+                {
+                    Prewarm(entry.EnemyData);
+                    if (entry.EnemyData != null) Prewarm(entry.EnemyData.ReplacedBy);
+                }
+            }
+        }
+
+        private void Prewarm(EnemyData data)
+        {
+            if (data == null || data.Prefab == null || _pools.ContainsKey(data)) return;
+            EnsurePool(data);
+            Loot.HeartPickup.Prewarm(data.HeartPrefab);
         }
 
         private int Level => _growth != null ? _growth.CurrentLevel : 0;

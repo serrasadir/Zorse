@@ -28,6 +28,11 @@ namespace BlobSurvivor.Entities.Loot
         private Vector3 _basePosition;
         private float _age;
 
+        public static void Prewarm(HeartPickup prefab)
+        {
+            if (prefab != null && PoolManager.Instance != null) PoolManager.Instance.CreatePool(prefab, InitialPoolSize);
+        }
+
         public static void Spawn(HeartPickup prefab, Vector3 position)
         {
             if (prefab == null || PoolManager.Instance == null) return;
