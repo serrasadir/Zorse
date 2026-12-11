@@ -48,8 +48,6 @@ namespace BlobSurvivor.Entities.Blob
 
         private enum Phase { None, Morph, Rolling, Unmorph }
 
-        public static bool IsActive { get; private set; }
-
         private Phase _phase;
         private float _timer, _crushTimer, _dustTimer;
         private bool _sparked;
@@ -149,7 +147,6 @@ namespace BlobSurvivor.Entities.Blob
             EnsureForm();
             if (_form == null) return;
             _phase = Phase.Morph;
-            IsActive = true;
             _timer = 0f;
             _sparked = false;
             _yaw = _visual != null ? Quaternion.LookRotation(_visual.Forward).eulerAngles.y : 0f;
@@ -319,7 +316,6 @@ namespace BlobSurvivor.Entities.Blob
         private void Restore(bool restoreLift = true)
         {
             _phase = Phase.None;
-            IsActive = false;
             if (_form != null)
             {
                 _form.gameObject.SetActive(false);

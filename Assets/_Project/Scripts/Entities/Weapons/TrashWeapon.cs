@@ -73,7 +73,6 @@ namespace BlobSurvivor.Entities.Weapons
         private float BlobScale => _blobRoot != null ? _blobRoot.localScale.x : TinyBlobScale;
         private float SizeFactor => Mathf.Clamp(Mathf.Sqrt(BlobScale / TinyBlobScale), 1f, 3f);
         private float EffectiveRange => BlobScale * _bodyLocalRadius + _range;
-        public int Ammo => _ammo;
 
         public void Setup(Mesh[] meshes, Material material, float damage, float radius, float range, int ammoCap)
         {
