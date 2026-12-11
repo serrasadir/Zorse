@@ -28,8 +28,6 @@ namespace BlobSurvivor.Systems
         private const float CardChance = 0.25f;
         private const float GoToMin = 22f, GoToMax = 38f;
 
-        // Denge: görev coin'inin çarpanı (ölçümden sonra ayarlanır).
-        public static float CoinScale = 1f;
 
         public bool Active { get; private set; }
         public MissionType Type { get; private set; }
@@ -322,7 +320,7 @@ namespace BlobSurvivor.Systems
             Completed++;
 
             int minutes = Mathf.FloorToInt(_survivalTime / 60f);
-            int coins = Mathf.Max(1, Mathf.RoundToInt((CoinBase + CoinPerMinute * minutes) * CoinScale));
+            int coins = Mathf.Max(1, Mathf.RoundToInt(CoinBase + CoinPerMinute * minutes));
             _score?.AddCoin(coins, CoinSource.Mission);
 
             string bonus = GrantBonus();
