@@ -276,14 +276,20 @@ namespace BlobSurvivor.Systems.Meta
         // Koşul gerçekleşip skill açıldığında (id). UnlockTracker bandı gösterir.
         public event Action<string> SkillUnlocked;
 
-        public int GetStat(UnlockStat stat)
+        // Kayıtta stat adıyla durur; ReportStat her yemede çağrılır, enum.ToString() her seferinde string ayırmasın.
+        private static readonly string[] s_statKeys = Enum.GetNames(typeof(UnlockStat));
+        private static string StatKey(UnlockStat stat) => s_statKeys[(int)stat];
+
+        private UnlockStatValue FindStat(UnlockStat stat)
         {
-            if (_data.unlockStats == null) return 0;
-            string key = stat.ToString();
+            if (_data.unlockStats == null) return null;
+            string key = StatKey(stat);
             foreach (UnlockStatValue s in _data.unlockStats)
-                if (s.stat == key) return s.value;
-            return 0;
+                if (s.stat == key) return s;
+            return null;
         }
+
+        public int GetStat(UnlockStat stat) => FindStat(stat)?.value ?? 0;
 
         // Run içi en iyi değer: büyükse yazılır. Diske her seferinde yazılmaz (run sonu ya da açılışta kaydedilir).
         public void ReportStat(UnlockStat stat, int value)
@@ -304,9 +310,8 @@ namespace BlobSurvivor.Systems.Meta
         private void SetStat(UnlockStat stat, int value)
         {
             _data.unlockStats ??= new List<UnlockStatValue>();
-            string key = stat.ToString();
-            UnlockStatValue entry = _data.unlockStats.Find(s => s.stat == key);
-            if (entry == null) _data.unlockStats.Add(new UnlockStatValue { stat = key, value = value });
+            UnlockStatValue entry = FindStat(stat);
+            if (entry == null) _data.unlockStats.Add(new UnlockStatValue { stat = StatKey(stat), value = value });
             else entry.value = value;
         }
 
