@@ -6,7 +6,7 @@ using BlobSurvivor.Data;
 namespace BlobSurvivor.Systems.Meta
 {
     // B19 (GDD_v2.md §13): run içi event toplayan hafif katman — level-up seçimlerini ve
-    // run'ın nasıl bittiğini (ölüm/final boss/timeout) toplar, run bitince SaveSystem'e devreder.
+    // run'ın nasıl bittiğini (ölüm/final boss) toplar, run bitince SaveSystem'e devreder.
     public class RunAnalytics : MonoBehaviour
     {
         public static RunAnalytics Instance { get; private set; }

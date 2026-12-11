@@ -329,9 +329,7 @@ namespace BlobSurvivor.Core
             GameEvents.RaiseGameOver();
         }
 
-        // A17: final boss yutulunca ya da run-timeout'a ulaşılınca — normal GameOver'dan (ölüm)
-        // bilinçli olarak ayrı bir state. UI tarafı (B18/Sprint 5) OnRunComplete'i dinleyip
-        // kendi "run tamamlandı" ekranını gösterecek; bu issue sadece state/event kontratını kurar.
+        // Final boss yutulunca: ölümden (GameOver) ayrı state; sonuç ekranı OnRunComplete'i dinler.
         public void TriggerRunComplete(RunEndReason reason)
         {
             if (CurrentState != GameState.Playing) return;

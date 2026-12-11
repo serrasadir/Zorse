@@ -47,7 +47,7 @@ namespace BlobSurvivor.Core
         public static event Action OnEncirclement; // polis halkası etrafta doğdu
         public static event Action<string> OnWaveStarted; // WaveData.WaveName
         public static event Action<string, string> OnEnemyIntro; // tür run'da ilk kez doğdu: başlık, ipucu
-        // A17: run GameOver'dan (ölüm) ayrı olarak "başarıyla" kapanınca ateşlenir (final boss yutuldu / run-timeout).
+        // Run ölümden (GameOver) ayrı olarak başarıyla kapanınca ateşlenir (final boss yutuldu).
         public static event Action<RunEndReason> OnRunComplete;
 
         public static void RaiseBlobTierChanged(BlobTier tier)
