@@ -199,7 +199,7 @@ namespace BlobSurvivor.Core
             }
             else
             {
-                Note($"Coin {meta.Credit:N0} · karakterler {(meta.DevAllCharactersUnlocked ? "hepsi açık" : "kayıttaki")} · biten run {meta.CompletedRuns}", ref y, cw, s);
+                Note($"Coin {meta.Credit:N0} · karakterler {(meta.DevAllCharactersUnlocked ? "hepsi açık" : "kayıttaki")} · haritalar {(meta.DevAllMapsUnlocked ? "hepsi açık" : "kayıttaki")} · biten run {meta.CompletedRuns}", ref y, cw, s);
                 Note(_runSummary1, ref y, cw, s);
                 Note(_runSummary2, ref y, cw, s);
                 if (Btn(0, y, half, rowH, "+1.000 coin")) { meta.DevAddCredit(1000); _message = $"Coin {meta.Credit:N0}"; }
@@ -212,6 +212,12 @@ namespace BlobSurvivor.Core
                 {
                     if (_confirmReset) { meta.DevReset(); _message = "Kayıt sıfırlandı"; _confirmReset = false; }
                     else _confirmReset = true;
+                }
+                bool allMaps = meta.DevAllMapsUnlocked;
+                if (Btn(half + gap, y, half, rowH, allMaps ? "Haritaları kilitle" : "Tüm haritaları aç"))
+                {
+                    meta.DevSetAllMaps(!allMaps);
+                    _message = allMaps ? "Haritalar kilitli (sadece şehir)" : "Tüm haritalar açık";
                 }
                 y += rowH + gap;
             }

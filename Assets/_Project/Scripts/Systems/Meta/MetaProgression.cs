@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using BlobSurvivor.Core;
 using BlobSurvivor.Data;
 
@@ -33,6 +34,8 @@ namespace BlobSurvivor.Systems.Meta
         public List<PowerUpLevel> powerUps = new List<PowerUpLevel>(); // PowerUps kataloğu (id → seviye)
         public List<string> unlockedSkills = new List<string>();       // oynayarak açılan skiller (UpgradeData.Id)
         public List<UnlockStatValue> unlockStats = new List<UnlockStatValue>(); // açılma koşullarının ilerlemesi
+        public List<string> wonMaps = new List<string>(); // en az bir kez kazanılan haritalar (sahne adı; MapSelection kilitleri)
+        public bool devAllMaps; // DEV paneli: tüm haritalar açık
     }
 
     [Serializable]
@@ -127,12 +130,14 @@ namespace BlobSurvivor.Systems.Meta
         {
             GameEvents.OnGameOver += HandleGameOver;
             GameEvents.OnRunComplete += HandleRunComplete;
+            GameEvents.OnCharacterSelected += HandleRunStart;
         }
 
         private void OnDisable()
         {
             GameEvents.OnGameOver -= HandleGameOver;
             GameEvents.OnRunComplete -= HandleRunComplete;
+            GameEvents.OnCharacterSelected -= HandleRunStart;
         }
 
         // Ölümde %50, tamamlanan run'da %100 (GDD §8). Sonuç ekranı ve analitik de bunu kullanır.
@@ -141,7 +146,30 @@ namespace BlobSurvivor.Systems.Meta
 
         // Her biten run (ölüm de) sayılır — Dalcık 5 run sonra açılır (CharacterData.RequiredCompletedRuns).
         private void HandleGameOver() => FinishRun(won: false);
-        private void HandleRunComplete(RunEndReason reason) => FinishRun(won: true);
+        private void HandleRunComplete(RunEndReason reason)
+        {
+            RecordMapWin(SceneManager.GetActiveScene().name);
+            FinishRun(won: true);
+        }
+
+        private void HandleRunStart(CharacterData _) => _newMapWin = null;
+
+        private string _newMapWin; // bu run'da ilk kez kazanılan harita (oyun sonu "YENİ HARİTA!" bandı)
+
+        public bool IsMapWon(string map) => _data.wonMaps != null && _data.wonMaps.Contains(map);
+        public bool DevAllMapsUnlocked => _data.devAllMaps;
+
+        // Haritayı kazanıldı say; ilk kez kazanıldıysa true. Dinleyici sırası belirsiz: aynı run'da tekrar sorulursa yine true.
+        public bool RecordMapWin(string map)
+        {
+            if (string.IsNullOrEmpty(map)) return false;
+            _data.wonMaps ??= new List<string>();
+            if (_data.wonMaps.Contains(map)) return _newMapWin == map;
+            _data.wonMaps.Add(map);
+            _newMapWin = map;
+            Save();
+            return true;
+        }
 
         private void FinishRun(bool won)
         {
@@ -387,6 +415,14 @@ namespace BlobSurvivor.Systems.Meta
         }
 
         public bool DevAllCharactersUnlocked => _data.devAllCharacters;
+
+        // Haritalar: hepsi açık / sadece şehir (kazanma kayıtları silinir).
+        public void DevSetAllMaps(bool unlocked)
+        {
+            _data.devAllMaps = unlocked;
+            if (!unlocked) _data.wonMaps?.Clear();
+            Save();
+        }
 
         public void DevReset()
         {

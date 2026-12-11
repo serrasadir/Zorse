@@ -93,6 +93,33 @@ namespace BlobSurvivor.UI
                 UiKit.Text(face, title, 18f, Ink, UiKit.Font.Display);
                 UiKit.Text(face, body, 13f, Muted, UiKit.Font.Regular, wrap: true);
             }
+            MapsCard(list);
+        }
+
+        // Harita sırası ve açılma koşulları (MapSelection).
+        private static void MapsCard(RectTransform list)
+        {
+            RectTransform face = UiKit.Card(list, Cream, 18f);
+            UiKit.Column(face, 8f, 14f, 12f, 14f);
+            UiKit.Text(face, "Haritalar", 18f, Ink, UiKit.Font.Display);
+            UiKit.Text(face, "Sırayla açılır: bir haritayı bir kez kazanınca sıradaki açılır. Ana ekrandaki harita tuşuyla geçersin.",
+                13f, Muted, UiKit.Font.Regular, wrap: true);
+            for (int i = 0; i < MapSelection.Count; i++)
+            {
+                bool open = MapSelection.IsUnlocked(i);
+                RectTransform row = UiKit.Node(MapSelection.Label(i), face);
+                UiKit.Row(row, 8f);
+                RectTransform badge = UiKit.Node("Badge", row);
+                UiKit.Shape(badge, Circle, open ? Green : Ink);
+                UiKit.Size(badge, 26f, 26f);
+                UiKit.Place((RectTransform)UiKit.IconImage(badge, open ? "Check" : "Lock", 14f, open ? Color.white : Mustard).transform,
+                    new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(14f, 14f));
+                RectTransform lines = UiKit.Node("Lines", row);
+                UiKit.Column(lines, -2f, 0f, 0f, 0f, TextAnchor.MiddleLeft);
+                UiKit.Size(lines, flexW: 1f);
+                UiKit.Text(lines, $"{i + 1}. {MapSelection.Name(i)}", 15f, Ink);
+                UiKit.Text(lines, i == 0 ? "Baştan açık" : MapSelection.Requirement(i), 12f, open ? GreenText : Muted, UiKit.Font.Regular, wrap: true);
+            }
         }
 
         private void FillSkills(RectTransform list)

@@ -45,6 +45,8 @@ namespace BlobSurvivor.UI
         private TMP_Text _charName, _charDesc, _homeCoins, _profileName, _mapLabel;
         private Image[] _dots;
         private RectTransform _playFace;
+        private GameObject _playButton, _lockBox, _lockTag, _lockDim;
+        private TMP_Text _lockText, _lockProgress;
         private AvatarView _profileAvatar;
 
         // Karakterler sayfası
@@ -75,6 +77,14 @@ namespace BlobSurvivor.UI
                 AchievementTracker.Instance.Unavailable += OpenProfile;
             }
             EnterMenu();
+            if (MapSelection.ConsumePlayOnLoad()) StartCoroutine(PlayNextFrame());
+        }
+
+        // Harita OYNA ile yüklendiyse: geçiş perdesi kalkmadan run başlar (GameManager'ın Start'ı da çalışmış olsun).
+        private IEnumerator PlayNextFrame()
+        {
+            yield return null;
+            Play();
         }
 
         private void OnDestroy()
@@ -97,13 +107,17 @@ namespace BlobSurvivor.UI
             if (_hud != null) _hud.SetActive(false);
             transform.SetAsLastSibling();
             SetWorldHidden(true);
+            MapSelection.ClearPreview();
             ShowPage(Page.Home);
         }
+
+        private bool ShownMapLocked => !MapSelection.IsUnlocked(MapSelection.ShownIndex);
 
         private void Play()
         {
             CharacterData data = SelectedCharacter;
-            if (data == null || GameManager.Instance == null) return;
+            if (data == null || GameManager.Instance == null || ShownMapLocked) return;
+            if (MapSelection.ShownNeedsLoad) { MapSelection.LoadShownAndPlay(); return; } // run yeni sahnede başlar
             SetWorldHidden(false);
             _panel.SetActive(false);
             if (_hud != null) _hud.SetActive(true);
@@ -136,7 +150,7 @@ namespace BlobSurvivor.UI
                 _navBg[i].color = on ? Mustard : Color.clear;
                 _navText[i].color = _navIcon[i].color = on ? Ink : Cream;
             }
-            if (home) _backdrop.Show(MapSelection.CurrentIndex);
+            RefreshMap();
             if (page == Page.Guide) _guide.Show();
             if (page == Page.Profile) _profile.Show();
             Refresh();
@@ -216,6 +230,10 @@ namespace BlobSurvivor.UI
             blocker.raycastTarget = true;
 
             _backdrop = MenuBackdrop.Create(root);
+            RectTransform dim = UiKit.Stretch("LockDim", root); // kilitli harita önizlemesinde çizimin üstü kararır
+            UiKit.Solid(dim, Hex(0x2A1B3D, 0.28f));
+            dim.SetSiblingIndex(1);
+            _lockDim = dim.gameObject;
             _paper = UiKit.Stretch("Paper", root);
             UiKit.Solid(_paper, UiTheme.Paper);
             RectTransform safe = UiKit.Stretch("Safe", root);
@@ -350,6 +368,17 @@ namespace BlobSurvivor.UI
             _portrait.preserveAspect = true;
             UiKit.CircleButton(stage, "Forward", 48f, () => Step(1));
 
+            // Kilitli harita: kaidenin üstünde eğik "YAKINDA SENİN!" (düzen dışı).
+            RectTransform tag = UiKit.Node("LockTag", podium);
+            tag.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            UiKit.Place(tag, new Vector2(0.5f, 1f), new Vector2(0f, 6f), new Vector2(200f, 44f));
+            tag.localRotation = Quaternion.Euler(0f, 0f, 4f);
+            UiKit.Shape(tag, Round, Ink, 14f);
+            RectTransform tagFace = UiKit.Stretch(UiKit.Node("Face", tag), 3f, 6f, 3f, 3f);
+            UiKit.Shape(tagFace, Round, Tomato, 11f);
+            UiKit.Stretch(UiKit.Text(tagFace, "YAKINDA SENİN!", 20f, Color.white, UiKit.Font.Display, TextAlignmentOptions.Center).rectTransform);
+            _lockTag = tag.gameObject;
+
             RectTransform infoRow = UiKit.Node("InfoRow", home);
             UiKit.Row(infoRow, 0f, 0f, 0f, TextAnchor.UpperCenter);
             RectTransform info = UiKit.Card(infoRow, Cream, 18f);
@@ -377,18 +406,69 @@ namespace BlobSurvivor.UI
             UiKit.Size(bottom, h: 88f);
             if (MapSelection.CanSwitch)
             {
-                Button map = UiKit.Button(bottom, Cream, MapSelection.Switch, out RectTransform mapFace, 20f, 3f, 5f, "MapButton");
+                Button map = UiKit.Button(bottom, Cream, SwitchMap, out RectTransform mapFace, 20f, 3f, 5f, "MapButton");
                 UiKit.Size(map, 100f);
                 UiKit.Column(mapFace, 0f, 4f, 8f, 6f, TextAnchor.MiddleCenter).childForceExpandWidth = false;
                 UiKit.IconImage(mapFace, "Map", 26f, Ink);
-                _mapLabel = UiKit.Text(mapFace, MapSelection.CurrentLabel, 12f, Ink, UiKit.Font.Body, TextAlignmentOptions.Center);
+                _mapLabel = UiKit.Text(mapFace, MapSelection.ShownLabel, 12f, Ink, UiKit.Font.Body, TextAlignmentOptions.Center);
                 UiKit.Text(mapFace, "değiştir", 10f, Faint, UiKit.Font.Regular, TextAlignmentOptions.Center);
             }
             Button play = UiKit.LabelButton(bottom, "OYNA", 44f, Mustard, Ink, Play, out TMP_Text playLabel, 22f, 7f, UiKit.Font.Display);
             playLabel.characterSpacing = 4f;
             UiKit.Size(play, flexW: 1f);
             _playFace = (RectTransform)playLabel.transform.parent;
+            _playButton = play.gameObject;
+            BuildLockBox(bottom);
             return home;
+        }
+
+        // OYNA'nın yerinde: kilit, koşul, ilerleme (maket: Ana ekran → harita tuşu).
+        private RectTransform _lockFill;
+
+        private void BuildLockBox(RectTransform parent)
+        {
+            RectTransform box = UiKit.Card(parent, Hex(0xE2D6C2), 22f, 3f, 7f, "LockBox");
+            UiKit.Size(box.parent, flexW: 1f);
+            UiKit.Row(box, 10f, 12f, 0f, TextAnchor.MiddleLeft);
+            RectTransform badge = UiKit.Node("Badge", box);
+            UiKit.Shape(badge, Circle, Ink);
+            UiKit.Size(badge, 46f, 46f);
+            Image icon = UiKit.IconImage(badge, "Lock", 22f, Mustard);
+            UiKit.Place((RectTransform)icon.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(22f, 22f));
+
+            RectTransform lines = UiKit.Node("Lines", box);
+            UiKit.Column(lines, 2f, 0f, 0f, 0f, TextAnchor.MiddleLeft);
+            UiKit.Size(lines, flexW: 1f);
+            UiKit.Text(lines, "KİLİTLİ", 20f, Ink, UiKit.Font.Display);
+            _lockText = UiKit.Text(lines, "", 12f, Hex(0x3E2F52), UiKit.Font.Body, wrap: true);
+            _lockFill = UiKit.Bar(lines, 7f, Hex(0xF6E7C8), Green);
+            _lockProgress = UiKit.Text(box, "0/1", 13f, Ink, UiKit.Font.Body, TextAlignmentOptions.Right);
+            _lockBox = box.parent.gameObject;
+        }
+
+        private void SwitchMap()
+        {
+            MapSelection.Switch();
+            RefreshMap();
+        }
+
+        // Gösterilen harita: arka plan, etiket; kilitliyse perde + YAKINDA SENİN! + OYNA yerine kilit kutusu.
+        private void RefreshMap()
+        {
+            if (!_built) return;
+            int map = MapSelection.ShownIndex;
+            bool home = _page == Page.Home;
+            bool locked = ShownMapLocked;
+            if (home) _backdrop.Show(map);
+            _lockDim.SetActive(home && locked);
+            _lockTag.SetActive(locked);
+            _lockBox.SetActive(locked);
+            _playButton.SetActive(!locked);
+            if (_mapLabel != null) _mapLabel.text = MapSelection.ShownLabel;
+            if (!locked) return;
+            _lockText.text = MapSelection.Requirement(map);
+            _lockProgress.text = "0/1"; // koşul tek kazanma: kilitliyken hep 0
+            UiKit.SetBar(_lockFill, 0.04f);
         }
 
         public Sprite DefaultPortrait => _characters != null && _characters.Length > 0 && _characters[0] != null ? _characters[0].Icon : null;
@@ -403,7 +483,7 @@ namespace BlobSurvivor.UI
             _charDesc.text = c.Description;
             for (int i = 0; i < _dots.Length; i++)
                 _dots[i].color = i == _selected ? Tomato : IsUnlocked(_characters[i]) ? Track : Hex(0xE9DCC4, 0.6f);
-            if (_mapLabel != null) _mapLabel.text = MapSelection.CurrentLabel;
+            RefreshMap();
         }
 
         private void RefreshProfile()

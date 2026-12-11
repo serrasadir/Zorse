@@ -26,7 +26,8 @@ namespace BlobSurvivor.UI
         private CanvasGroup _group;
         private RectTransform _content;
         private TMP_Text _title, _titleDrop, _subtitle, _score, _time, _best, _level, _creditLine, _credit, _note, _unlockHead;
-        private GameObject _record, _confetti, _unlockCard;
+        private GameObject _record, _confetti, _unlockCard, _mapBanner;
+        private TMP_Text _mapBannerText;
         private Image _portrait;
         private RectTransform _unlockList;
         private Button _menuButton, _replayButton;
@@ -89,7 +90,11 @@ namespace BlobSurvivor.UI
             _record.SetActive(score != null && score.HasNewHighScore);
             _creditLine.text = $"Toplanan {coins:N0} · kasaya %{(won ? 100 : 50)}";
             _note.text = won ? "Kazandığın için coin'lerin hepsi kasaya girdi" : "Ölünce coin'in yarısı kasaya girer, kazanınca hepsi";
+            int newMap = won ? MapSelection.UnlockedByWin() : -1;
+            _mapBanner.SetActive(newMap >= 0);
+            if (newMap >= 0) _mapBannerText.text = $"{MapSelection.Name(newMap)} açıldı · ana ekrandan seç";
             FillUnlocks();
+            if (newMap >= 0) _unlockCard.SetActive(false); // yer açılsın: yeni harita daha önemli
             SetCounters(0f);
 
             SetButtonsInteractable(false);
@@ -247,6 +252,7 @@ namespace BlobSurvivor.UI
             _portrait = UiKit.Shape(p, null, Color.white);
             _portrait.preserveAspect = true;
 
+            BuildMapBanner();
             BuildScoreCard();
             BuildUnlockCard();
             UiKit.Spacer(_content);
@@ -254,13 +260,30 @@ namespace BlobSurvivor.UI
             RectTransform buttons = UiKit.Node("Buttons", _content);
             HorizontalLayoutGroup row = UiKit.Row(buttons, 10f);
             row.childForceExpandHeight = true;
-            UiKit.Size(buttons, h: 66f);
+            UiKit.Size(buttons, h: 66f, flexH: 0f); // boşluğu Spacer alsın
             _menuButton = UiKit.LabelButton(buttons, "ANA MENÜ", 15f, Cream, Ink, ReturnToMenu, out _, 20f, 5f);
             _menuButton.name = "MenuButton";
             UiKit.Size(_menuButton, 120f);
             _replayButton = UiKit.LabelButton(buttons, "TEKRAR OYNA", 30f, Mustard, Ink, Restart, out _, 20f, 6f, UiKit.Font.Display);
             _replayButton.name = "ReplayButton";
             UiKit.Size(_replayButton, flexW: 1f);
+        }
+
+        // Kazanınca sıradaki harita ilk kez açıldıysa: YENİ HARİTA! bandı.
+        private void BuildMapBanner()
+        {
+            RectTransform card = UiKit.Card(_content, Mustard, 18f, 3f, 5f, "MapBanner");
+            _mapBanner = card.parent.gameObject;
+            UiKit.Row(card, 10f, 12f, 8f);
+            RectTransform badge = UiKit.Node("Badge", card);
+            UiKit.Shape(badge, Circle, Ink);
+            UiKit.Size(badge, 44f, 44f);
+            UiKit.Place((RectTransform)UiKit.IconImage(badge, "Map", 24f, Mustard).transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(24f, 24f));
+            RectTransform lines = UiKit.Node("Lines", card);
+            UiKit.Column(lines, -2f, 0f, 0f, 0f, TextAnchor.MiddleLeft);
+            UiKit.Size(lines, flexW: 1f);
+            UiKit.Text(lines, "YENİ HARİTA!", 24f, Ink, UiKit.Font.Display);
+            _mapBannerText = UiKit.Text(lines, "", 13f, Ink, UiKit.Font.Body);
         }
 
         private void BuildScoreCard()
