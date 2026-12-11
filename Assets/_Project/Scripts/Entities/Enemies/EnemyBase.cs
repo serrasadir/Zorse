@@ -26,8 +26,6 @@ namespace BlobSurvivor.Entities.Enemies
         private static int s_walkMask = -1;
 
         public event System.Action<EnemyBase> OnDeath;
-        // Oyuncunun düşmana gerçekten işlettiği hasar. Kilitli final boss'ta boşa giden sayılmaz.
-        public static event System.Action<float> OnDamageDealt;
 
         public EnemyData Data => _data;
         public Transform BlobTransform { get; private set; }
@@ -1026,7 +1024,6 @@ namespace BlobSurvivor.Entities.Enemies
             if (_isDead) return;
             amount *= FrontShieldFactor();
 
-            float before = _currentHealth;
             _currentHealth -= amount;
             if (_healthBar != null && MaxHealth > 0f) _healthBar.SetRatio(_currentHealth / MaxHealth);
             if (_flashRenderers != null && _flashRenderers.Length > 0) _flashTime = 0f;
@@ -1043,9 +1040,6 @@ namespace BlobSurvivor.Entities.Enemies
                     Die();
                 }
             }
-
-            float dealt = before - Mathf.Max(_currentHealth, 0f);
-            if (dealt > 0f) OnDamageDealt?.Invoke(dealt);
         }
 
         // FinalBossController, HP eşiği altına inince bunu true yapar — yenebilir faza geçiş.
@@ -1091,7 +1085,6 @@ namespace BlobSurvivor.Entities.Enemies
         {
             massReward = 0f;
             if (_isDead || _data == null || IsBoss) return false;
-            OnDamageDealt?.Invoke(Mathf.Max(_currentHealth, 0f));
             _currentHealth = 0f;
             if (crumbs && _flashRenderers != null && _flashRenderers.Length > 0)
                 DeathFx.Play(_flashRenderers[0].bounds, _data.CrumbColorA, _data.CrumbColorB, _data.IsElite);
