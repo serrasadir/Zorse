@@ -44,6 +44,12 @@ namespace BlobSurvivor.Entities.Enemies
         private BlobGrowth _blobGrowth;
         private ScoreSystem _scoreSystem;
         private IEnemyState _currentState;
+        // Durum örnekleri düşman başına bir kez (her geçişte new ayırmasın); her durum Enter'da kendini sıfırlar.
+        public readonly PatrolState Patrol = new PatrolState();
+        public readonly ChaseState Chase = new ChaseState();
+        public readonly AttackState Attack = new AttackState();
+        public readonly RangedAttackState RangedAttack = new RangedAttackState();
+        public readonly DashState Dash = new DashState();
         private float _currentHealth;
         private EnemyHealthBar _healthBar; // sadece polis/elit prefab'ında var
 
@@ -273,7 +279,7 @@ namespace BlobSurvivor.Entities.Enemies
             }
 
             UpdateBlobCollision();
-            ChangeState(new PatrolState());
+            ChangeState(Patrol);
         }
 
         private void UpdateBlobCollision()
@@ -883,7 +889,7 @@ namespace BlobSurvivor.Entities.Enemies
         {
             _alertUntil = Mathf.Max(_alertUntil, Time.time + duration);
             _canSeeBlobCached = true;
-            ChangeState(new ChaseState());
+            ChangeState(Chase);
         }
 
         // Elit/boss'ta EnemyData.AttackRange bilinçli bir "menzil/alan saldırısı" değeridir, olduğu gibi

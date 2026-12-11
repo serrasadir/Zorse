@@ -23,19 +23,19 @@ namespace BlobSurvivor.Entities.Enemies
             if (aiTick && dashRange > 0f && Time.time >= enemy.NextDashTime && !enemy.IsStunned
                 && sqrDist <= dashRange * dashRange && sqrDist > attackRange * attackRange && enemy.HasLineOfSightToBlob())
             {
-                enemy.ChangeState(new DashState());
+                enemy.ChangeState(enemy.Dash);
                 return;
             }
             if (sqrDist <= attackRange * attackRange)
             {
                 // Menzilli düşman, arada bina varsa ateş etmek yerine yürümeye devam eder.
                 if (enemy.Data.AttackType != EnemyAttackType.Ranged)
-                    enemy.ChangeState(new AttackState());
+                    enemy.ChangeState(enemy.Attack);
                 else if (aiTick && enemy.HasLineOfSightToBlob())
-                    enemy.ChangeState(new RangedAttackState());
+                    enemy.ChangeState(enemy.RangedAttack);
             }
             else if (!enemy.CanSeeBlob())
-                enemy.ChangeState(new PatrolState());
+                enemy.ChangeState(enemy.Patrol);
         }
 
         public void Exit(EnemyBase enemy) { }

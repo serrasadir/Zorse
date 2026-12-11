@@ -58,7 +58,7 @@ namespace BlobSurvivor.Entities.Enemies
         private static void End(EnemyBase enemy)
         {
             enemy.NextDashTime = Time.time + (enemy.Data != null ? enemy.Data.DashCooldown : 3f);
-            enemy.ChangeState(new ChaseState());
+            enemy.ChangeState(enemy.Chase);
         }
 
         public void Exit(EnemyBase enemy) { }

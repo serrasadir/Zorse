@@ -28,7 +28,7 @@ namespace BlobSurvivor.Entities.Enemies
             float sqrDist = enemy.FlatSqrDistanceToBlob();
             float leaveRange = enemy.EffectiveAttackRange() * 1.2f;
             if (sqrDist > leaveRange * leaveRange)
-                enemy.ChangeState(new ChaseState());
+                enemy.ChangeState(enemy.Chase);
         }
 
         private void UpdateCooldown(EnemyBase enemy)

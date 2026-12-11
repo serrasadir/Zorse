@@ -57,7 +57,7 @@ namespace BlobSurvivor.Entities.Enemies
             if (!aiTick) return;
 
             if (!CanKeepAiming(enemy))
-                enemy.ChangeState(new ChaseState());
+                enemy.ChangeState(enemy.Chase);
             else if (Time.time >= enemy.NextRangedAttackTime)
                 BeginTracking(enemy);
         }
@@ -66,7 +66,7 @@ namespace BlobSurvivor.Entities.Enemies
         {
             if (aiTick && !CanKeepAiming(enemy))
             {
-                enemy.ChangeState(new ChaseState());
+                enemy.ChangeState(enemy.Chase);
                 return;
             }
 

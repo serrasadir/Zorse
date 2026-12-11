@@ -24,7 +24,7 @@ namespace BlobSurvivor.Entities.Enemies
             }
 
             if (enemy.CanSeeBlob())
-                enemy.ChangeState(new ChaseState()); // yiyebilecek boyda olsan da kaçmaz, saldırır
+                enemy.ChangeState(enemy.Chase); // yiyebilecek boyda olsan da kaçmaz, saldırır
         }
 
         public void Exit(EnemyBase enemy) { }
