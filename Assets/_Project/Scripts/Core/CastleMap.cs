@@ -24,8 +24,6 @@ namespace BlobSurvivor.Core
         public static CastleMap Instance { get; private set; }
         public string MinimapResource => _minimap;
 
-        public float Side => _side;
-        public float Half => _half;
         public Vector3 Keep => new Vector3(_keep.x, 0f, _keep.y);
 
         // Küçük haritanın kapsadığı dünya dikdörtgeni (x0, z0, x1, z1): oyun alanı + yanlardan biraz pay.

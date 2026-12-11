@@ -14,8 +14,6 @@ namespace BlobSurvivor.Core
         private const float SideMargin = 1.2f;
 
         public static bool Active => s_lines != null && s_lines.Length > 0;
-        public static float Side => s_side;
-        public static int ZoneCount => Active ? s_lines.Length + 1 : 1;
 
         public static void Set(float[] zLines, float side)
         {
@@ -38,15 +36,6 @@ namespace BlobSurvivor.Core
             foreach (float z in s_lines)
                 if (p.z > z) zone++;
             return zone;
-        }
-
-        // Bu bölgenin kuzey sınırı (son bölgede yok).
-        public static bool TryGetExitLine(int zone, out float z)
-        {
-            z = 0f;
-            if (!Active || zone < 0 || zone >= s_lines.Length) return false;
-            z = s_lines[zone];
-            return true;
         }
 
         public static Vector3 BlobPosition
