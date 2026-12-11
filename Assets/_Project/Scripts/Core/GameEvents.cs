@@ -21,7 +21,8 @@ namespace BlobSurvivor.Core
         public static event Action OnVehicleEaten;                   // hareketli araba yutuldu
         public static event Action OnPedestrianEaten;                // yaya yutuldu
         public static event Action OnGasKill;                        // Sindirim Gazı bir düşmanı öldürdü
-        public static event Action OnEnemySlipped;                   // Kaygan Zemin bir düşmanı kaydırdı
+        public static event Action<EnemyData> OnEnemySlipped;        // Kaygan Zemin bir düşmanı kaydırdı
+        public static event Action<string, BlobTier> OnBigObjectEaten; // Large+ obje yutuldu (ad, tier; rozet: sur, kontrol noktası)
         public static event Action<string> OnSkillUnlocked;          // oynayarak açılan skill (görünen ad)
         public static event Action<string, string> OnTransformation; // özel dönüşüm başladı: başlık, alt satır
         public static event Action OnGameOver;
@@ -66,7 +67,8 @@ namespace BlobSurvivor.Core
         public static void RaiseVehicleEaten() => OnVehicleEaten?.Invoke();
         public static void RaisePedestrianEaten() => OnPedestrianEaten?.Invoke();
         public static void RaiseGasKill() => OnGasKill?.Invoke();
-        public static void RaiseEnemySlipped() => OnEnemySlipped?.Invoke();
+        public static void RaiseEnemySlipped(EnemyData data) => OnEnemySlipped?.Invoke(data);
+        public static void RaiseBigObjectEaten(string name, BlobTier tier) => OnBigObjectEaten?.Invoke(name, tier);
         public static void RaiseSkillUnlocked(string name) => OnSkillUnlocked?.Invoke(name);
         public static void RaiseTransformation(string title, string sub) => OnTransformation?.Invoke(title, sub);
         public static void RaiseGameOver() => OnGameOver?.Invoke();

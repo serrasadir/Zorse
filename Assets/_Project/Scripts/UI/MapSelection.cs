@@ -33,6 +33,7 @@ namespace BlobSurvivor.UI
 
         public static string Label(int i) => Labels[i];
         public static string Name(int i) => Names[i];
+        public static string SceneName(int i) => Order[i];
 
         public static bool IsUnlocked(int i)
         {

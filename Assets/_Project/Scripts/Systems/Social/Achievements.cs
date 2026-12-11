@@ -31,7 +31,24 @@ namespace BlobSurvivor.Systems.Social
         public const string Cars = "lnc_cars";                      // Trafik Rahatladı
         public const string Coins = "lnc_coins";                    // Kumbara Patladı
 
-        public const int Count = 27; // yukarıdakiler + 5 karakter rozeti; App Store Connect'teki sayı
+        // Haritaya özel (şehir rozetleri: Tank, Helikopter, Çevik kuvvet, Motorlu polis, Robot köpek, Islak Zemin)
+        public const string Dragon = "lnc_dragon";                  // Ejderha Kebabı (Crownreach)
+        public const string CastleWall = "lnc_castle_wall";         // Kale Kapısı Açık (Crownreach)
+        public const string Carts = "lnc_carts";                    // Saman Alerjisi (Crownreach)
+        public const string Gunship = "lnc_gunship";                // Gelecek Lezzetli (Vesper Coil)
+        public const string Checkpoint = "lnc_checkpoint";          // Kontrol Ettik, Yedik (Vesper Coil)
+        public const string HoverCars = "lnc_hover_cars";           // Uçan Atıştırmalık (Vesper Coil)
+        public const string WorldTour = "lnc_world_tour";           // Dünya Turu
+
+        // Gizli sürprizler + zorlar
+        public const string LastBite = "lnc_last_bite";             // Son Lokma (gizli)
+        public const string Statue = "lnc_statue";                  // Heykel Kesildin (gizli)
+        public const string Combo = "lnc_combo";                    // Toplu Taşıma (gizli)
+        public const string Flawless = "lnc_flawless";              // Dokunulmaz
+        public const string NoPedestrians = "lnc_no_pedestrians";   // Yaya Dostu
+        public const string OneWeapon = "lnc_one_weapon";           // Tek Silah
+
+        public const int Count = 40; // yukarıdakiler + 5 karakter rozeti; App Store Connect'teki sayı
 
         // Karakterle kazanma rozetleri: CharacterData.SaveId → id.
         public static string WinWith(string saveId) => string.IsNullOrEmpty(saveId) ? null : "lnc_win_" + saveId.ToLowerInvariant();
@@ -45,6 +62,13 @@ namespace BlobSurvivor.Systems.Social
         public const int PedestriansTarget = 1000;
         public const int CarsTarget = 500;
         public const int CoinsTarget = 100000;
+        public const int CartsTarget = 50;
+        public const int HoverCarsTarget = 200;
+        public const float LastBiteHealth = 0.1f;   // kazanırken can oranı (altı)
+        public const int StatueSeconds = 60;        // kıpırdamadan
+        public const float StatueMoveSqr = 0.25f;   // 0.5 birimden fazla gitmek kıpırdamak sayılır
+        public const int ComboCount = 10;           // ComboSeconds içinde devrilen düşman
+        public const float ComboSeconds = 1f;
     }
 
     public static class Leaderboards

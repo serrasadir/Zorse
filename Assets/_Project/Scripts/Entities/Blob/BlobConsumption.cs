@@ -197,6 +197,7 @@ namespace BlobSurvivor.Entities.Blob
             Skills?.OnAte(kind, consumable.RequiredTier);
             Core.GameEvents.RaiseBlobAte(consumable.RequiredTier);
             if (pedestrian) Core.GameEvents.RaisePedestrianEaten();
+            else if (consumable.RequiredTier >= BlobTier.Large) Core.GameEvents.RaiseBigObjectEaten(obj.name, consumable.RequiredTier);
             _blobGrowth.PunchScale(consumable.RequiredTier);
 
             _scoreSystem?.AddScore(consumable.Data.ScoreValue);

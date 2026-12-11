@@ -15,7 +15,7 @@ namespace BlobSurvivor.Systems.Social
     {
         public List<string> unlocked = new List<string>();
         public List<string> wonWith = new List<string>(); // kazanılan karakterler (CharacterData.SaveId)
-        public int pedestrians, cars, coins, gasKills, slips;
+        public int pedestrians, cars, coins, gasKills, slips, carts, hoverCars;
         public long bestWinCentis; // en hızlı kazanma (salise), 0 = yok
     }
 
@@ -39,8 +39,14 @@ namespace BlobSurvivor.Systems.Social
         // Run içi
         private string _character;
         private int _policeEaten;
-        private float _lastHealth = -1f, _lastDamageTime;
-        private bool _runEnded;
+        private float _lastHealth = -1f, _lastHealthRatio = 1f, _lastDamageTime;
+        private bool _runEnded, _wonThisRun, _tookDamage;
+        private int _pedestriansThisRun;
+        private Transform _blob;
+        private Vector3 _stillAnchor;
+        private float _stillSince;
+        private readonly float[] _defeatTimes = new float[Achievements.ComboCount]; // son devrilenlerin zamanı (halka)
+        private int _defeatIndex;
 
         private static bool s_sceneHooked;
 
@@ -72,6 +78,7 @@ namespace BlobSurvivor.Systems.Social
             _characters = lobby != null ? lobby.Characters : null;
             if (MetaProgression.Instance != null) MetaProgression.Instance.Changed += CheckAllCharacters;
             CheckAllCharacters();
+            if (MapsWon() >= MapSelection.Count) Unlock(Achievements.WorldTour); // güncellemeden önce kazanılmış haritalar
             _service.Authenticate(OnAuthenticated);
         }
 
@@ -100,6 +107,7 @@ namespace BlobSurvivor.Systems.Social
             GameEvents.OnUpgradeApplied += OnUpgradeApplied;
             GameEvents.OnTransformation += OnTransformation;
             GameEvents.OnVehicleEaten += OnVehicleEaten;
+            GameEvents.OnBigObjectEaten += OnBigObjectEaten;
             GameEvents.OnPedestrianEaten += OnPedestrianEaten;
             GameEvents.OnGameOver += OnGameOver;
             GameEvents.OnRunComplete += OnRunComplete;
@@ -118,6 +126,7 @@ namespace BlobSurvivor.Systems.Social
             GameEvents.OnUpgradeApplied -= OnUpgradeApplied;
             GameEvents.OnTransformation -= OnTransformation;
             GameEvents.OnVehicleEaten -= OnVehicleEaten;
+            GameEvents.OnBigObjectEaten -= OnBigObjectEaten;
             GameEvents.OnPedestrianEaten -= OnPedestrianEaten;
             GameEvents.OnGameOver -= OnGameOver;
             GameEvents.OnRunComplete -= OnRunComplete;
@@ -148,6 +157,9 @@ namespace BlobSurvivor.Systems.Social
                 case Achievements.GasKills: return _data.gasKills;
                 case Achievements.SlipDogs: return _data.slips;
                 case Achievements.WinAll: return _data.wonWith.Count;
+                case Achievements.Carts: return _data.carts;
+                case Achievements.HoverCars: return _data.hoverCars;
+                case Achievements.WorldTour: return MapsWon();
                 default: return -1;
             }
         }
@@ -197,19 +209,35 @@ namespace BlobSurvivor.Systems.Social
             GameObject blob = GameObject.FindWithTag("Blob");
             BlobHealth health = blob != null ? blob.GetComponent<BlobHealth>() : null;
             _lastHealth = health != null ? health.CurrentHealth : -1f;
+            _lastHealthRatio = 1f;
             _lastDamageTime = 0f;
             _runEnded = false;
+            _tookDamage = false;
+            _pedestriansThisRun = 0;
+            _blob = blob != null ? blob.transform : null;
+            _stillAnchor = _blob != null ? _blob.position : Vector3.zero;
+            _stillSince = 0f;
+            Array.Fill(_defeatTimes, float.NegativeInfinity);
+            _defeatIndex = 0;
+            _wonThisRun = false;
         }
 
         private void OnHealthChanged(float current, float max)
         {
-            if (_lastHealth >= 0f && current < _lastHealth - 0.01f) _lastDamageTime = SurvivalTime;
+            if (_lastHealth >= 0f && current < _lastHealth - 0.01f) { _lastDamageTime = SurvivalTime; _tookDamage = true; }
             _lastHealth = current;
+            _lastHealthRatio = max > 0f ? current / max : 1f;
         }
 
         private void OnSurvivalTime(float t)
         {
             if (t - _lastDamageTime >= Achievements.NoDamageSeconds) Unlock(Achievements.NoDamage);
+            if (_blob != null)
+            {
+                Vector3 p = _blob.position;
+                if ((p - _stillAnchor).sqrMagnitude > Achievements.StatueMoveSqr) { _stillAnchor = p; _stillSince = t; }
+                else if (t - _stillSince >= Achievements.StatueSeconds) Unlock(Achievements.Statue);
+            }
         }
 
         private void OnTierChanged(BlobTier tier)
@@ -220,25 +248,60 @@ namespace BlobSurvivor.Systems.Social
         private void OnEnemyDefeated(EnemyData data, bool eaten)
         {
             if (data == null) return;
-            if (data.PreventConsumption) // boss; helikopter OnFinalBossConsumed'da
+            // Toplu Taşıma: halkadaki en eski devrilme ComboSeconds içindeyse son ComboCount düşman o sürede gitti.
+            float now = SurvivalTime;
+            _defeatTimes[_defeatIndex] = now;
+            _defeatIndex = (_defeatIndex + 1) % _defeatTimes.Length;
+            if (now - _defeatTimes[_defeatIndex] <= Achievements.ComboSeconds) Unlock(Achievements.Combo);
+            // Boss, köpek ve özel polis rozetleri şehre özel; Karakol Kahvaltısı her haritanın polisini sayar.
+            bool city = MapTheme.Kind == MapKind.City;
+            if (data.PreventConsumption) // boss; final boss OnFinalBossConsumed'da
             {
-                if (!data.RequiresConsumptionToDie) Unlock(Achievements.Tank);
+                if (city && !data.RequiresConsumptionToDie) Unlock(Achievements.Tank);
                 return;
             }
             if (!eaten) return;
-            if (data.IsSwarm) { Unlock(Achievements.RobotDog); return; }
+            if (data.IsSwarm) { if (city) Unlock(Achievements.RobotDog); return; }
 
             if (++_policeEaten >= Achievements.PoliceFeastTarget) Unlock(Achievements.PoliceFeast);
+            if (!city) return;
             if (data.FrontShieldHalfAngle > 0f) Unlock(Achievements.RiotPolice);
             if (data.DashRange > 0f) Unlock(Achievements.MotorPolice);
         }
 
-        private void OnFinalBossConsumed() => Unlock(Achievements.Helicopter);
+        private void OnFinalBossConsumed() =>
+            Unlock(MapTheme.Kind == MapKind.Medieval ? Achievements.Dragon
+                : MapTheme.Kind == MapKind.Future ? Achievements.Gunship : Achievements.Helicopter);
 
         private void OnGasKill() => Count(ref _data.gasKills, Achievements.GasKillsTarget, Achievements.GasKills);
-        private void OnEnemySlipped() => Count(ref _data.slips, Achievements.SlipDogsTarget, Achievements.SlipDogs);
-        private void OnVehicleEaten() => Count(ref _data.cars, Achievements.CarsTarget, Achievements.Cars);
-        private void OnPedestrianEaten() => Count(ref _data.pedestrians, Achievements.PedestriansTarget, Achievements.Pedestrians);
+        private void OnEnemySlipped(EnemyData data)
+        {
+            if (data != null && data.IsSwarm && MapTheme.Kind == MapKind.City)
+                Count(ref _data.slips, Achievements.SlipDogsTarget, Achievements.SlipDogs);
+        }
+
+        private void OnVehicleEaten()
+        {
+            Count(ref _data.cars, Achievements.CarsTarget, Achievements.Cars);
+            if (MapTheme.Kind == MapKind.Medieval) Count(ref _data.carts, Achievements.CartsTarget, Achievements.Carts);
+            else if (MapTheme.Kind == MapKind.Future) Count(ref _data.hoverCars, Achievements.HoverCarsTarget, Achievements.HoverCars);
+        }
+
+        // Kale suru: Crownreach'te Giant duvar/kule/kapı parçası (kale bölgesi ve kale kapısı). Kontrol noktası: Vesper Coil kapısı.
+        private void OnBigObjectEaten(string objName, BlobTier tier)
+        {
+            if (MapTheme.Kind == MapKind.Medieval)
+            {
+                if (tier >= BlobTier.Giant && (objName.StartsWith("wall") || objName.StartsWith("gate") || objName.StartsWith("tower")))
+                    Unlock(Achievements.CastleWall);
+            }
+            else if (MapTheme.Kind == MapKind.Future && objName.StartsWith("Checkpoint")) Unlock(Achievements.Checkpoint);
+        }
+        private void OnPedestrianEaten()
+        {
+            _pedestriansThisRun++;
+            Count(ref _data.pedestrians, Achievements.PedestriansTarget, Achievements.Pedestrians);
+        }
 
         private void OnUpgradeApplied(UpgradeData data, int level)
         {
@@ -270,6 +333,7 @@ namespace BlobSurvivor.Systems.Social
         {
             if (_runEnded) return;
             _runEnded = true;
+            _wonThisRun = won;
             float time = SurvivalTime;
 
             Unlock(Achievements.FirstRun);
@@ -294,12 +358,28 @@ namespace BlobSurvivor.Systems.Social
                     Unlock(Achievements.WinWith(_character));
                 }
                 if (WonWithAll()) Unlock(Achievements.WinAll);
+                if (_lastHealthRatio < Achievements.LastBiteHealth) Unlock(Achievements.LastBite);
+                if (!_tookDamage) Unlock(Achievements.Flawless);
+                if (_pedestriansThisRun == 0) Unlock(Achievements.NoPedestrians);
+                if (UpgradeSystem.Instance != null && UpgradeSystem.Instance.OwnedActives.Count <= 1) Unlock(Achievements.OneWeapon);
             }
+            if (MapsWon() >= MapSelection.Count) Unlock(Achievements.WorldTour);
 
             CheckAllCharacters();
             ReportTotals();
             _dirty = true;
             Save();
+        }
+
+        // Kazanılmış harita sayısı (MetaProgression.wonMaps; run sonu dinleyici sırası belirsiz olduğundan açık harita
+        // bu run kazanıldıysa ayrıca sayılır).
+        private int MapsWon()
+        {
+            MetaProgression meta = MetaProgression.Instance;
+            int current = MapSelection.CurrentIndex, won = 0;
+            for (int i = 0; i < MapSelection.Count; i++)
+                if ((i == current && _runEnded && _wonThisRun) || (meta != null && meta.IsMapWon(MapSelection.SceneName(i)))) won++;
+            return won;
         }
 
         private bool WonWithAll()
@@ -328,6 +408,9 @@ namespace BlobSurvivor.Systems.Social
             Progress(Achievements.Coins, _data.coins, Achievements.CoinsTarget);
             Progress(Achievements.GasKills, _data.gasKills, Achievements.GasKillsTarget);
             Progress(Achievements.SlipDogs, _data.slips, Achievements.SlipDogsTarget);
+            Progress(Achievements.Carts, _data.carts, Achievements.CartsTarget);
+            Progress(Achievements.HoverCars, _data.hoverCars, Achievements.HoverCarsTarget);
+            Progress(Achievements.WorldTour, MapsWon(), MapSelection.Count);
             if (_characters != null && _characters.Length > 0)
                 Progress(Achievements.WinAll, _data.wonWith.Count, _characters.Length);
         }

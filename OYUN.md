@@ -354,33 +354,46 @@ Açılışta Game Center'a giriş istenir; reddeden oyuncuya Rozetler sayfasınd
 |---|---|---|---|---|
 | Afiyet Olsun | Bon Appétit | İlk run'ı bitir | 10 | `lnc_first_run` |
 | Aperatif (gizli) | Appetizer | İlk dakikada öl | 10 | `lnc_quick_death` |
-| Şehir Bana Dar | Too Big to Fail | Dev boyuna ulaş | 30 | `lnc_reach_dev` |
-| Kırıntı Bırakmadın | Left No Crumbs | Oyunu kazan (helikopteri yut) | 50 | `lnc_first_win` |
-| Kılı Bile Kıpırdamadı | Not a Scratch | 10 dakika boyunca hiç hasar alma | 60 | `lnc_no_damage` |
-| Tank Tatlısı | Tank You Very Much | Polis Tankı'nı alt et | 30 | `lnc_tank` |
-| Pervaneli Dürüm | Rotor Rolls | Polis Helikopteri'ni yut | 50 | `lnc_helicopter` |
-| Karakol Kahvaltısı | Breakfast at the Precinct | Bir run'da 100 polis yut | 50 | `lnc_police_feast` |
-| Kalkan mı? Çatal Bıçak! | Shield Snack | Çevik kuvvet polisini yut | 20 | `lnc_riot_police` |
-| Kask Zorunluymuş | Helmet Optional | Motorlu polisi yut | 20 | `lnc_motor_police` |
-| Mama Saati | Good Boy, Good Bite | Robot köpek yut | 10 | `lnc_robot_dog` |
-| Midede Olay Ufku | Event Horizon Buffet | Kara Delik evrimini aç | 50 | `lnc_black_hole` |
+| Şehir Bana Dar | Too Big to Fail | Dev boyuna ulaş | 20 | `lnc_reach_dev` |
+| Kırıntı Bırakmadın | Left No Crumbs | Herhangi bir haritada kazan | 30 | `lnc_first_win` |
+| Kılı Bile Kıpırdamadı | Not a Scratch | 10 dakika boyunca hiç hasar alma | 30 | `lnc_no_damage` |
+| Tank Tatlısı | Tank You Very Much | Şehirde Polis Tankı'nı alt et | 25 | `lnc_tank` |
+| Pervaneli Dürüm | Rotor Rolls | Şehirde Polis Helikopteri'ni yut | 30 | `lnc_helicopter` |
+| Karakol Kahvaltısı | Breakfast at the Precinct | Bir run'da 100 polis yut (her haritanın polisi/muhafızı) | 30 | `lnc_police_feast` |
+| Kalkan mı? Çatal Bıçak! | Shield Snack | Şehirde çevik kuvvet polisini yut | 20 | `lnc_riot_police` |
+| Kask Zorunluymuş | Helmet Optional | Şehirde motorlu polisi yut | 20 | `lnc_motor_police` |
+| Mama Saati | Good Boy, Good Bite | Şehirde robot köpek yut | 10 | `lnc_robot_dog` |
+| Midede Olay Ufku | Event Horizon Buffet | Kara Delik evrimini aç | 30 | `lnc_black_hole` |
 | Kimse Görmedi (gizli) | Silent but Deadly | Sindirim Gazı'yla toplam 50 düşman devir | 30 | `lnc_gas_kills` |
-| Dikkat Islak Zemin | Caution: Wet Floor | Kaygan Zemin'de toplam 20 robot köpek kaydır | 30 | `lnc_slip_dogs` |
+| Dikkat Islak Zemin | Caution: Wet Floor | Şehirde Kaygan Zemin'le (Sabun Sörfü dahil) toplam 20 robot köpek kaydır | 30 | `lnc_slip_dogs` |
 | Ben, Ben ve Yine Ben | Me, Myself & Me | Bölünme kartını al | 20 | `lnc_split` |
-| Full Paket | Fully Loaded | 3 aktif + 3 pasif slotun hepsi max | 50 | `lnc_fully_loaded` |
+| Full Paket | Fully Loaded | 3 aktif + 3 pasif slotun hepsi max | 30 | `lnc_fully_loaded` |
 | Çark-ı Felek (gizli) | Spin Cycle | Dönme dolaba ya da yel değirmenine dönüş | 20 | `lnc_ferris_wheel` |
-| Rüzgar Gibi Geçti | Gone with the Wind | Topik ile kazan | 40 | `lnc_win_topik` |
-| Çekim Merkezi | Personal Magnetism | Mıknato ile kazan | 40 | `lnc_win_miknato` |
-| Kutlamaya Değer | Something to Celebrate | Fişek ile kazan | 40 | `lnc_win_fisek` |
-| Dayak Cennetten Çıkma | Stick to the Plan | Dalcık ile kazan | 40 | `lnc_win_dalcik` |
-| Sıfır Atık | Zero Waste | Cano ile kazan | 40 | `lnc_win_cano` |
-| Aile Sofrası | Family Dinner | Tüm karakterleri aç | 50 | `lnc_all_characters` |
-| Beşi Bir Yerde | Full Course Menu | Beş karakterle de kazan | 80 | `lnc_win_all` |
-| Nüfus Sayımı Bozuldu | Census Problem | Toplam 1.000 yaya yut | 40 | `lnc_pedestrians` |
-| Trafik Rahatladı | Traffic Cleared | Toplam 500 araba yut | 40 | `lnc_cars` |
-| Kumbara Patladı | Piggy Bank Burst | Run'larda toplam 100.000 coin topla | 50 | `lnc_coins` |
+| Rüzgar Gibi Geçti | Gone with the Wind | Topik ile kazan | 25 | `lnc_win_topik` |
+| Çekim Merkezi | Personal Magnetism | Mıknato ile kazan | 25 | `lnc_win_miknato` |
+| Kutlamaya Değer | Something to Celebrate | Fişek ile kazan | 25 | `lnc_win_fisek` |
+| Dayak Cennetten Çıkma | Stick to the Plan | Dalcık ile kazan | 25 | `lnc_win_dalcik` |
+| Sıfır Atık | Zero Waste | Cano ile kazan | 25 | `lnc_win_cano` |
+| Aile Sofrası | Family Dinner | Tüm karakterleri aç | 30 | `lnc_all_characters` |
+| Beşi Bir Yerde | Full Course Menu | Beş karakterle de kazan | 40 | `lnc_win_all` |
+| Nüfus Sayımı Bozuldu | Census Problem | Toplam 1.000 yaya yut | 20 | `lnc_pedestrians` |
+| Trafik Rahatladı | Traffic Cleared | Toplam 500 araç yut (her haritada) | 20 | `lnc_cars` |
+| Kumbara Patladı | Piggy Bank Burst | Run'larda toplam 100.000 coin topla | 30 | `lnc_coins` |
+| Ejderha Kebabı | Dragon Kebab | Krallıkta ejderhayı yut | 30 | `lnc_dragon` |
+| Kale Kapısı Açık | Gatecrasher | Krallıkta kale surundan bir lokma al (Giant duvar/kule/kapı) | 20 | `lnc_castle_wall` |
+| Saman Alerjisi | Hay Fever | Krallıkta toplam 50 at arabası yut | 20 | `lnc_carts` |
+| Gelecek Lezzetli | Future Tastes Good | Gelecekte savaş dronunu yut | 30 | `lnc_gunship` |
+| Kontrol Ettik, Yedik | Checkpoint Cleared | Gelecekte kontrol noktası kapısını yut | 20 | `lnc_checkpoint` |
+| Uçan Atıştırmalık | Hover Snack | Gelecekte toplam 200 hover araç yut | 20 | `lnc_hover_cars` |
+| Dünya Turu | World Tour | Üç haritayı da kazan | 50 | `lnc_world_tour` |
+| Heykel Kesildin (gizli) | Statue Mode | Bir dakika kıpırdama (0,5 birimden az) | 10 | `lnc_statue` |
+| Toplu Taşıma (gizli) | Rush Hour | Bir saniyede 10 düşman devir (silahla ya da yutarak) | 10 | `lnc_combo` |
+| Son Lokma (gizli) | Last Bite | Canın %10'un altındayken kazan | 10 | `lnc_last_bite` |
+| Yaya Dostu | Pedestrian Friendly | Tek yaya yemeden kazan | 40 | `lnc_no_pedestrians` |
+| Tek Silah | One Trick Blob | En fazla bir aktif skill'le kazan (başlangıç skill'i dahil) | 40 | `lnc_one_weapon` |
+| Dokunulmaz | Untouchable | Hiç hasar almadan kazan | 40 | `lnc_flawless` |
 
-Toplam 1.000 puan (Game Center sınırı). Toplam sayaçlı rozetler Game Center'da ilerleme çubuğu gösterir. Rozet görselleri oyunun modellerinden render edilir (kategori renginde zemin; mavi ilerleme, kırmızı boss/polis, mor skill, turkuaz karakter, turuncu toplam, altın kazanma): `zorse-blender/build_badges.py` → `badges/<id>.png` (1024×1024).
+40 rozet, toplam 1.000 puan (Game Center sınırı). Harita: boss, köpek ve özel polis rozetleri (Tank, Helikopter, Çevik kuvvet, Motorlu polis, Robot köpek, Islak Zemin) sadece şehirde sayılır, diğer haritaların kendi rozetleri var; Karakol Kahvaltısı, araç, yaya, coin, skill ve karakter rozetleri her haritada. Harita `MapTheme.Kind`'dan. Toplam sayaçlı rozetler Game Center'da ilerleme çubuğu gösterir. Rozet görselleri oyunun modellerinden render edilir (kategori renginde zemin; mavi ilerleme/yapı, kırmızı boss/polis, mor skill, turkuaz karakter, turuncu toplam, altın kazanma, gece mavisi gizli sürpriz): `zorse-blender/build_badges.py` → `badges/<id>.png` (1024×1024).
 
 ---
 

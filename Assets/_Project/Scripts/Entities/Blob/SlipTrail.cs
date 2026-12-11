@@ -210,13 +210,13 @@ namespace BlobSurvivor.Entities.Blob
                 if (enemy == null || enemy.IsDead) continue;
                 enemy.ApplySlow(1f - Slow, TickInterval + 0.15f);
                 if (!Surf && SwarmSlip > 0f && enemy.Data != null && enemy.Data.IsSwarm && enemy.Slip(SwarmSlip, SlipCooldown))
-                    Core.GameEvents.RaiseEnemySlipped();
+                    Core.GameEvents.RaiseEnemySlipped(enemy.Data);
                 if (AcidDps > 0f && !enemy.CanBeConsumedBy(tier)) enemy.TakeDamage(AcidDps * TickInterval);
                 if (Surf && !enemy.IsBoss && !enemy.IsDead && enemy.Slip(SurfSlip, SlipCooldown))
                 {
                     enemy.Knockback(e - origin, SurfKnockback);
                     enemy.TakeDamage(SurfDamage * BlobSkills.WeaponDamageScale);
-                    Core.GameEvents.RaiseEnemySlipped();
+                    Core.GameEvents.RaiseEnemySlipped(enemy.Data);
                 }
             }
         }
