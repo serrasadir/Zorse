@@ -70,10 +70,10 @@ namespace BlobSurvivor.Entities.Enemies
         private readonly HashSet<EnemyData> _introduced = new HashSet<EnemyData>(); // ilk görünüş bandı run'da bir kez
         private readonly Dictionary<EnemyData, int> _aliveByType = new Dictionary<EnemyData, int>(); // sadece MaxAlive > 0 türler
         private readonly Dictionary<EnemyData, float> _firstSpawnTime = new Dictionary<EnemyData, float>(); // tavan rampası
-        private readonly List<GameObject> _activeEnemies = new List<GameObject>(); // polis + elit
-        private readonly List<GameObject> _activeSwarm = new List<GameObject>();   // robot köpek
+        private readonly List<EnemyBase> _activeEnemies = new List<EnemyBase>(); // polis + elit
+        private readonly List<EnemyBase> _activeSwarm = new List<EnemyBase>();   // robot köpek
         private readonly Dictionary<EnemyData, ObjectPool<EnemyBase>> _pools = new Dictionary<EnemyData, ObjectPool<EnemyBase>>();
-        private readonly Dictionary<GameObject, float> _behindTime = new Dictionary<GameObject, float>();
+        private readonly Dictionary<EnemyBase, float> _behindTime = new Dictionary<EnemyBase, float>();
 
         private Camera _camera;
         private Vector3 _lastBlobPos;
@@ -124,12 +124,10 @@ namespace BlobSurvivor.Entities.Enemies
             if (_blobTransform != null) _lastBlobPos = _blobTransform.position;
         }
 
-        private void ReturnAll(List<GameObject> list)
+        private void ReturnAll(List<EnemyBase> list)
         {
-            foreach (GameObject go in list)
+            foreach (EnemyBase enemy in list)
             {
-                if (go == null) continue;
-                EnemyBase enemy = go.GetComponent<EnemyBase>();
                 if (enemy != null && enemy.Data != null && _pools.TryGetValue(enemy.Data, out ObjectPool<EnemyBase> pool))
                     pool.Return(enemy);
             }
@@ -247,7 +245,7 @@ namespace BlobSurvivor.Entities.Enemies
             enemy.OnDeath -= HandleEnemyDeath;
             enemy.OnDeath += HandleEnemyDeath;
 
-            (data.IsSwarm ? _activeSwarm : _activeEnemies).Add(enemy.gameObject);
+            (data.IsSwarm ? _activeSwarm : _activeEnemies).Add(enemy);
             if (data.IsElite) _activeEliteCount++;
             if (data.MaxAlive > 0)
             {
@@ -270,7 +268,7 @@ namespace BlobSurvivor.Entities.Enemies
             RecycleFar(_activeSwarm);
         }
 
-        private void RecycleFar(List<GameObject> list)
+        private void RecycleFar(List<EnemyBase> list)
         {
             Vector3 blobPos = _blobTransform.position;
             float despawnSq = _despawnDistance * _despawnDistance;
@@ -278,30 +276,28 @@ namespace BlobSurvivor.Entities.Enemies
             Vector3 moveDir = moving ? _blobVelocity.normalized : Vector3.zero;
             for (int i = list.Count - 1; i >= 0; i--)
             {
-                GameObject go = list[i];
-                Vector3 offset = go.transform.position - blobPos;
+                EnemyBase enemy = list[i];
+                Vector3 offset = enemy.transform.position - blobPos;
                 offset.y = 0f;
                 float sq = offset.sqrMagnitude;
                 if (sq >= despawnSq)
                 {
-                    EnemyBase far = go.GetComponent<EnemyBase>();
-                    if (far != null) HandleEnemyDeath(far); // aynı havuz dönüşü, coin/sandık Die()'da olduğu için düşmez
+                    HandleEnemyDeath(enemy); // aynı havuz dönüşü, coin/sandık Die()'da olduğu için düşmez
                     continue;
                 }
 
                 // Gidiş yönünün arkasında ve ekran dışında kalan düşman öne taşınır.
                 bool behind = moving && sq > 0.01f
                     && Vector3.Dot(offset / Mathf.Sqrt(sq), moveDir) < -0.3f
-                    && IsOffscreen(go.transform.position);
-                if (!behind) { _behindTime.Remove(go); continue; }
+                    && IsOffscreen(enemy.transform.position);
+                if (!behind) { _behindTime.Remove(enemy); continue; }
 
-                _behindTime.TryGetValue(go, out float t);
+                _behindTime.TryGetValue(enemy, out float t);
                 t += DespawnCheckInterval;
-                if (t < _relocateAfter) { _behindTime[go] = t; continue; }
-                _behindTime.Remove(go);
+                if (t < _relocateAfter) { _behindTime[enemy] = t; continue; }
+                _behindTime.Remove(enemy);
 
-                EnemyBase enemy = go.GetComponent<EnemyBase>();
-                if (enemy == null || enemy.IsDead) continue;
+                if (enemy.IsDead) continue;
                 if (!TryGetEdgeSpawnPosition(true, out Vector3 pos)) continue;
                 enemy.WarpTo(pos);
                 enemy.Alert(_relocateAlert);
@@ -397,8 +393,8 @@ namespace BlobSurvivor.Entities.Enemies
 
         private void HandleEnemyDeath(EnemyBase enemy)
         {
-            _behindTime.Remove(enemy.gameObject);
-            if (!_activeEnemies.Remove(enemy.gameObject)) _activeSwarm.Remove(enemy.gameObject);
+            _behindTime.Remove(enemy);
+            if (!_activeEnemies.Remove(enemy)) _activeSwarm.Remove(enemy);
 
             if (enemy.Data != null && enemy.Data.IsElite)
                 _activeEliteCount = Mathf.Max(0, _activeEliteCount - 1);
@@ -551,8 +547,8 @@ namespace BlobSurvivor.Entities.Enemies
 
         private void CleanupInactive()
         {
-            _activeEnemies.RemoveAll(go => go == null || !go.activeInHierarchy);
-            _activeSwarm.RemoveAll(go => go == null || !go.activeInHierarchy);
+            _activeEnemies.RemoveAll(e => e == null || !e.gameObject.activeInHierarchy);
+            _activeSwarm.RemoveAll(e => e == null || !e.gameObject.activeInHierarchy);
         }
 
         private bool IsGamePlaying()
