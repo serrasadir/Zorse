@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -66,8 +67,28 @@ namespace BlobSurvivor.Core
         // Sarsıntı yumuşak takibe karışmasın diye takip pozisyonu ayrı tutulur, sarsıntı üstüne eklenir.
         private Vector3 _followPosition;
         private float _shakeTime = -1f;
-        // Final boss yutulma sahnesi: <1 = blob'a yaklaş. Yavaş çekimde de akıcı olsun diye ölçeksiz zamanla yumuşar.
-        public float CinematicZoom { get; set; } = 1f;
+        // Sinematik kadraj (menü, evrim, Kara Delik, dönme dolap, final boss yutma): <1 = blob'a yaklaş.
+        // Her efekt kendi adına ister, bitince bırakır; en son isteyen geçerli, o bırakınca öncekine dönülür.
+        // Yavaş çekimde de akıcı olsun diye ölçeksiz zamanla yumuşar.
+        private readonly List<KeyValuePair<object, float>> _zoomRequests = new List<KeyValuePair<object, float>>();
+        public float CinematicZoom => _zoomRequests.Count > 0 ? _zoomRequests[_zoomRequests.Count - 1].Value : 1f;
+
+        public void SetCinematicZoom(object owner, float zoom)
+        {
+            for (int i = 0; i < _zoomRequests.Count; i++)
+            {
+                if (_zoomRequests[i].Key != owner) continue;
+                _zoomRequests[i] = new KeyValuePair<object, float>(owner, zoom); // sırası korunur
+                return;
+            }
+            _zoomRequests.Add(new KeyValuePair<object, float>(owner, zoom));
+        }
+
+        public void ReleaseCinematicZoom(object owner)
+        {
+            for (int i = _zoomRequests.Count - 1; i >= 0; i--)
+                if (_zoomRequests[i].Key == owner) _zoomRequests.RemoveAt(i);
+        }
         private float _shakeAmplitude, _shakeDuration;
 
         // Kamera uzaklaşınca gölge mesafesi (URP asset'inde, kameradan ölçülür) blob'a yetmez olur ve gölgeler

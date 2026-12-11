@@ -149,9 +149,9 @@ namespace BlobSurvivor.Core
                 _skills = UpgradeSystem.Instance != null ? UpgradeSystem.Instance.DebugAllUpgrades() : null;
                 BuildRunSummary();
                 GameManager gm = GameManager.Instance;
-                if (gm != null && gm.CurrentState == GameState.Playing && Time.timeScale > 0f)
+                if (gm != null && gm.CurrentState == GameState.Playing)
                 {
-                    Time.timeScale = 0f;
+                    SlowMotion.Request(this, 0f);
                     _pausedByPanel = true;
                 }
                 EventSystem es = EventSystem.current;
@@ -159,8 +159,7 @@ namespace BlobSurvivor.Core
             }
             else
             {
-                if (_pausedByPanel && GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.Playing)
-                    Time.timeScale = 1f;
+                if (_pausedByPanel) SlowMotion.Release(this);
                 _pausedByPanel = false;
                 if (_disabledEventSystem != null) _disabledEventSystem.enabled = true;
                 _disabledEventSystem = null;

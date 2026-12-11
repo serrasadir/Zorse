@@ -114,7 +114,8 @@ namespace BlobSurvivor.Entities.Blob
         {
             if (_fx != null) Destroy(_fx);
             if (_vacuum != null) { _vacuum.SetDarkFx(false); _vacuum.FxScale = 1f; _vacuum.FxSpinBoost = 1f; }
-            if (_camera != null) _camera.CinematicZoom = 1f;
+            if (_camera != null) _camera.ReleaseCinematicZoom(this);
+            SlowMotion.Release(this); // intro yarıda kaldıysa (restart)
         }
 
         private static bool Playing => Core.GameManager.Instance == null || Core.GameManager.Instance.IsPlaying;
@@ -132,9 +133,9 @@ namespace BlobSurvivor.Entities.Blob
             {
                 // Çöküş: kasırga hızlanarak blob'a büzülür.
                 float u = t / CollapseEnd;
-                Time.timeScale = Mathf.Lerp(1f, SlowMo, Mathf.Clamp01(u * 3f));
+                SlowMotion.Request(this, Mathf.Lerp(1f, SlowMo, Mathf.Clamp01(u * 3f)));
                 if (_vacuum != null) { _vacuum.FxScale = Mathf.Lerp(1f, 0.08f, u * u); _vacuum.FxSpinBoost = Mathf.Lerp(1f, 5f, u); }
-                if (_camera != null) _camera.CinematicZoom = Mathf.Lerp(1f, 0.85f, u);
+                if (_camera != null) _camera.SetCinematicZoom(this, Mathf.Lerp(1f, 0.85f, u));
                 _horizonScale = 0f;
                 return;
             }
@@ -175,12 +176,12 @@ namespace BlobSurvivor.Entities.Blob
             _horizonScale = 1f;
             if (_vacuum != null) { _vacuum.FxScale = 1f; _vacuum.FxSpinBoost = 1f; }
             float k = Mathf.Clamp01((t - ExpandEnd) / (IntroEnd - ExpandEnd));
-            Time.timeScale = Mathf.Lerp(SlowMo, 1f, k * k);
-            if (_camera != null) _camera.CinematicZoom = Mathf.Lerp(0.85f, 1f, k);
+            SlowMotion.Request(this, Mathf.Lerp(SlowMo, 1f, k * k));
+            if (_camera != null) _camera.SetCinematicZoom(this, Mathf.Lerp(0.85f, 1f, k));
             if (t >= IntroEnd)
             {
-                Time.timeScale = 1f;
-                if (_camera != null) _camera.CinematicZoom = 1f;
+                SlowMotion.Release(this);
+                if (_camera != null) _camera.ReleaseCinematicZoom(this);
             }
         }
 

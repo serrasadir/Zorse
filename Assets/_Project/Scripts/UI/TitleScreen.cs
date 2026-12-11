@@ -114,7 +114,11 @@ namespace BlobSurvivor.UI
 
         private void SetMenuCamera(bool on)
         {
-            if (_camera != null) _camera.CinematicZoom = on ? TitleZoom : 1f;
+            if (_camera != null)
+            {
+                if (on) _camera.SetCinematicZoom(this, TitleZoom);
+                else _camera.ReleaseCinematicZoom(this);
+            }
             GameObject blob = GameObject.FindWithTag("Blob");
             BlobVisual visual = blob != null ? blob.GetComponent<BlobVisual>() : null;
             if (visual != null) visual.MenuIdle = on;

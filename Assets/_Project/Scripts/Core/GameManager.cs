@@ -101,7 +101,7 @@ namespace BlobSurvivor.Core
             FindAnyObjectByType<Systems.ScoreSystem>()?.ResetScore();
             SurvivalTime = 0f;
             _survivalTimeEventTimer = 0f;
-            Time.timeScale = 1f; // GameOver/RunComplete 0'da bırakır, restart bunu açmazsa oyun donuk başlar
+            SlowMotion.ReleaseAll(); // GameOver/RunComplete dünyayı durdurur; yarıda kalan ağır çekimler de düşer
             ChangeState(GameState.Playing);
 
             if (character != null)
@@ -263,7 +263,7 @@ namespace BlobSurvivor.Core
         {
             if (CurrentState != GameState.Playing) return;
             ChangeState(GameState.Paused);
-            Time.timeScale = 0f;
+            SlowMotion.Request(this, 0f);
             GameEvents.RaiseGamePaused();
         }
 
@@ -271,7 +271,7 @@ namespace BlobSurvivor.Core
         {
             if (CurrentState != GameState.Paused && CurrentState != GameState.LevelUp) return;
             ChangeState(GameState.Playing);
-            Time.timeScale = 1f;
+            SlowMotion.Release(this); // sürmekte olan ağır çekim (dönme dolap, evrim...) kaldığı yerden devam eder
             GameEvents.RaiseGameResumed();
         }
 
@@ -287,7 +287,7 @@ namespace BlobSurvivor.Core
         {
             if (CurrentState != GameState.Paused) return;
             ChangeState(GameState.Menu);
-            Time.timeScale = 0f;
+            SlowMotion.Request(this, 0f);
         }
 
         // Oyun sonu ekranından "Ana Menü": run zaten bitti (kredi MetaProgression'da verildi), sadece lobiye dönülür.
@@ -295,7 +295,7 @@ namespace BlobSurvivor.Core
         {
             if (CurrentState != GameState.GameOver && CurrentState != GameState.RunComplete) return;
             ChangeState(GameState.Menu);
-            Time.timeScale = 0f;
+            SlowMotion.Request(this, 0f);
         }
 
         // Giriş ekranı (TitleScreen): run'ın her şeyi sıfırlanır (OnCharacterSelected dinleyicileri: şehir, düşman,
@@ -305,7 +305,7 @@ namespace BlobSurvivor.Core
         {
             if (CurrentState == GameState.Playing || CurrentState == GameState.LevelUp) return;
             ChangeState(GameState.Menu);
-            Time.timeScale = 1f;
+            SlowMotion.ReleaseAll();
             FindAnyObjectByType<Systems.ScoreSystem>()?.ResetScore();
             SurvivalTime = 0f;
             if (_defaultCharacter != null) ApplyCharacter(_defaultCharacter);
@@ -317,7 +317,7 @@ namespace BlobSurvivor.Core
         {
             if (CurrentState != GameState.Playing) return;
             ChangeState(GameState.LevelUp);
-            Time.timeScale = 0f;
+            SlowMotion.Request(this, 0f);
         }
 
         public void TriggerGameOver()
@@ -325,7 +325,7 @@ namespace BlobSurvivor.Core
             // Run bittiyse (ölüm/zafer) ya da menüdeyse ikinci kez sayılmasın (FinishRun kredisi çiftlenir).
             if (CurrentState is GameState.GameOver or GameState.RunComplete or GameState.Menu) return;
             ChangeState(GameState.GameOver);
-            Time.timeScale = 0f;
+            SlowMotion.Request(this, 0f);
             GameEvents.RaiseGameOver();
         }
 
@@ -334,7 +334,7 @@ namespace BlobSurvivor.Core
         {
             if (CurrentState != GameState.Playing) return;
             ChangeState(GameState.RunComplete);
-            Time.timeScale = 0f;
+            SlowMotion.Request(this, 0f);
             GameEvents.RaiseRunComplete(reason);
         }
 

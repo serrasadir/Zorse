@@ -52,8 +52,8 @@ namespace BlobSurvivor.Entities.Blob
             if (_time < 0f) return;
             _time = -1f;
             _onBurst = null;
-            Time.timeScale = 1f;
-            if (_camera != null) _camera.CinematicZoom = 1f;
+            SlowMotion.Release(this);
+            if (_camera != null) _camera.ReleaseCinematicZoom(this);
             if (_ring != null) _ring.gameObject.SetActive(false);
         }
 
@@ -83,8 +83,8 @@ namespace BlobSurvivor.Entities.Blob
             {
                 // Toplanma: halka dışarıdan blob'a çöker, zaman yavaşlar, kamera yaklaşır.
                 float u = t / ChargeEnd;
-                Time.timeScale = Mathf.Lerp(1f, SlowMo, Mathf.Clamp01(u * 3f));
-                if (_camera != null) _camera.CinematicZoom = Mathf.Lerp(1f, Zoom, u);
+                SlowMotion.Request(this, Mathf.Lerp(1f, SlowMo, Mathf.Clamp01(u * 3f)));
+                if (_camera != null) _camera.SetCinematicZoom(this, Mathf.Lerp(1f, Zoom, u));
                 SetRing(Mathf.Lerp(body * RingStart, body * 0.4f, u * u), Mathf.Clamp01(u * 2f));
                 return;
             }
@@ -115,12 +115,12 @@ namespace BlobSurvivor.Entities.Blob
             // Toparlanma: zaman ve kamera normale döner.
             if (_ring != null) _ring.gameObject.SetActive(false);
             float k = Mathf.Clamp01((t - BurstEnd) / (End - BurstEnd));
-            Time.timeScale = Mathf.Lerp(SlowMo, 1f, k * k);
-            if (_camera != null) _camera.CinematicZoom = Mathf.Lerp(Zoom, 1f, k);
+            SlowMotion.Request(this, Mathf.Lerp(SlowMo, 1f, k * k));
+            if (_camera != null) _camera.SetCinematicZoom(this, Mathf.Lerp(Zoom, 1f, k));
             if (t < End) return;
 
-            Time.timeScale = 1f;
-            if (_camera != null) _camera.CinematicZoom = 1f;
+            SlowMotion.Release(this);
+            if (_camera != null) _camera.ReleaseCinematicZoom(this);
             _time = -1f;
         }
 

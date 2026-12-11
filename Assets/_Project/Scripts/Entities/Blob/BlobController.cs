@@ -123,21 +123,19 @@ namespace BlobSurvivor.Entities.Blob
             _slowMoStart = Time.unscaledTime;
         }
 
-        // Tekme ağır çekimi. Sadece oyun akarken dokunur; duraklatma/kart ekranı timeScale'i kendisi yönetir.
+        // Tekme ağır çekimi (ölçeksiz zamanla; duraklatma onu zaten SlowMotion'da bastırır).
         private void Update()
         {
             if (_slowMoStart < 0f) return;
             float e = Time.unscaledTime - _slowMoStart;
-            bool playing = GameManager.Instance != null && GameManager.Instance.IsPlaying && Time.timeScale > 0f;
             if (e >= SlowMoHold + SlowMoRelease)
             {
                 _slowMoStart = -1f;
-                if (playing) Time.timeScale = 1f;
+                SlowMotion.Release(this);
                 return;
             }
-            if (!playing) return;
             float r = Mathf.Clamp01((e - SlowMoHold) / SlowMoRelease);
-            Time.timeScale = Mathf.Lerp(SlowMo, 1f, r * r);
+            SlowMotion.Request(this, Mathf.Lerp(SlowMo, 1f, r * r));
         }
 
         public void SetSpeedMultiplier(float multiplier) => _speedMultiplier = multiplier;

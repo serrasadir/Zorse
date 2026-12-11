@@ -69,7 +69,8 @@ namespace BlobSurvivor.Systems
 
         private void Update()
         {
-            if (_pending.Count == 0 || _moment.Busy) return;
+            // Başka bir ağır çekim (Kara Delik girişi, dönme dolap yakalama anı, tekme...) bitene kadar bekler.
+            if (_pending.Count == 0 || _moment.Busy || SlowMotion.Active) return;
             if (GameManager.Instance != null && !GameManager.Instance.IsPlaying) return;
             if (_blob == null)
             {

@@ -137,7 +137,6 @@ namespace BlobSurvivor.Entities.Blob
         private void ForceEndNow(bool restoreLift)
         {
             if (_phase == Phase.None) return;
-            if (_phase == Phase.Morph && Mathf.Approximately(Time.timeScale, 0f)) Time.timeScale = 1f;
             Restore(restoreLift);
         }
 
@@ -156,7 +155,7 @@ namespace BlobSurvivor.Entities.Blob
             foreach (Renderer r in _formRenderers) if (r != null) r.enabled = true;
             _form.gameObject.SetActive(true);
             PlaceForm(0f, 0f);
-            Time.timeScale = 0f; // yakalama anı: her şey durur
+            SlowMotion.Request(this, 0f); // yakalama anı: her şey durur
             Haptics.Impact(1);
         }
 
@@ -208,13 +207,13 @@ namespace BlobSurvivor.Entities.Blob
 
             _roll = spin;
             _visual?.SetLiftImmediate(_hubLift);
-            Time.timeScale = 1f;
+            SlowMotion.Release(this);
             _phase = Phase.Rolling;
             _timer = Duration;
             _crushTimer = 0f;
             _dustTimer = 0f;
             if (_controller != null) _controller.FormSpeedFactor = SpeedFactor;
-            if (_camera != null) _camera.CinematicZoom = CameraZoom;
+            if (_camera != null) _camera.SetCinematicZoom(this, CameraZoom);
             DeathFx.Play(FormBounds(), SparkA, SparkB, true);
             GameEvents.RaiseTransformation(_windmill ? WindmillTitle : BannerTitle, "Ez geç! · 20 sn");
             Haptics.Impact(2);
@@ -296,7 +295,7 @@ namespace BlobSurvivor.Entities.Blob
             _timer = 0f;
             foreach (Renderer r in _formRenderers) if (r != null) r.enabled = true;
             if (_controller != null) _controller.FormSpeedFactor = 1f;
-            if (_camera != null) _camera.CinematicZoom = 1f;
+            if (_camera != null) _camera.ReleaseCinematicZoom(this);
         }
 
         // Çark küçülüp kaybolur, blob yere iner.
@@ -323,7 +322,8 @@ namespace BlobSurvivor.Entities.Blob
             }
             if (restoreLift && _visual != null) _visual.Lift = _savedLift;
             if (_controller != null) _controller.FormSpeedFactor = 1f;
-            if (_camera != null) _camera.CinematicZoom = 1f;
+            if (_camera != null) _camera.ReleaseCinematicZoom(this);
+            SlowMotion.Release(this); // yakalama anında bittiyse (restart/ölüm)
         }
 
         // ---------------------------------------------------------------- yerleşim

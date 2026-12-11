@@ -114,7 +114,7 @@ namespace BlobSurvivor.Entities.Enemies
             _spin = 0f;
             _nextTrail = 0.12f;
 
-            Time.timeScale = SlowMo;
+            SlowMotion.Request(this, SlowMo);
             Burst(_bounds, Spark, Fire, 0.7f, BlobCenter());
             _camera?.Shake(0.15f, 0.3f);
             Haptics.Impact(1);
@@ -158,7 +158,6 @@ namespace BlobSurvivor.Entities.Enemies
 
             if (_time < SuckDuration)
             {
-                Time.timeScale = SlowMo; // duraklat-devam sonrası da yavaş çekim sürsün
                 float u = _time / SuckDuration;
                 float ease = u * u * (3f - 2f * u) * u;                    // sona doğru hızlanan emilme
                 Vector3 target = BlobCenter();
@@ -167,7 +166,7 @@ namespace BlobSurvivor.Entities.Enemies
                 _active.Root.rotation = Quaternion.Euler(0f, _spin, Mathf.Sin(u * 9f) * 18f) * _startRot;
                 _active.Root.localScale = _startScale * Mathf.Lerp(1f, 0.04f, ease);
                 SetTint(Color.Lerp(Color.white, new Color(1.6f, 1.4f, 1.3f), Mathf.Repeat(_time * 6f, 1f) < 0.5f ? 0.4f : 0f));
-                if (_camera != null) _camera.CinematicZoom = Mathf.Lerp(1f, 0.72f, u);
+                if (_camera != null) _camera.SetCinematicZoom(this, Mathf.Lerp(1f, 0.72f, u));
 
                 if (_time >= _nextTrail)                                     // arkasında kıvılcım/duman izi
                 {
@@ -195,8 +194,8 @@ namespace BlobSurvivor.Entities.Enemies
             // Yutkunduktan sonra zaman yavaşça normale döner, kamera geri açılır; sonunda "geğirme" dokunuşu.
             float since = _time - SuckDuration;
             float recover = Mathf.Clamp01(since / RecoverTime);
-            Time.timeScale = Mathf.Lerp(SlowMo, 1f, recover * recover);
-            if (_camera != null) _camera.CinematicZoom = Mathf.Lerp(0.72f, 0.8f, recover);
+            SlowMotion.Request(this, Mathf.Lerp(SlowMo, 1f, recover * recover));
+            if (_camera != null) _camera.SetCinematicZoom(this, Mathf.Lerp(0.72f, 0.8f, recover));
             if (_stage == 100 && since >= BurpAt)                          // geğirme: şişip ağız açar, minik kırıntı bulutu
             {
                 _stage = 101;
@@ -255,8 +254,8 @@ namespace BlobSurvivor.Entities.Enemies
         {
             if (_mode == Mode.Swallow)
             {
-                Time.timeScale = GameManager.Instance != null && GameManager.Instance.IsPlaying ? 1f : Time.timeScale;
-                if (_camera != null) _camera.CinematicZoom = 1f;
+                SlowMotion.Release(this);
+                if (_camera != null) _camera.ReleaseCinematicZoom(this);
             }
             if (_active != null)
             {
