@@ -89,12 +89,8 @@ namespace BlobSurvivor.Entities.Blob
             float adjusted = amount * _massGainMultiplier * _globalGainScale;
             CurrentMass += adjusted;
             RecalculateTier();
-            OnMassGained?.Invoke(adjusted);
             AddXP(adjusted);
         }
-
-        // Yer Sarsıntısı kütle sayar (çarpanlar uygulanmış miktar).
-        public event System.Action<float> OnMassGained;
 
         // Bölünme parçası toplanınca: kaybedilen kütle geri gelir (çarpan ve XP yok, zaten kazanılmıştı).
         public void RestoreMass(float amount)
@@ -159,10 +155,8 @@ namespace BlobSurvivor.Entities.Blob
             }
         }
 
-        // 2026-08-22 bug fix: restart aynı BlobGrowth instance'ını yeniden kullanıyor (sahne reload yok),
-        // bu metod olmadan CurrentMass/CurrentTier bir önceki run'ın bitişindeki değerde kalıyordu —
-        // GameManager.ClearPreviousRunState() bunu çağırır. _massGainMultiplier (Sindirim skill'i) kasıtlı
-        // olarak dokunulmuyor — o ayrı, hâlâ açık bir restart-cleanup eksiği (bkz. CLAUDE.md).
+        // Restart aynı BlobGrowth'u kullanır (sahne reload yok): GameManager.ClearPreviousRunState() çağırır.
+        // Kütle/XP/seviye/tier ve skill çarpanları sıfırlanır (Market çarpanını ApplyMetaProgression sonra yazar).
         public void ResetGrowth()
         {
             CurrentMass = 0f;
