@@ -43,6 +43,7 @@ namespace BlobSurvivor.Entities.Pedestrians
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
+            Core.GameEvents.OnCharacterSelected -= HandleRestart;
         }
 
         private void Start()
@@ -51,8 +52,27 @@ namespace BlobSurvivor.Entities.Pedestrians
             if (blob != null) _blobTransform = blob.transform;
 
             InitializePools();
+            SpawnInitialBatch();
+            Core.GameEvents.OnCharacterSelected += HandleRestart;
+        }
+
+        private void SpawnInitialBatch()
+        {
             for (int i = 0; i < _initialSpawnCount; i++)
                 SpawnRandom();
+        }
+
+        // Restart sahneyi yeniden yüklemez: eski run'ın yayaları yeni başlangıç noktasının çevresine dağıtılır.
+        private void HandleRestart(CharacterData _)
+        {
+            for (int i = _active.Count - 1; i >= 0; i--)
+            {
+                GameObject go = _active[i];
+                if (go != null && go.TryGetComponent(out PedestrianController pedestrian)) ReturnToPool(pedestrian);
+            }
+            _active.Clear();
+            _refillTimer = 0f;
+            SpawnInitialBatch();
         }
 
         private void Update()

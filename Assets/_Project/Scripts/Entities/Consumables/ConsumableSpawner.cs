@@ -45,11 +45,27 @@ namespace BlobSurvivor.Entities
             SpawnInitialBatch();
 
             GameEvents.OnBlobTierChanged += OnTierChanged;
+            GameEvents.OnCharacterSelected += HandleRestart;
         }
 
         private void OnDestroy()
         {
             GameEvents.OnBlobTierChanged -= OnTierChanged;
+            GameEvents.OnCharacterSelected -= HandleRestart;
+        }
+
+        // Restart sahneyi yeniden yüklemez: eski run'ın yiyecekleri (ör. Crownreach'te ileri bölgede)
+        // tavanı doldurmasın, yeni başlangıç noktasının çevresi dolu başlasın.
+        private void HandleRestart(CharacterData _)
+        {
+            for (int i = _activeConsumables.Count - 1; i >= 0; i--)
+            {
+                GameObject go = _activeConsumables[i];
+                if (go != null && go.TryGetComponent(out ConsumableBase consumable)) ReturnToPool(consumable);
+            }
+            _activeConsumables.Clear();
+            _refillTimer = 0f;
+            SpawnInitialBatch();
         }
 
         private void Update()
