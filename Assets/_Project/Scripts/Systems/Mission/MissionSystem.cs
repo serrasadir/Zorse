@@ -105,6 +105,7 @@ namespace BlobSurvivor.Systems
             GameEvents.OnGameOver += EndSilently;
             GameEvents.OnRunComplete += OnRunComplete;
             ChestPickup.AnyCollected += OnChestCollected;
+            if (_health != null) _health.OnDamaged += OnDamaged; // ilk seferde Start bağlar (_health henüz yok)
         }
 
         private void OnDisable()
