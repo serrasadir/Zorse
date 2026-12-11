@@ -322,6 +322,8 @@ namespace BlobSurvivor.Core
 
         public void TriggerGameOver()
         {
+            // Run bittiyse (ölüm/zafer) ya da menüdeyse ikinci kez sayılmasın (FinishRun kredisi çiftlenir).
+            if (CurrentState is GameState.GameOver or GameState.RunComplete or GameState.Menu) return;
             ChangeState(GameState.GameOver);
             Time.timeScale = 0f;
             GameEvents.RaiseGameOver();
