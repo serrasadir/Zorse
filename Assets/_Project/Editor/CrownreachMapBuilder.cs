@@ -155,7 +155,7 @@ namespace BlobSurvivor.EditorTools
             if (!OpenScene()) return;
             s_smallProps = 0;
             Material palette = AssetDatabase.LoadAssetAtPath<Material>(Art + "AtlasPalette.mat");
-            if (palette == null) { Debug.LogError("[Crownreach] AtlasPalette.mat yok (Tools/Blob.io/Crownreach Atlas/Open Scene bir kez kurar)."); return; }
+            if (palette == null) { Debug.LogError("[Crownreach] AtlasPalette.mat yok (Art/Crownreach altında olmalı)."); return; }
             CityVisualFixes.CreateGhost(AssetDatabase.GetAssetPath(palette));
 
             foreach (string n in OldRoots)
