@@ -144,21 +144,22 @@ namespace BlobSurvivor.Core
         private float FovDistanceFactor =>
             Mathf.Tan(ReferenceFov * 0.5f * Mathf.Deg2Rad) / Mathf.Tan(_fieldOfView * 0.5f * Mathf.Deg2Rad);
 
-        // Gölge mesafesi kameradan ölçülür: kamera referanstan ne kadar uzaksa o kadar artır ki blob'un çevresinde gölge kalsın.
-        private const float MaxShadowDistance = 30f;
-        private const float ShadowReach = 1.2f;      // kamera uzaklığının katı
-        private const float ShadowReachLow = 1.0f;
+        // Gölge mesafesi kameradan ölçülür. Kamera yüksek ve eğik (45°, FOV 30): blob ~32, ekranın üst kenarındaki zemin ~46
+        // birim uzakta. Mesafe üst kenara kadar (fade payıyla) uzanır; kısa kalırsa ekranın ortasından geçen görünmez bir
+        // çizginin üstünde gölge kaybolur, obje çizgiyi geçtikçe gölgesi gelip gider. Zayıf telefonda blob'un biraz ötesine kadar.
+        private const float MaxShadowDistance = 140f; // en büyük blob'da (kamera ×4) bile blob'un çevresi gölgeli
+        private const float ShadowTopMargin = 1.15f;  // URP son %20'de söndürür: üst kenar sönmeden kalsın
+        private const float ShadowCenterReachLow = 1.25f;
 
         private void UpdateShadowDistance()
         {
             if (_urpAsset == null || _baseShadowDistance < 0f) return;
-            float distance = _heightMultiplier * _baseHeight / Mathf.Sin(_baseTilt * Mathf.Deg2Rad);
-            // Gölge kameranın baktığı noktanın biraz ötesine kadar (ekranın en üst şeridi gölgesiz kalabilir).
-            // 2026-11-21: eski formül sabit 13 birimlik referansa göreydi; 45° kamera (32 birim) açılışta 44'e çıkarıyordu.
-            // Zayıf telefonda (AdaptiveFrameRate.LowQuality) daha kısa.
-            float reach = BlobSurvivor.Core.AdaptiveFrameRate.LowQuality ? ShadowReachLow : ShadowReach;
-            // Üst sınır: büyük blob'da kamera uzaklaşınca bütün şehir gölge çizmesin (mobil).
-            _urpAsset.shadowDistance = Mathf.Min(MaxShadowDistance, Mathf.Max(_baseShadowDistance * 0.8f, distance * reach));
+            float height = _baseHeight * _heightMultiplier;
+            float toCenter = height / Mathf.Sin(_baseTilt * Mathf.Deg2Rad);
+            float topAngle = Mathf.Max(10f, _baseTilt - _fieldOfView * 0.5f); // üst kenar ışınının yerle açısı
+            float toTop = height / Mathf.Sin(topAngle * Mathf.Deg2Rad);
+            float reach = BlobSurvivor.Core.AdaptiveFrameRate.LowQuality ? toCenter * ShadowCenterReachLow : toTop * ShadowTopMargin;
+            _urpAsset.shadowDistance = Mathf.Min(MaxShadowDistance, reach);
         }
 
         private void OnDestroy()

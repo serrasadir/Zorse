@@ -44,7 +44,6 @@ namespace BlobSurvivor.UI
         private Image _portrait;
         private TMP_Text _charName, _charDesc, _homeCoins, _profileName, _mapLabel;
         private Image[] _dots;
-        private RectTransform _playFace;
         private GameObject _playButton, _lockBox, _lockTag, _lockDim;
         private TMP_Text _lockText, _lockProgress;
         private AvatarView _profileAvatar;
@@ -416,7 +415,6 @@ namespace BlobSurvivor.UI
             Button play = UiKit.LabelButton(bottom, "OYNA", 44f, Mustard, Ink, Play, out TMP_Text playLabel, 22f, 7f, UiKit.Font.Display);
             playLabel.characterSpacing = 4f;
             UiKit.Size(play, flexW: 1f);
-            _playFace = (RectTransform)playLabel.transform.parent;
             _playButton = play.gameObject;
             BuildLockBox(bottom);
             return home;
@@ -493,14 +491,6 @@ namespace BlobSurvivor.UI
             string name = tracker != null && tracker.IsSignedIn ? tracker.PlayerName : null;
             _profileName.text = string.IsNullOrEmpty(name) ? "Profil" : name;
             _profileAvatar.Refresh();
-        }
-
-        // Nefes alan OYNA (sadece ana ekranda).
-        private void Update()
-        {
-            if (_page != Page.Home || _playFace == null) return;
-            float s = 1f + Mathf.Sin(Time.unscaledTime * 3.2f) * 0.025f;
-            _playFace.localScale = new Vector3(s, s, 1f);
         }
 
         // ---------------------------------------------------------------- karakterler sayfası
