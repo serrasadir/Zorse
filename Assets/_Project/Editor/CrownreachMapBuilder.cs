@@ -442,6 +442,9 @@ namespace BlobSurvivor.EditorTools
             if (o.gateZone >= 0) return Max(size, GateTiers[Mathf.Min(o.gateZone, GateTiers.Length - 1)]);
             int line = LineOf(o, zLines);
             if (line >= 0 && o.kind != "fence") return Max(size, GateTiers[Mathf.Min(line, GateTiers.Length - 1)]);
+            // Çitler Little boyunda parçalara bölünür (SegLenFor): boydan tier uçtaki kısa parçayı Tiny, köşedekini Small
+            // yapıyordu, çitin bir kısmı yenmeden kalıyordu. Hepsi Little.
+            if (o.kind == "fence") return BlobTier.Little;
             bool wallish = o.kind == "wall" || o.kind == "tower" || o.kind == "gate";
             if (wallish && MapRegionsZone(zLines, o.bounds.center.z) == zLines.Length) return Max(size, CastleWallTier);
             return size;

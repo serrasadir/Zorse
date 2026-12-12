@@ -10,13 +10,13 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e8e5d2fd3fea44742bb673b7ccf0e379, type: 3}
-  m_Name: Crown_fence_Tiny_795034A17C48
+  m_Name: Crown_fence_Little_795034A17C48
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.ConsumableData
   _displayName: fence
   _prefab: {fileID: 0}
-  _scoreValue: 2
-  _massValue: 2
-  _requiredTier: 1
+  _scoreValue: 3
+  _massValue: 3
+  _requiredTier: 2
   _isHazard: 0
   _hazardAmount: 0
   _spawnYOffset: 0.15
