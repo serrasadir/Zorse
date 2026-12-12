@@ -53,11 +53,11 @@ namespace BlobSurvivor.EditorTools
         private const float LineReach = 2.2f;       // sınır çizgisine bu kadar yakın duvar/kule sınırın tier'ını alır
         private static readonly string[] Buildings = { "house", "barn", "tower", "wall", "gate", "mill", "fountain", "stall", "siege", "cart",
             "forge", "tavern", "clocktower", "witchhut", "alchemist", "chapel", "watchtower", "grandstand" }; // yeni köy yapıları da ev gibi engel
-        private static readonly string[] MultiBox = { "wall", "gate", "fence", "garden" };
+        private static readonly string[] MultiBox = { "wall", "gate", "fence" };
         // Atlas oyunun boy kuralına göre büyük (ev ~5 m: blob en son tier'da yerdi). Kale haritasının oranına yakın ölçek.
         internal const float WorldScale = 0.6f;
         // Yerleşim objelerden daha az küçülür: sokaklar/aralar açılır (Bahar: "büyükken geçemiyorum"). Duvar, kapı, çit,
-        // bahçe ve zemin yerleşimle birlikte uzar (aralarında boşluk kalmasın); ev, ağaç, burç kendi ortasında küçülür.
+        // bahçe bitkileri ve zemin yerleşimle birlikte uzar (aralarında boşluk kalmasın); ev, ağaç, burç kendi ortasında küçülür.
         // Detaylı prototip enine genişlemeyi kendisi yapıyor (cityX). 1.0: aralar prototipin 1,67 katı (1.2 dağınıktı,
         // 0.9 sıkışıktı; Serra).
         internal const float SpreadScale = 1.0f;
@@ -67,7 +67,7 @@ namespace BlobSurvivor.EditorTools
         // Tarla zaten yiyecek dolu: yerdeki yiyecek şehirden (40 / 80) az.
         private const int InitialFood = 20;
         private const int MaxFood = 50;
-        private static readonly string[] Stretch = { "wall", "gate", "fence", "garden" };
+        private static readonly string[] Stretch = { "wall", "gate", "fence", "crop" };
         private static readonly Matrix4x4 Turn = Matrix4x4.Rotate(Quaternion.Euler(0f, 180f, 0f));
         private static readonly Matrix4x4 GroundScale = Turn * Matrix4x4.Scale(new Vector3(SpreadScale, WorldScale, SpreadScale));
 

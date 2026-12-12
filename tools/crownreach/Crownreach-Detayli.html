@@ -70,7 +70,9 @@ for(let side of [-1,1]){
 }
 for(let k=0,n=Math.ceil(depth/.7);k<n;k++)shape('ridge',0,eave+rise+.12,-depth/2+(k+.5)*depth/n,.53,.38,depth/n+.018,roof);
 box(w*.25,h+hh*.72,-d*.24,.66,hh*.97,.7,stone);box(w*.25,h+hh*1.21,-d*.24,.86,.21,.9,shade);barrel(-w*.61,d*.3,.66)})}
-function garden(x,z,w=4,d=3,angle=0){place(x,ground(z),z,angle,()=>{box(0,.11,0,w,.18,d,'#936f43');fence(0,-d/2,w);fence(w/2,0,d,Math.PI/2);for(let i=0;i<5;i++)for(let j=0;j<3;j++){let a=(i-2)*w*.16,b=(j-1)*d*.26;ball(a,.34,b,.57,.48,.59,j===2?'#a0bb5a':'#65964e');if(i%2===0)box(a,.64,b,.19,.2,.19,j%2?'#ffd26b':'#d98880')}})}
+// Bahçe: toprak zemin (yenmez), her bitki (crop) ve çit ayrı yenir.
+function crop(a,b,light,fruit){ball(a,.34,b,.57,.48,.59,light?'#a0bb5a':'#65964e');if(fruit)box(a,.64,b,.19,.2,.19,fruit)}
+function garden(x,z,w=4,d=3,angle=0){place(x,ground(z),z,angle,()=>{box(0,.11,0,w,.18,d,'#936f43');fence(0,-d/2,w);fence(w/2,0,d,Math.PI/2);for(let i=0;i<5;i++)for(let j=0;j<3;j++)crop((i-2)*w*.16,(j-1)*d*.26,j===2,i%2===0&&(j%2?'#ffd26b':'#d98880'))})}
 function cart(x,z){place(x,ground(z),z,.18,()=>{box(0,.72,0,1.7,.24,2.3,wood);for(let a of [-1,1]){box(a*.82,1,0,.15,.55,2.3,oak);shape('round',a*.98,.58,0,.98,.18,.98,dark,0,0,Math.PI/2);box(a*.57,.63,1.77,.12,.16,1.9,oak)}crate(0,0,.76)})}
 
 // Stepped coastline. Each strip is a surveyed contour of the same continuous island.

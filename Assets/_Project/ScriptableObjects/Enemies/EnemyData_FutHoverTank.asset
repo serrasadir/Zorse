@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.EnemyData
   _displayName: HoverTank
   _hudName: "U\xC7AN TANK"
-  _prefab: {fileID: 2072016075202350378, guid: 35fd857120cb24a75948d4ed2ac15879, type: 3}
+  _prefab: {fileID: 2072016075202350378, guid: 2d6d4466617ea4e0fba3bad7206079a1, type: 3}
   _maxHealth: 1200
   _damage: 20
   _moveSpeed: 3.2

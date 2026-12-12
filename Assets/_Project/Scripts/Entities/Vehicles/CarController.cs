@@ -270,6 +270,19 @@ namespace BlobSurvivor.Entities.Vehicles
         {
             if (_blobConsumption != null && collision.contactCount > 0 && !_blobConsumption.CanEatFrom(collision.GetContact(0).point))
                 return;
+            Eat();
+        }
+
+        // Kara Delik: temassız yutma (yön kontrolü yok).
+        public bool TryEatFromDistance(BlobTier blobTier)
+        {
+            if (!_isActive || _data == null || blobTier < ConsumeTier) return false;
+            Eat();
+            return true;
+        }
+
+        private void Eat()
+        {
             // Normal yemeyle aynı geri bildirim (şişme, ağız, titreşim) BlobConsumption'dan geçer.
             if (_renderer == null) _renderer = GetComponentInChildren<Renderer>();
             if (_blobConsumption != null)

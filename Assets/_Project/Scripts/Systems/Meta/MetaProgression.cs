@@ -35,7 +35,7 @@ namespace BlobSurvivor.Systems.Meta
         public List<string> unlockedSkills = new List<string>();       // oynayarak açılan skiller (UpgradeData.Id)
         public List<UnlockStatValue> unlockStats = new List<UnlockStatValue>(); // açılma koşullarının ilerlemesi
         public List<string> wonMaps = new List<string>(); // en az bir kez kazanılan haritalar (sahne adı; MapSelection kilitleri)
-        public bool devAllMaps; // DEV paneli: tüm haritalar açık
+        public bool devMapsLocked; // DEV paneli: test build'inde haritaları kilitle (varsayılan hepsi açık)
     }
 
     [Serializable]
@@ -157,7 +157,8 @@ namespace BlobSurvivor.Systems.Meta
         private string _newMapWin; // bu run'da ilk kez kazanılan harita (oyun sonu "YENİ HARİTA!" bandı)
 
         public bool IsMapWon(string map) => _data.wonMaps != null && _data.wonMaps.Contains(map);
-        public bool DevAllMapsUnlocked => _data.devAllMaps;
+        // Test build'inde (DEV paneli var) haritalar açık başlar; yayında kilitler hep geçerli.
+        public bool DevAllMapsUnlocked => Core.PerfOverlay.Enabled && !_data.devMapsLocked;
 
         // Haritayı kazanıldı say; ilk kez kazanıldıysa true. Dinleyici sırası belirsiz: aynı run'da tekrar sorulursa yine true.
         public bool RecordMapWin(string map)
@@ -419,7 +420,7 @@ namespace BlobSurvivor.Systems.Meta
         // Haritalar: hepsi açık / sadece şehir (kazanma kayıtları silinir).
         public void DevSetAllMaps(bool unlocked)
         {
-            _data.devAllMaps = unlocked;
+            _data.devMapsLocked = !unlocked;
             if (!unlocked) _data.wonMaps?.Clear();
             Save();
         }

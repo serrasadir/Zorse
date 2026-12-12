@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlobSurvivor.Data.EnemyData
   _displayName: Walker
   _hudName: "Y\xDCR\xDCYEN ROBOT"
-  _prefab: {fileID: 2072016075202350378, guid: 5ced61ffaa720427ebcf5f497d7c6a96, type: 3}
+  _prefab: {fileID: 2072016075202350378, guid: a6b78ceff38844be2877dce5afaae5e5, type: 3}
   _maxHealth: 600
   _damage: 25
   _moveSpeed: 2.9

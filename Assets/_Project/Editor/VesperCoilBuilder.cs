@@ -116,6 +116,7 @@ namespace BlobSurvivor.EditorTools
 
             List<ConsumableData> litter = BuildLitter(palette);
             ConfigureScene(layout, litter);
+            ApplyLook();
 
             // GameScene'in NavMesh asset'ine yazmasın: bağı kopar, bake bu sahnenin klasörüne yenisini yazar.
             foreach (NavMeshSurface surface in Object.FindObjectsByType<NavMeshSurface>(FindObjectsInactive.Include))
@@ -137,6 +138,43 @@ namespace BlobSurvivor.EditorTools
                              $"başlangıç=({layout.startX:0.0}, {layout.startZ:0.0})";
             System.IO.File.WriteAllText("Temp/vesper_build.txt", summary + "\n" + report);
             Debug.Log($"[VesperCoil] Kuruldu: {summary}. Tier dağılımı Temp/vesper_build.txt. NavMesh bake bitince tekrar kaydet (Cmd+S).");
+        }
+
+        // ---------- ışık ----------
+
+        // Şehrin ışığı (beyaz, güçlü ortam) düz binalarda yüzleri aynı tona boğuyordu. Burada ortam düşük ve soğuk
+        // (mor-mavi alacakaranlık), güneş sıcak ve doğu-güneydoğudan: doğu yüzü aydınlık, güney yarı, batı gölgede.
+        [MenuItem("Tools/Blob.io/Vesper Coil Işığını Uygula")]
+        public static void ApplyLookMenu()
+        {
+            if (SceneManager.GetActiveScene().path != ScenePath) { Debug.LogError("[VesperCoil] Önce VesperCoilScene'i aç."); return; }
+            ApplyLook();
+            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+            EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
+            Debug.Log("[VesperCoil] Işık uygulandı.");
+        }
+
+        internal static readonly Vector3 SunFrom = new Vector3(0.72f, 0.62f, -0.32f); // güneşe doğru (x doğu, z kuzey)
+
+        internal static void ApplyLook()
+        {
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.56f, 0.58f, 0.74f);
+            RenderSettings.ambientEquatorColor = new Color(0.42f, 0.42f, 0.56f);
+            RenderSettings.ambientGroundColor = new Color(0.26f, 0.25f, 0.34f);
+            RenderSettings.ambientIntensity = 1f;
+            DynamicGI.UpdateEnvironment();
+
+            foreach (Light light in Object.FindObjectsByType<Light>(FindObjectsInactive.Include))
+            {
+                if (light.type != LightType.Directional) continue;
+                light.color = new Color(1f, 0.9f, 0.78f);
+                light.intensity = 1.35f;
+                light.shadows = LightShadows.Soft;
+                light.shadowStrength = 0.8f;
+                light.transform.rotation = Quaternion.LookRotation(-SunFrom.normalized);
+                break;
+            }
         }
 
         // ---------- sahne ----------
@@ -273,15 +311,18 @@ namespace BlobSurvivor.EditorTools
 
         // FuturePalette hücre sırası (kit_future.py PAL): yalnız zeminin kullandıkları.
         private const int Black = 0, Char = 1, CharLight = 2, Steel = 3, SteelLight = 4, NavyDark = 12, Cyan = 21, Yellow = 27;
+        private const int PatternNone = 0, PatternWalk = 1, PatternAsphalt = 2, PatternLot = 3; // FutureGround.shader
         private const float LotY = 0f, WalkY = 0.01f, AsphaltY = 0.02f, MainY = 0.024f, MarkY = 0.03f; // bulvar sokağın üstünde
 
         private static void BuildGround(Layout layout, Material palette, Transform parent)
         {
-            var g = new MeshBuilder();
+            var g = new MeshBuilder { Pattern = PatternLot };
             float e = layout.half;
             g.Quad(new Vector2(-e, -e), new Vector2(e, -e), new Vector2(e, e), new Vector2(-e, e), LotY, Steel);
 
             // Kaldırım, sonra asfalt (her yol önce kendi kaldırımıyla; kavşaklarda diskler birleştirir).
+            // Karolar tek dünya ızgarasında: kavşakta üst üste binen kaldırımlar aynı rengi çizer (titreşmez).
+            g.Pattern = PatternWalk;
             foreach (Road r in layout.roads)
             {
                 Vector2[] pts = Points(r);
@@ -289,6 +330,7 @@ namespace BlobSurvivor.EditorTools
                 foreach (Vector2 p in pts) if (Inside(p, e - 6f)) g.Disc(p, r.width / 2f + layout.kerb, WalkY, SteelLight, 16);
             }
             foreach (Plaza pl in layout.plazas) g.Disc(new Vector2(pl.x, pl.z), pl.r + layout.kerb, WalkY, SteelLight, 32);
+            g.Pattern = PatternAsphalt;
             foreach (Road r in layout.roads)
             {
                 Vector2[] pts = Points(r);
@@ -303,6 +345,7 @@ namespace BlobSurvivor.EditorTools
                 g.Disc(c, pl.r, MainY, Char, 32);
                 g.Ring(c, pl.r * 0.8f, 0.15f, MarkY, Cyan, 40);
             }
+            g.Pattern = PatternNone;
             // Şerit çizgileri: bulvarlarda neon kenar + sarı kesik orta çizgi, sokaklarda sadece kesik çizgi.
             foreach (Road r in layout.roads)
             {
@@ -334,7 +377,7 @@ namespace BlobSurvivor.EditorTools
                 }
             }
 
-            GameObject ground = g.Build("VesperCoil_Ground", $"{GeneratedFolder}/VesperCoilGround.asset", palette, parent);
+            GameObject ground = g.Build("VesperCoil_Ground", $"{GeneratedFolder}/VesperCoilGround.asset", GroundMaterial(palette), parent);
             ground.layer = LayerMask.NameToLayer("Ground");
             if (ground.TryGetComponent(out MeshRenderer gr)) gr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
@@ -349,6 +392,24 @@ namespace BlobSurvivor.EditorTools
             if (edge.TryGetComponent(out MeshRenderer er)) er.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             var ignore = edge.AddComponent<NavMeshModifier>();
             ignore.ignoreFromBuild = true;
+        }
+
+        private const string GroundMaterialPath = "Assets/_Project/Art/City/Future/Mat_FutureGround.mat";
+
+        // Zemin: palet × desen (BlobSurvivor/FutureGround). Sahnede referanslı, build'de kalır.
+        private static Material GroundMaterial(Material palette)
+        {
+            Shader shader = Shader.Find("BlobSurvivor/FutureGround");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(GroundMaterialPath);
+            if (mat == null)
+            {
+                mat = new Material(shader) { name = "Mat_FutureGround" };
+                AssetDatabase.CreateAsset(mat, GroundMaterialPath);
+            }
+            mat.shader = shader;
+            mat.SetTexture("_BaseMap", palette.GetTexture("_BaseMap"));
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         private static Vector2[] Points(Road r)
@@ -384,7 +445,10 @@ namespace BlobSurvivor.EditorTools
         {
             private readonly List<Vector3> _v = new List<Vector3>();
             private readonly List<Vector2> _uv = new List<Vector2>();
+            private readonly List<Vector2> _pattern = new List<Vector2>();
             private readonly List<int> _t = new List<int>();
+
+            public int Pattern; // sonraki üçgenlerin deseni (FutureGround.shader, TEXCOORD2.x)
 
             private static Vector2 Cell(int i) => new Vector2((i % 8 + 0.5f) / 8f, (i / 8 + 0.5f) / 8f);
 
@@ -395,6 +459,8 @@ namespace BlobSurvivor.EditorTools
                 _v.Add(a); _v.Add(b); _v.Add(c);
                 Vector2 uv = Cell(col);
                 _uv.Add(uv); _uv.Add(uv); _uv.Add(uv);
+                var pat = new Vector2(Pattern, 0f);
+                _pattern.Add(pat); _pattern.Add(pat); _pattern.Add(pat);
                 _t.Add(s); _t.Add(s + 1); _t.Add(s + 2);
             }
 
@@ -437,6 +503,7 @@ namespace BlobSurvivor.EditorTools
                 var mesh = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
                 mesh.SetVertices(_v);
                 mesh.SetUVs(0, _uv);
+                mesh.SetUVs(2, _pattern);
                 mesh.SetTriangles(_t, 0);
                 mesh.RecalculateNormals();
                 mesh.RecalculateBounds();

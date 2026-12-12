@@ -13,7 +13,8 @@ namespace BlobSurvivor.Entities.Blob
         [SerializeField] private float _radiusMultiplier = 2f; // gövde yarıçapının katı
         private const float CheckInterval = 0.1f;
         // Tüketilebilir katmanlar — polis/çevre/zemin taranmasın
-        private const int ConsumableMask = TierLayers.ConsumableMask;
+        // + Hazard: arabalar IConsumable değil, kendi katmanlarında
+        private const int ConsumableMask = TierLayers.ConsumableMask | Layers.HazardMask;
 
         private BlobGrowth _growth;
         private BlobConsumption _consumption;
@@ -54,6 +55,13 @@ namespace BlobSurvivor.Entities.Blob
             {
                 GameObject target = _hits[i].gameObject;
                 if (!target.activeInHierarchy) continue; // bu tarama içinde zaten yenmiş olabilir
+
+                if (target.layer == Layers.Hazard)
+                {
+                    var car = _hits[i].GetComponentInParent<Vehicles.CarController>();
+                    if (car != null) car.TryEatFromDistance(_growth.CurrentTier);
+                    continue;
+                }
 
                 IConsumable consumable = _hits[i].GetComponent<IConsumable>();
                 if (consumable == null || consumable.Data == null) continue;
