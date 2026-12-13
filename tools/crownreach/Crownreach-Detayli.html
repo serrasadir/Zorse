@@ -154,7 +154,10 @@ function traps(x,z){at(x,ground(z),z,0,()=>{for(const [u,v,y] of [[0,0,0],[.95,0
 function haybarn(x,z,ang=0){at(x,ground(z),z,ang,()=>{for(const a of [-1,1])for(const b of [-1,1])box(a*1.9,1.5,b*1.5,.22,3,.22,wood);for(const s of [-1,1])box(s*1.08,3.32,0,2.4,.16,3.8,'#8b5a3c',0,0,-s*.5);box(0,3.85,0,.2,.2,3.8,wood);for(let i=0;i<3;i++)for(let j=0;j<2;j++)box((i-1)*1.2,.58+j*1.15,0,1.16,1.12,2.6,j?'#e2bf5e':'#dab352')})}
 function coop(x,z,ang=0){at(x,ground(z),z,ang,()=>{for(const a of [-1,1])for(const b of [-1,1])box(a*.85,.25,b*.6,.12,.5,.12,wood);box(0,.95,0,2,.9,1.4,'#c79a5a');for(const s of [-1,1])box(s*.6,1.62,0,1.35,.12,1.7,red,0,0,-s*.55);box(0,1.05,.71,.4,.5,.04,dark);box(1.45,.32,.4,1.2,.08,.5,oak,0,0,.5)})}
 function trough(x,z,ang=0){at(x,ground(z),z,ang,()=>{box(0,.28,0,1.8,.5,.6,wood);box(0,.53,0,1.6,.06,.44,water)})}
-function woodpile(x,z,ang=0){at(x,ground(z),z,ang,()=>{for(let i=0;i<7;i++)cyl((i%4-1.5)*.42+(i>3?.21:0),.22+(i>3?.38:0),0,.4,1.5,.4,i%2?oak:'#9c7448',Math.PI/2);cyl(1.9,.3,0,.75,.6,.75,oak);cyl(1.9,.61,0,.6,.02,.6,'#d9b98a');box(1.95,.95,.05,.08,.8,.08,wood,0,0,.35);box(1.85,.7,.05,.3,.18,.06,iron)})}
+function woodpile(x,z,ang=0){at(x,ground(z),z,ang,()=>{for(let i=0;i<7;i++)cyl((i%4-1.5)*.42+(i>3?.21:0),.22+(i>3?.38:0),0,.4,1.5,.4,i%2?oak:'#9c7448',Math.PI/2);chopblock();axe()})}
+// Kütük ve balta ayrı yenir (Unity'de balta en küçük tier).
+function chopblock(){cyl(1.9,.3,0,.75,.6,.75,oak);cyl(1.9,.61,0,.6,.02,.6,'#d9b98a')}
+function axe(){box(1.95,.95,.05,.08,.8,.08,wood,0,0,.35);box(1.85,.7,.05,.3,.18,.06,iron)}
 // Town props
 function smithy(x,z,ang=0){at(x,ground(z),z,ang,()=>{box(0,.08,0,4,.16,3.6,shade);box(0,1.4,-1.65,4,2.8,.3,stone);for(const a of [-1,1])box(a*1.85,1.35,1.6,.22,2.7,.22,wood);box(0,2.95,0,4.4,.18,4,'#7a5a42',.12);box(-1.1,.6,-.9,1.4,1.2,1.2,stone);box(-1.1,1.25,-.9,.9,.12,.8,'#f08a3a');box(-1.1,3.2,-1.2,.7,2,.7,stone);box(.6,.35,.2,.5,.7,.4,iron);box(.6,.78,.2,1,.16,.42,iron);box(1.3,.78,.2,.3,.1,.2,iron);barrel(1.4,-.9,.7);for(let i=0;i<3;i++)box(-.2+i*.45,1.8,-1.47,.1,.7,.05,iron)})}
 function oven(x,z){at(x,ground(z),z,0,()=>{cyl(0,.4,0,2.5,.8,2.5,stone);ball(0,1.15,0,2.3,1.7,2.3,'#c9b79a');box(0,.95,1.1,.7,.6,.15,dark);box(.55,2,-.4,.4,.8,.4,stone)})}

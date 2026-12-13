@@ -274,7 +274,8 @@ namespace BlobSurvivor.EditorTools
             // 4) Havadaki objeler altındakine bağlanır (bayrak burca, çark değirmene, yiyecek sergiye).
             foreach (Obj o in objs)
             {
-                if (o.bounds.min.y < Elevated / WorldScale || Array.IndexOf(Buildings, o.kind) >= 0) continue; // yapılar kendi başına
+                if (o.bounds.min.y < Elevated / WorldScale || Array.IndexOf(Buildings, o.kind) >= 0
+                    || o.kind == "axe") continue; // yapılar kendi başına; kütükteki balta ayrı yensin (Tiny)
                 var p = new Vector3(o.bounds.center.x, o.bounds.min.y, o.bounds.center.z);
                 Obj best = null;
                 float bestVolume = float.MaxValue;
@@ -434,8 +435,8 @@ namespace BlobSurvivor.EditorTools
 
         private static BlobTier TierOf(Obj o, float[] zLines)
         {
-            Vector3 s = o.bounds.size;
-            var wdh = new Vector3(Mathf.Max(s.x, s.z), s.y, Mathf.Min(s.x, s.z));
+            Vector2 foot = Footprint(o);
+            var wdh = new Vector3(foot.x, o.bounds.size.y, foot.y);
             BlobTier size = TierRules.TierForSize(TierRules.SizeOf(wdh));
             BlobTier Max(BlobTier a, BlobTier b) => a > b ? a : b;
             if (o.gateZone >= 0) return Max(size, GateTiers[Mathf.Min(o.gateZone, GateTiers.Length - 1)]);
@@ -444,9 +445,36 @@ namespace BlobSurvivor.EditorTools
             // Çitler Little boyunda parçalara bölünür (SegLenFor): boydan tier uçtaki kısa parçayı Tiny, köşedekini Small
             // yapıyordu, çitin bir kısmı yenmeden kalıyordu. Hepsi Little.
             if (o.kind == "fence") return BlobTier.Little;
+            if (o.kind == "axe") return BlobTier.Tiny; // kütükteki balta: görünüşü küçük, hep yenebilsin
             bool wallish = o.kind == "wall" || o.kind == "tower" || o.kind == "gate";
             if (wallish && MapRegionsZone(zLines, o.bounds.center.z) == zLines.Length) return Max(size, CastleWallTier);
             return size;
+        }
+
+        // Yerdeki en küçük dikdörtgen (uzun, kısa kenar): dünya eksenine hizalı kutu döndürülmüş objede büyür (45°'de
+        // ~%40); aynı balık kasası açısına göre farklı tier alıyordu. 2°'lik adımlarla en küçük alanlı yön.
+        private static Vector2 Footprint(Obj o)
+        {
+            Vector3 s = o.bounds.size;
+            var best = new Vector2(Mathf.Max(s.x, s.z), Mathf.Min(s.x, s.z));
+            if (o.verts.Count == 0) return best;
+            float bestArea = best.x * best.y;
+            for (int deg = 2; deg < 90; deg += 2)
+            {
+                float r = deg * Mathf.Deg2Rad, c = Mathf.Cos(r), sn = Mathf.Sin(r);
+                float minU = float.MaxValue, maxU = float.MinValue, minV = float.MaxValue, maxV = float.MinValue;
+                foreach (Vector3 v in o.verts)
+                {
+                    float u = v.x * c + v.z * sn, w = -v.x * sn + v.z * c;
+                    if (u < minU) minU = u; if (u > maxU) maxU = u;
+                    if (w < minV) minV = w; if (w > maxV) maxV = w;
+                }
+                float du = maxU - minU, dv = maxV - minV;
+                if (du * dv >= bestArea) continue;
+                bestArea = du * dv;
+                best = new Vector2(Mathf.Max(du, dv), Mathf.Min(du, dv));
+            }
+            return best;
         }
 
         // Sınıra değen duvar/kule/kapı parçası o sınırın tier'ını alır (birden çoksa büyüğü: geçidi erken açmasın).
