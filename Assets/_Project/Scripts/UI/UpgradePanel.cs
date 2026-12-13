@@ -10,7 +10,8 @@ namespace BlobSurvivor.UI
     // Seviye atlama (3 karttan 1). Üstte slot şeridi + AKTİF/PASİF sayacı; kartta ad, sağ üstte rozet (YENİ / Sv. a → b / MAX / EVRİM),
     // altında tür (şekil + AKTİF/PASİF/NADİR), açıklama ve slot notu. Kartlar sırayla belirir; ilk InputDelay boyunca dokunmaya kapalı.
     // Seçim (K24, kart spec §10): 150 ms onay animasyonu, sonra olay; kuyruk varsa panel kapanmaz. Timescale 0: ölçeksiz zaman.
-    // Düzen çalışma zamanında bir kez kurulur (sahnedeki buton/yazılar yeniden biçimlenir).
+    // Düzen çalışma zamanında bir kez kurulur (sahnedeki buton/yazılar yeniden biçimlenir). Menü temasıyla (UiTheme): krem kart,
+    // koyu mor kontur + alt gölge, Baloo başlık; evrim/nadir kart altın.
     public class UpgradePanel : MonoBehaviour
     {
         [SerializeField] private GameObject _panel;
@@ -18,7 +19,7 @@ namespace BlobSurvivor.UI
         [SerializeField] private TMP_Text[] _upgradeNameTexts;
         [SerializeField] private TMP_Text[] _upgradeDescTexts;
 
-        private static readonly Color Backdrop = new Color(0.05f, 0.05f, 0.17f, 0.72f);
+        private static readonly Color Backdrop = UiTheme.Hex(0x2A1B3D, 0.78f);
         // Kompakt düzen (ref px, panel merkezine göre): karartma HUD'un slot şeridinin hemen altından başlar
         // (çentik/yan ekran fark etmez, FitContent ölçer). Şerit bulunamazsa ekranın üstünden HudClearance.
         private const float HudClearance = 470f, StripGap = 16f;
@@ -26,18 +27,15 @@ namespace BlobSurvivor.UI
         // İçeriğin üst/alt sınırı (başlık üstü, son kart altı) ve HUD/ekran kenarına bırakılan pay.
         private const float ContentTop = 480f, ContentBottom = CardTopY - 2f * (CardHeight + CardGap) - CardHeight * 0.5f - 20f;
         private const float FitMargin = 20f;
-        private static readonly Color CardColor = new Color(0.05f, 0.05f, 0.17f, 0.88f);
-        private static readonly Color RareCard = new Color(0.26f, 0.06f, 0.16f, 0.92f);
-        private static readonly Color ActiveTag = new Color(1f, 0.6f, 0.3f, 1f);
-        private static readonly Color PassiveTag = new Color(0.55f, 0.8f, 1f, 1f);
-        private static readonly Color RareTag = new Color(1f, 0.45f, 0.65f, 1f);
-        private static readonly Color Gold = new Color(1f, 0.82f, 0.25f, 1f);
-        private static readonly Color Ink = new Color(0.12f, 0.08f, 0.02f, 1f);
-        private static readonly Color Subtle = new Color(1f, 1f, 1f, 0.8f);
-        private static readonly Color NewBadge = new Color(0.35f, 0.75f, 0.4f, 1f);
-        private static readonly Color LevelBadge = new Color(0.15f, 0.38f, 0.85f, 1f); // beyaz yazıyla ~5.5:1
-        private static readonly Color NoteWarn = new Color(1f, 0.6f, 0.3f, 1f);
-        private static readonly Color ShadowColor = new Color(0.05f, 0.05f, 0.17f, 0.85f);
+        private static readonly Color CardColor = UiTheme.Cream;
+        private static readonly Color RareCard = UiTheme.Gold;
+        private static readonly Color Gold = UiTheme.Mustard;          // başlık, MAX rozeti, seçim çerçevesi
+        private static readonly Color Ink = UiTheme.Ink;
+        private static readonly Color Body = UiTheme.Muted;            // açıklama
+        private static readonly Color NewBadge = UiTheme.Green;
+        private static readonly Color LevelBadge = UiTheme.Hex(0x2F6FB8); // krem yazıyla ~5:1
+        private static readonly Color NoteWarn = UiTheme.Hex(0xC23A1E);
+        private const float CardRadius = 18f, CardBorder = 3f, CardDrop = 5f; // maket px (UiKit.Card ile aynı)
 
         private const float InputDelay = 0.4f;
         private const float Stagger = 0.07f, PopTime = 0.22f;
@@ -45,7 +43,7 @@ namespace BlobSurvivor.UI
 
         private UpgradeData[] _currentChoices;
         private bool _built;
-        private Image[] _cardImages;
+        private Image[] _cardImages, _cardFaces;
         private RectTransform[] _cards;
         private CanvasGroup[] _cardGroups;
         private Image[] _badges;
@@ -126,15 +124,15 @@ namespace BlobSurvivor.UI
                 if (_upgradeNameTexts != null && i < _upgradeNameTexts.Length && _upgradeNameTexts[i] != null)
                 {
                     _upgradeNameTexts[i].text = data.DisplayName;
-                    _upgradeNameTexts[i].color = Color.white;
+                    _upgradeNameTexts[i].color = Ink;
                 }
                 if (_upgradeDescTexts != null && i < _upgradeDescTexts.Length && _upgradeDescTexts[i] != null)
                     _upgradeDescTexts[i].text = data.GetDescriptionForLevel(current + 1);
 
-                if (_cardImages[i] != null) _cardImages[i].color = rare ? RareCard : CardColor;
+                if (_cardFaces[i] != null) _cardFaces[i].color = rare ? RareCard : CardColor;
 
                 // Tür: K23 şekli + metin.
-                Color kindColor = rare ? RareTag : active ? ActiveTag : PassiveTag;
+                Color kindColor = rare ? UiTheme.RareInk : active ? UiTheme.ActiveInk : UiTheme.PassiveInk;
                 _kindTexts[i].text = rare ? "NADİR" : active ? "AKTİF" : "PASİF";
                 _kindTexts[i].color = kindColor;
                 SetShape(_kindShapes[i], rare ? _diamond : active ? _circle : _rounded);
@@ -149,7 +147,7 @@ namespace BlobSurvivor.UI
                 else if (toMax) badge.SetText("Sv. {0} <sprite name=\"ok\" tint=1> MAX", current);
                 else badge.SetText("Sv. {0} <sprite name=\"ok\" tint=1> {1}", current, next);
                 _badges[i].color = toMax ? Gold : isNew ? NewBadge : LevelBadge;
-                badge.color = toMax || isNew ? Ink : Color.white;
+                badge.color = toMax ? Ink : UiTheme.Cream;
 
                 // Evrim eşi: elindeki bir skill'le evrim açıyorsa slot notunun yerine altın ipucu.
                 string partner = EvolutionSystem.Instance?.PartnerHint(data);
@@ -159,7 +157,7 @@ namespace BlobSurvivor.UI
                 if (note != null)
                 {
                     _noteTexts[i].SetText(note);
-                    _noteTexts[i].color = partner != null ? Gold : warn ? NoteWarn : Subtle;
+                    _noteTexts[i].color = partner != null ? UiTheme.RareInk : warn ? NoteWarn : Body;
                 }
 
                 _upgradeButtons[i].interactable = false; // InputDelay sonra açılır
@@ -340,17 +338,17 @@ namespace BlobSurvivor.UI
             // İçerik ayrı kökte: ekran kısaysa (yan ekran) HUD'un altındaki alana sığacak kadar küçülüp kayar (FitContent).
             _content = NewRect("Content", panel, Vector2.zero, new Vector2(1000f, ContentTop - ContentBottom));
             RectTransform content = _content;
-            Shadowed(content, new Vector2(0f, 430f), "SEVİYE ATLADIN!", 76f, Gold);
-            _subtitle = Label("Subtitle", content, new Vector2(0f, 362f), new Vector2(900f, 50f), 36f, TextAlignmentOptions.Center, Subtle);
+            Shadowed(content, new Vector2(0f, 430f), "SEVİYE ATLADIN!", 84f, Gold);
+            _subtitle = Label("Subtitle", content, new Vector2(0f, 362f), new Vector2(900f, 50f), 38f, TextAlignmentOptions.Center, UiTheme.Cream);
             _subtitle.text = "Bir güç seç";
-            _subtitle.fontStyle = FontStyles.Normal;
 
-            _activeCount = Label("ActiveCount", content, new Vector2(-160f, 306f), new Vector2(300f, 40f), 32f, TextAlignmentOptions.Center, ActiveTag);
-            _passiveCount = Label("PassiveCount", content, new Vector2(160f, 306f), new Vector2(300f, 40f), 32f, TextAlignmentOptions.Center, PassiveTag);
+            _activeCount = Label("ActiveCount", content, new Vector2(-160f, 306f), new Vector2(300f, 40f), 32f, TextAlignmentOptions.Center, UiTheme.ActiveBg);
+            _passiveCount = Label("PassiveCount", content, new Vector2(160f, 306f), new Vector2(300f, 40f), 32f, TextAlignmentOptions.Center, UiTheme.PassiveBg);
 
             int n = _upgradeButtons.Length;
             _cards = new RectTransform[n];
             _cardImages = new Image[n];
+            _cardFaces = new Image[n];
             _cardGroups = new CanvasGroup[n];
             _badges = new Image[n];
             _badgeTexts = new TMP_Text[n];
@@ -366,9 +364,24 @@ namespace BlobSurvivor.UI
                 Place(rect, content, new Vector2(0f, CardTopY - i * (CardHeight + CardGap)), new Vector2(920f, CardHeight));
                 _cards[i] = rect;
                 _cardImages[i] = button.targetGraphic as Image;
-                if (_cardImages[i] != null && rounded != null) { _cardImages[i].sprite = rounded; _cardImages[i].type = Image.Type.Sliced; }
                 if (_cardImages[i] != null)
                 {
+                    // Kartın kendi görseli kontur (Ink); krem yüz içinde, altta kalan kontur gölge olur.
+                    StyleRound(_cardImages[i], Ink, CardRadius);
+                    // Koyu perdede mor kontur kaybolur: altına yumuşak siyah gölge.
+                    Shadow drop = _cardImages[i].gameObject.AddComponent<Shadow>();
+                    drop.effectColor = new Color(0f, 0f, 0f, 0.45f);
+                    drop.effectDistance = new Vector2(0f, -16f);
+                    RectTransform face = NewRect("Face", rect, Vector2.zero, Vector2.zero);
+                    face.SetAsFirstSibling();
+                    face.anchorMin = Vector2.zero;
+                    face.anchorMax = Vector2.one;
+                    face.offsetMin = new Vector2(UiTheme.Dp(CardBorder), UiTheme.Dp(CardBorder + CardDrop));
+                    face.offsetMax = new Vector2(-UiTheme.Dp(CardBorder), -UiTheme.Dp(CardBorder));
+                    _cardFaces[i] = face.gameObject.AddComponent<Image>();
+                    _cardFaces[i].raycastTarget = false;
+                    StyleRound(_cardFaces[i], CardColor, CardRadius - CardBorder);
+
                     // Seçim onayı: 6 px altın çerçeve.
                     Outline outline = _cardImages[i].gameObject.AddComponent<Outline>();
                     outline.effectColor = Gold;
@@ -388,13 +401,13 @@ namespace BlobSurvivor.UI
 
                 if (i < _upgradeNameTexts.Length && _upgradeNameTexts[i] != null)
                 {
-                    StyleText(_upgradeNameTexts[i], rect, new Vector2(-140f, 92f), new Vector2(620f, 70f), 52f, TextAlignmentOptions.Left, Color.white, true);
+                    StyleText(_upgradeNameTexts[i], rect, new Vector2(-120f, 92f), new Vector2(600f, 70f), 56f, TextAlignmentOptions.Left, Ink, true);
                     AutoSize(_upgradeNameTexts[i], 40f, 52f);
                 }
                 if (i < _upgradeDescTexts.Length && _upgradeDescTexts[i] != null)
                 {
-                    // Kutu en fazla 3 satır alır (32 px'te 4. satır sığmaz); sığmayan son "…" ile kesilir.
-                    StyleText(_upgradeDescTexts[i], rect, new Vector2(0f, -42f), new Vector2(840f, 120f), 36f, TextAlignmentOptions.TopLeft, Subtle, false);
+                    // Kutu 2 satır (en küçük boyda 3); altında slot/evrim notu. Sığmayan son "…" ile kesilir.
+                    StyleText(_upgradeDescTexts[i], rect, new Vector2(0f, -32f), new Vector2(840f, 100f), 36f, TextAlignmentOptions.TopLeft, Body, false);
                     _upgradeDescTexts[i].textWrappingMode = TextWrappingModes.Normal;
                     _upgradeDescTexts[i].overflowMode = TextOverflowModes.Ellipsis;
                     AutoSize(_upgradeDescTexts[i], 28f, 36f);
@@ -403,7 +416,10 @@ namespace BlobSurvivor.UI
                 RectTransform badge = NewRect("Badge", rect, new Vector2(330f, 94f), new Vector2(220f, 60f));
                 _badges[i] = badge.gameObject.AddComponent<Image>();
                 _badges[i].raycastTarget = false;
-                if (rounded != null) { _badges[i].sprite = rounded; _badges[i].type = Image.Type.Sliced; }
+                StyleRound(_badges[i], LevelBadge, 8f);
+                Outline badgeLine = _badges[i].gameObject.AddComponent<Outline>();
+                badgeLine.effectColor = Ink;
+                badgeLine.effectDistance = new Vector2(4f, -4f);
                 _badgeTexts[i] = Label("Text", badge, Vector2.zero, badge.sizeDelta, 34f, TextAlignmentOptions.Center, Color.white);
                 if (glyphs != null) _badgeTexts[i].spriteAsset = glyphs;
                 AutoSize(_badgeTexts[i], 28f, 34f);
@@ -414,7 +430,7 @@ namespace BlobSurvivor.UI
                 _kindShapes[i].raycastTarget = false;
                 _kindTexts[i] = Label("Kind", rect, new Vector2(350f, 42f), new Vector2(180f, 40f), 32f, TextAlignmentOptions.Left, Color.white);
 
-                _noteTexts[i] = Label("SlotNote", rect, new Vector2(0f, -122f), new Vector2(840f, 40f), 32f, TextAlignmentOptions.Left, Subtle);
+                _noteTexts[i] = Label("SlotNote", rect, new Vector2(0f, -102f), new Vector2(840f, 40f), 32f, TextAlignmentOptions.Left, Body);
                 if (glyphs != null) _noteTexts[i].spriteAsset = glyphs;
                 _noteTexts[i].gameObject.SetActive(false);
             }
@@ -481,9 +497,10 @@ namespace BlobSurvivor.UI
             TextAlignmentOptions alignment, Color color, bool bold)
         {
             Place(t.rectTransform, parent, pos, size);
+            t.font = bold ? UiTheme.Display : UiTheme.Body; // tema fontları zaten kalın kesim
             t.fontSize = fontSize;
             t.enableAutoSizing = false;
-            t.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
+            t.fontStyle = FontStyles.Normal;
             t.alignment = alignment;
             t.color = color;
             t.textWrappingMode = TextWrappingModes.NoWrap;
@@ -512,8 +529,9 @@ namespace BlobSurvivor.UI
         {
             RectTransform rect = NewRect(name, parent, pos, size);
             var t = rect.gameObject.AddComponent<TextMeshProUGUI>();
+            t.font = UiTheme.Body;
             t.fontSize = fontSize;
-            t.fontStyle = FontStyles.Bold;
+            t.fontStyle = FontStyles.Normal;
             t.alignment = alignment;
             t.color = color;
             t.textWrappingMode = TextWrappingModes.NoWrap;
@@ -522,11 +540,26 @@ namespace BlobSurvivor.UI
             return t;
         }
 
+        // UiKit.OutlinedTitle gibi: Baloo, koyu mor kontur + altına kaydırılmış koyu kopya.
         private static void Shadowed(RectTransform parent, Vector2 pos, string text, float size, Color color)
         {
             var box = new Vector2(1000f, size * 1.3f);
-            Label("TitleShadow", parent, pos + new Vector2(0f, -size * 0.06f), box, size, TextAlignmentOptions.Center, ShadowColor).text = text;
-            Label("Title", parent, pos, box, size, TextAlignmentOptions.Center, color).text = text;
+            TMP_Text drop = Label("TitleShadow", parent, pos + new Vector2(0f, -size * 0.09f), box, size, TextAlignmentOptions.Center, Ink);
+            TMP_Text face = Label("Title", parent, pos, box, size, TextAlignmentOptions.Center, color);
+            foreach (TMP_Text t in new[] { drop, face })
+            {
+                t.font = UiTheme.Display;
+                if (UiTheme.DisplayOutline != null) t.fontSharedMaterial = UiTheme.DisplayOutline;
+                t.text = text;
+            }
+        }
+
+        private static void StyleRound(Image image, Color color, float radiusDp)
+        {
+            image.sprite = UiTheme.Round;
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = UiTheme.RoundCorner / Mathf.Max(UiTheme.Dp(radiusDp), 0.5f);
+            image.color = color;
         }
     }
 }

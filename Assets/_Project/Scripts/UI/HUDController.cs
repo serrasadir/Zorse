@@ -165,6 +165,7 @@ namespace BlobSurvivor.UI
                 _healthRect.localScale = Vector3.one;
                 _healthWidthTarget = HealthBaseWidth;
                 NormalizeSlider(_healthBar);
+                CreateHeart();
             }
 
             if (_xpBar != null)
@@ -191,6 +192,38 @@ namespace BlobSurvivor.UI
                 boss.localScale = Vector3.one;
             }
             if (_bossHealthBar != null) NormalizeSlider(_bossHealthBar);
+        }
+
+        // Can barının solunda kalp (barın ne olduğu bir bakışta anlaşılsın). Barın ilk çocuğu: düşük can "!" rozeti
+        // (EdgeWarning, aynı yerde) üstüne çizilir.
+        private void CreateHeart()
+        {
+            Sprite heart = UiTheme.Icon("HeartFill");
+            if (heart == null) return;
+            // Koyu mor kalp (kontur) + üstünde biraz küçük domates kalp.
+            RectTransform back = HeartImage("Heart", _healthRect, heart, UiTheme.Ink, 56f);
+            back.SetAsFirstSibling();
+            back.anchorMin = back.anchorMax = new Vector2(0f, 0.5f);
+            back.pivot = new Vector2(1f, 0.5f);
+            back.anchoredPosition = new Vector2(-12f, 0f);
+            RectTransform front = HeartImage("Fill", back, heart, UiTheme.Tomato, 38f);
+            front.anchorMin = front.anchorMax = front.pivot = new Vector2(0.5f, 0.5f);
+            front.anchoredPosition = new Vector2(0f, 2f);
+        }
+
+        private RectTransform HeartImage(string name, Transform parent, Sprite sprite, Color color, float size)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            go.layer = gameObject.layer;
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(parent, false);
+            rect.sizeDelta = new Vector2(size, size);
+            var image = go.GetComponent<Image>();
+            image.sprite = sprite;
+            image.preserveAspect = true;
+            image.color = color;
+            image.raycastTarget = false;
+            return rect;
         }
 
         // Varsayılan Slider'da zemin/dolgu barın orta yarısını kaplıyor, dolgu tutamak payı bırakıyor: bar tam boyu kullansın.

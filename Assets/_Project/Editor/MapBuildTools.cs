@@ -234,8 +234,8 @@ namespace BlobSurvivor.EditorTools
 
         private static void RenderMinimap(Rect world, string path)
         {
-            const int longSide = 512; // ekranda en çok ~600 birim: bulanık durmasın
-            float k = longSide / Mathf.Max(world.width, world.height);
+            const float pixelsPerUnit = 6f; // mini harita 64 birimi ~300 birimde gösterir: bulanık durmasın
+            float k = Mathf.Min(pixelsPerUnit, 2048f / Mathf.Max(world.width, world.height));
             int width = Mathf.RoundToInt(world.width * k), height = Mathf.RoundToInt(world.height * k);
             var camGo = new GameObject("MinimapCam");
             var rt = new RenderTexture(width, height, 24);
@@ -276,7 +276,7 @@ namespace BlobSurvivor.EditorTools
                 importer.textureType = TextureImporterType.Default;
                 importer.mipmapEnabled = false;
                 importer.wrapMode = TextureWrapMode.Clamp;
-                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.textureCompression = TextureImporterCompression.CompressedHQ;
                 importer.SaveAndReimport();
             }
         }

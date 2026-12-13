@@ -10,7 +10,7 @@ namespace BlobSurvivor.EditorTools
 {
     // Claude'un arayüz kontrolü: Temp/ui.request'e satır satır komut yazılır, sırayla (Play Mode'da da) çalışır,
     // sonuç Temp/ui.done'a eklenir. Komutlar: play · stop · wait <sn> · menu <Tools yolu> · page <Home|Characters|
-    // Market|Profile|Guide> · click <obje adı> · gameover · win · shot <genişlik> <yükseklik> <dosya.png> (kök overlay canvas'ları
+    // Market|Profile|Guide> · click <obje adı> · gameover · win · levelup (kart ekranı) · shot <genişlik> <yükseklik> <dosya.png> (kök overlay canvas'ları
     // verilen çözünürlükte bir kameraya çizip Temp/<dosya>'ya yazar; dik/yan ekran ölçeklemesi boyuta göre).
     [InitializeOnLoad]
     internal static class UiShot
@@ -47,7 +47,10 @@ namespace BlobSurvivor.EditorTools
             string arg = p.Length > 1 ? p[1].Trim() : "";
             switch (p[0])
             {
-                case "play": EditorApplication.isPlaying = true; return "OK\tplay";
+                case "play":
+                    SessionState.SetBool(BlobSurvivor.UI.StudioSplash.SkipKey, true); // açılış videosu atlanır
+                    EditorApplication.isPlaying = true;
+                    return "OK\tplay";
                 case "stop": EditorApplication.isPlaying = false; return "OK\tstop";
                 case "wait":
                     s_waitUntil = EditorApplication.timeSinceStartup + float.Parse(arg, System.Globalization.CultureInfo.InvariantCulture);
@@ -63,6 +66,7 @@ namespace BlobSurvivor.EditorTools
                         if (b.name == arg && b.isActiveAndEnabled) { b.onClick.Invoke(); return $"OK\tclick {arg}"; }
                     return $"YOK\tclick {arg}";
                 case "gameover": BlobSurvivor.Core.GameManager.Instance.TriggerGameOver(); return "OK\tgameover";
+                case "levelup": BlobSurvivor.Core.GameEvents.RaiseLevelUp(2); return "OK\tlevelup"; // kart ekranı
                 case "win":
                     BlobSurvivor.Core.GameManager.Instance.TriggerRunComplete(default);
                     return "OK\twin";

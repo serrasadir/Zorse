@@ -79,6 +79,13 @@ def _(d):
         a=math.radians(t); x=16*math.sin(a)**3; y=13*math.cos(a)-5*math.cos(2*a)-2*math.cos(3*a)-math.cos(4*a)
         pts.append((12+x*0.52,11.5-y*0.52))
     poly(d,pts)
+@reg('HeartFill')
+def _(d):
+    pts=[]
+    for t in range(0,360,6):
+        a=math.radians(t); x=16*math.sin(a)**3; y=13*math.cos(a)-5*math.cos(2*a)-2*math.cos(3*a)-math.cos(4*a)
+        pts.append((12+x*0.62,11.5-y*0.62))
+    poly(d,pts,fill=True)
 @reg('Shield')
 def _(d): poly(d,[(12,3),(19,6),(19,12),(17,17),(12,21),(7,17),(5,12),(5,6)])
 @reg('Bolt')

@@ -34,8 +34,8 @@ namespace BlobSurvivor.UI
         }
 
         // Tuş sağ üst köşede, skor kutusuyla dikeyde ortalı (HUDController.LayoutHud ile aynı stil; kutu PauseReserve kadar solda).
-        private static readonly Color PauseVisualColor = new Color(0.05f, 0.05f, 0.17f, 0.85f);
-        private const float PauseHitSize = 120f, PauseVisualSize = 88f;
+        // Menü temasıyla: köşeleri yumuşak krem kare, koyu mor kontur + alt gölge, içinde iki mor çubuk.
+        private const float PauseHitSize = 120f, PauseVisualSize = 88f, PauseRadius = 10f; // yarıçap maket px
 
         private void PlacePauseButton()
         {
@@ -57,8 +57,6 @@ namespace BlobSurvivor.UI
 
             Image hit = _pauseButton.targetGraphic as Image;
             if (hit == null) hit = _pauseButton.GetComponent<Image>();
-            Sprite sprite = hit != null ? hit.sprite : null;
-            Image.Type spriteType = hit != null ? hit.type : Image.Type.Simple;
             if (hit != null)
             {
                 hit.color = new Color(1f, 1f, 1f, 0f); // görünmez ama ışın alır
@@ -73,15 +71,29 @@ namespace BlobSurvivor.UI
             visualRect.anchorMin = visualRect.anchorMax = visualRect.pivot = new Vector2(0.5f, 0.5f);
             visualRect.anchoredPosition = Vector2.zero;
             visualRect.sizeDelta = new Vector2(PauseVisualSize, PauseVisualSize);
-            // Koyu yuvarlak: daire sprite'ı, sahnedeki tuşun alfası (0.55 koyu zeminde kayboluyordu).
+            // Köşeleri yumuşak kare (maketteki gibi): kontur (Ink) + üstte krem yüz; yüz yukarı kayık, altta kalan kontur gölge olur.
             Image visual = visualGo.GetComponent<Image>();
-            Sprite circle = Resources.Load<Sprite>("UI/Shapes/UI_Circle");
-            visual.sprite = circle != null ? circle : sprite;
-            visual.type = circle != null ? Image.Type.Simple : spriteType;
-            visual.preserveAspect = circle != null;
-            visual.color = PauseVisualColor;
+            visual.sprite = Round;
+            visual.type = Image.Type.Sliced;
+            visual.pixelsPerUnitMultiplier = RoundCorner / Dp(PauseRadius);
+            visual.color = Ink;
             visual.raycastTarget = false;
-            _pauseButton.targetGraphic = visual; // basılı tonu görsele
+            float border = Dp(3f), drop = Dp(3f);
+            RectTransform face = UiKit.Node("Face", visualRect);
+            face.anchorMin = Vector2.zero;
+            face.anchorMax = Vector2.one;
+            face.offsetMin = new Vector2(border, border + drop);
+            face.offsetMax = new Vector2(-border, -border);
+            Image faceImage = UiKit.Shape(face, Round, Cream, PauseRadius - 3f);
+            for (int i = -1; i <= 1; i += 2) // iki çubuk
+            {
+                RectTransform bar = UiKit.Node("Bar", face);
+                bar.anchorMin = bar.anchorMax = bar.pivot = new Vector2(0.5f, 0.5f);
+                bar.sizeDelta = new Vector2(Dp(3.5f), Dp(13f));
+                bar.anchoredPosition = new Vector2(i * Dp(4.5f), 0f);
+                UiKit.Shape(bar, Round, Ink, 2f);
+            }
+            _pauseButton.targetGraphic = faceImage; // basılı ton krem yüze
 
             // Ton çarpanı görseli soluklaştırmasın (disabled dahil beyaz); önceki tween'den kalan renk sıfırlanır.
             ColorBlock colors = _pauseButton.colors;
@@ -92,24 +104,10 @@ namespace BlobSurvivor.UI
             colors.disabledColor = Color.white;
             colors.colorMultiplier = 1f;
             _pauseButton.colors = colors;
-            visual.canvasRenderer.SetColor(Color.white);
+            faceImage.canvasRenderer.SetColor(Color.white);
 
             TMP_Text label = _pauseButton.GetComponentInChildren<TMP_Text>(true);
-            if (label != null)
-            {
-                RectTransform labelRect = label.rectTransform;
-                labelRect.SetParent(visualRect, false);
-                labelRect.anchorMin = Vector2.zero;
-                labelRect.anchorMax = Vector2.one;
-                labelRect.offsetMin = labelRect.offsetMax = Vector2.zero;
-                labelRect.localScale = Vector3.one;
-                label.text = "II";
-                label.fontSize = 40f;
-                label.enableAutoSizing = false;
-                label.fontStyle = FontStyles.Bold;
-                label.alignment = TextAlignmentOptions.Center;
-                label.raycastTarget = false;
-            }
+            if (label != null) label.gameObject.SetActive(false); // sahnedeki "II" yazısı: çubuklar çiziliyor
         }
 
         // ---------------------------------------------------------------- panel (bir kez)

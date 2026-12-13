@@ -14,6 +14,7 @@ namespace BlobSurvivor.UI
     // kareler oturunca kamera kapanır ve video başlar (arkada görünmeyen şehir çizilmez); sönerken kamera geri açılır.
     public class StudioSplash : MonoBehaviour
     {
+        public const string SkipKey = "StudioSplash.SkipOnce";
         private const float FadeIn = 0.4f, Hold = 1.3f, FadeOut = 0.5f;
         private const float PrepareTimeout = 3f;   // video bu sürede hazırlanmazsa atlanır
         private const float MaxVideoTime = 6f;     // bitiş olayı gelmezse güvenlik
@@ -37,6 +38,10 @@ namespace BlobSurvivor.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
         {
+#if UNITY_EDITOR
+            // Editor otomasyonu (UiShot "play"): Unity arka plandayken video ilerlemiyor, ekranı kapatıp kalıyordu.
+            if (UnityEditor.SessionState.GetBool(SkipKey, false)) { UnityEditor.SessionState.EraseBool(SkipKey); return; }
+#endif
             VideoClip clip = Resources.Load<VideoClip>("UI/zorse-intro");
             Sprite logo = clip == null ? Resources.Load<Sprite>("UI/zorse-logo") : null;
             if (clip == null && logo == null) return;
