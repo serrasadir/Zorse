@@ -2,16 +2,13 @@ using UnityEngine;
 
 namespace BlobSurvivor.Core
 {
-    // Bölgeli harita (Crownreach; CrownreachMapBuilder kurar): bölge sınırlarını MapRegions'a, görünür silah ve metin temasını MapTheme'e verir;
-    // küçük harita için harita sınırları ve önceden çekilmiş üstten görüntü (Resources/UI/CastleMinimap). Şehirde yok.
+    // Bölgeli harita (Crownreach; CrownreachMapBuilder kurar): bölge sınırlarını MapRegions'a, görünür silah ve metin temasını MapTheme'e,
+    // küçük haritaya burcun yerini verir. Şehirde yok.
     public class CastleMap : MonoBehaviour
     {
         [SerializeField] private float[] _zLines = { -24f, 6f, 32f };
         [SerializeField] private float _side = 24f;
-        [SerializeField] private float _half = 56f;
-        [SerializeField] private Vector2 _minimapZ;
         [SerializeField] private Vector2 _keep = new Vector2(0f, 45f);
-        [SerializeField] private string _minimap = "UI/CastleMinimap"; // Resources yolu (Crownreach kendi görüntüsünü verir)
         [SerializeField] private MapTexts _texts = new MapTexts
         {
             GuardName = "milis",
@@ -22,15 +19,8 @@ namespace BlobSurvivor.Core
         };
 
         public static CastleMap Instance { get; private set; }
-        public string MinimapResource => _minimap;
 
         public Vector3 Keep => new Vector3(_keep.x, 0f, _keep.y);
-
-        // Küçük haritanın kapsadığı dünya dikdörtgeni (x0, z0, x1, z1): oyun alanı + yanlardan biraz pay.
-        // Küçük harita adanın z aralığını kaplar (sıfırsa ±_half: ada ortada değilse üstte boş deniz kalıyordu).
-        public Rect MinimapWorld => _minimapZ == Vector2.zero
-            ? Rect.MinMaxRect(-_side - 2f, -_half, _side + 2f, _half)
-            : Rect.MinMaxRect(-_side - 2f, _minimapZ.x, _side + 2f, _minimapZ.y);
 
         private void Awake()
         {
@@ -49,18 +39,11 @@ namespace BlobSurvivor.Core
         }
 
 #if UNITY_EDITOR
-        public void EditorSetup(float[] zLines, float side, float half, Vector2 keep)
+        public void EditorSetup(float[] zLines, float side, Vector2 keep)
         {
             _zLines = zLines;
             _side = side;
-            _half = half;
             _keep = keep;
-        }
-
-        public void EditorSetMinimap(string resource, Vector2 z)
-        {
-            _minimap = resource;
-            _minimapZ = z;
         }
 #endif
     }

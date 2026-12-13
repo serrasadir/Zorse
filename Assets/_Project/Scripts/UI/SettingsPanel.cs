@@ -6,16 +6,30 @@ using static BlobSurvivor.UI.UiTheme;
 
 namespace BlobSurvivor.UI
 {
-    // Ayarlar: Müzik ve Efekt sesi (sürgü), Titreşim (aç/kapa). Ana ekrandan (dişli) ve duraklatma menüsünden açılır.
+    // Ayarlar: Müzik ve Efekt sesi (sürgü), Titreşim ve Mini harita (aç/kapa). Ana ekrandan (dişli) ve duraklatma menüsünden açılır.
     // Kök Canvas'ın üstünde karartma + ortada krem kart (menü teması); ilk açılışta kodla bir kez kurulur. Değerler GameSettings'te.
     public class SettingsPanel : MonoBehaviour
     {
         private static SettingsPanel s_instance;
 
         private Slider _music, _sfx;
-        private Image _vibrationBg;
-        private RectTransform _vibrationKnob;
-        private TMP_Text _vibrationText, _musicValue, _sfxValue;
+        private TMP_Text _musicValue, _sfxValue;
+        private Switch _vibration, _minimap;
+
+        private class Switch
+        {
+            public Image Bg;
+            public RectTransform Knob;
+            public TMP_Text Text;
+
+            public void Show(bool on)
+            {
+                Bg.color = on ? Green : Track;
+                Text.text = on ? "AÇIK" : "KAPALI";
+                Knob.anchorMin = Knob.anchorMax = Knob.pivot = new Vector2(on ? 1f : 0f, 0.5f);
+                Knob.anchoredPosition = new Vector2(Dp(on ? -4f : 4f), 0f);
+            }
+        }
 
         public static void Open(Component anyUnderCanvas)
         {
@@ -45,11 +59,8 @@ namespace BlobSurvivor.UI
             _sfx.SetValueWithoutNotify(GameSettings.SfxVolume);
             _musicValue.text = Percent(GameSettings.MusicVolume);
             _sfxValue.text = Percent(GameSettings.SfxVolume);
-            bool on = GameSettings.Vibration;
-            _vibrationBg.color = on ? Green : Track;
-            _vibrationText.text = on ? "AÇIK" : "KAPALI";
-            _vibrationKnob.anchorMin = _vibrationKnob.anchorMax = _vibrationKnob.pivot = new Vector2(on ? 1f : 0f, 0.5f);
-            _vibrationKnob.anchoredPosition = new Vector2(Dp(on ? -4f : 4f), 0f);
+            _vibration.Show(GameSettings.Vibration);
+            _minimap.Show(GameSettings.Minimap);
         }
 
         private static string Percent(float v) => $"%{Mathf.RoundToInt(v * 100f)}";
@@ -84,33 +95,43 @@ namespace BlobSurvivor.UI
             _music = SliderRow(card, "Müzik", out _musicValue, v => { GameSettings.MusicVolume = v; _musicValue.text = Percent(v); });
             _sfx = SliderRow(card, "Efekt sesi", out _sfxValue, v => { GameSettings.SfxVolume = v; _sfxValue.text = Percent(v); });
 
-            RectTransform vib = UiKit.Node("Vibration", card);
-            UiKit.Row(vib, 10f);
-            UiKit.Size(vib, h: 40f);
-            TMP_Text label = UiKit.Text(vib, "Titreşim", 18f, Ink);
-            UiKit.Size(label, flexW: 1f);
-            _vibrationText = UiKit.Text(vib, "", 13f, Muted, UiKit.Font.Body, TextAlignmentOptions.Right);
-            RectTransform toggle = UiKit.Node("Toggle", vib);
-            UiKit.Size(toggle, 64f, 36f);
-            UiKit.Shape(toggle, Round, Ink, 18f);
-            RectTransform track = UiKit.Stretch(UiKit.Node("Track", toggle), 2.5f, 2.5f, 2.5f, 2.5f);
-            _vibrationBg = UiKit.Shape(track, Round, Green, 16f);
-            _vibrationBg.raycastTarget = true;
-            _vibrationKnob = UiKit.Node("Knob", track);
-            _vibrationKnob.sizeDelta = Vector2.one * Dp(25f);
-            UiKit.Shape(_vibrationKnob, Circle, Cream);
-            var button = track.gameObject.AddComponent<Button>();
-            button.targetGraphic = _vibrationBg;
-            button.transition = Selectable.Transition.None;
-            button.onClick.AddListener(() =>
+            _vibration = SwitchRow(card, "Titreşim", () =>
             {
                 GameSettings.Vibration = !GameSettings.Vibration;
-                Refresh();
                 Haptics.Impact(1); // açınca hissettir (kapalıyken çalmaz)
             });
+            _minimap = SwitchRow(card, "Mini harita", () => GameSettings.Minimap = !GameSettings.Minimap);
 
             Button ok = UiKit.LabelButton(card, "TAMAM", 24f, Mustard, Ink, Close, out _, 18f, 6f, UiKit.Font.Display);
             UiKit.Size(ok, h: 64f);
+        }
+
+        // Etiket + AÇIK/KAPALI + kayan düğme; dokununca onToggle, sonra ekran tazelenir.
+        private Switch SwitchRow(RectTransform card, string label, System.Action onToggle)
+        {
+            RectTransform row = UiKit.Node(label, card);
+            UiKit.Row(row, 10f);
+            UiKit.Size(row, h: 40f);
+            UiKit.Size(UiKit.Text(row, label, 18f, Ink), flexW: 1f);
+            var sw = new Switch { Text = UiKit.Text(row, "", 13f, Muted, UiKit.Font.Body, TextAlignmentOptions.Right) };
+            RectTransform toggle = UiKit.Node("Toggle", row);
+            UiKit.Size(toggle, 64f, 36f);
+            UiKit.Shape(toggle, Round, Ink, 18f);
+            RectTransform track = UiKit.Stretch(UiKit.Node("Track", toggle), 2.5f, 2.5f, 2.5f, 2.5f);
+            sw.Bg = UiKit.Shape(track, Round, Green, 16f);
+            sw.Bg.raycastTarget = true;
+            sw.Knob = UiKit.Node("Knob", track);
+            sw.Knob.sizeDelta = Vector2.one * Dp(25f);
+            UiKit.Shape(sw.Knob, Circle, Cream);
+            var button = track.gameObject.AddComponent<Button>();
+            button.targetGraphic = sw.Bg;
+            button.transition = Selectable.Transition.None;
+            button.onClick.AddListener(() =>
+            {
+                onToggle();
+                Refresh();
+            });
+            return sw;
         }
 
         private Slider SliderRow(RectTransform card, string label, out TMP_Text value, UnityEngine.Events.UnityAction<float> onChange)

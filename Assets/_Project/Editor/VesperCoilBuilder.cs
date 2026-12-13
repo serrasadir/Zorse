@@ -117,6 +117,8 @@ namespace BlobSurvivor.EditorTools
             List<ConsumableData> litter = BuildLitter(palette);
             ConfigureScene(layout, litter);
             ApplyLook();
+            MapBuildTools.SetupMinimap(Rect.MinMaxRect(-layout.half, -layout.half, layout.half, layout.half),
+                "Assets/_Project/Resources/UI/VesperCoilSceneMinimap.png");
 
             // GameScene'in NavMesh asset'ine yazmasın: bağı kopar, bake bu sahnenin klasörüne yenisini yazar.
             foreach (NavMeshSurface surface in Object.FindObjectsByType<NavMeshSurface>(FindObjectsInactive.Include))
@@ -222,33 +224,35 @@ namespace BlobSurvivor.EditorTools
             return TrafficLanes.Apply(CarMeshes, CityKitPipeline.GetFutureMaterial(), loops, 2, RigHover);
         }
 
-        private const string HoverShadowMaterial = "Assets/_Project/Art/FX/Mat_HeliShadowBody.mat"; // helikopterin yer gölgesi
-        private const float HoverShadowY = CarRoadY + 0.01f;
+        private const string HoverGlowTexture = "Assets/_Project/Art/FX/HeliShadowBody.png"; // yumuşak kenarlı gövde lekesi
+        private const string HoverGlowMaterial = "Assets/_Project/Art/FX/Mat_HoverGlow.mat";  // prefab'larda referanslı: build'de kalır
+        private const float HoverGlowY = CarRoadY + 0.01f;
+        private const float HoverLift = 0.4f;   // gövde yüksekliğinin katı kadar boşluk
+        private const float HoverBobAmplitude = 0.1f;
 
-        // Yukarıdan bakınca uçtuğu belli olsun: gerçek gölge yerine tam altında yumuşak leke (kökte, yerde kalır) +
-        // gövde iner kalkar (HoverBob).
+        // Yukarıdan bakınca uçtuğu belli olsun: gövde yerden kalkık (altında boşluk), gerçek gölge yana düşer (güneş yandan),
+        // altında yerde camgöbeği hover ışığı (kökte, yerde kalır), gövde iner kalkar (HoverBob).
         private static void RigHover(BlobSurvivor.Entities.Vehicles.CarController car, string mesh)
         {
-            var material = AssetDatabase.LoadAssetAtPath<Material>(HoverShadowMaterial);
-            if (material == null) { Debug.LogWarning("[VesperCoil] " + HoverShadowMaterial + " yok: Final Boss Helikopterini Uygula."); return; }
+            Material glow = HoverGlow();
+            if (glow == null) { Debug.LogWarning("[VesperCoil] " + HoverGlowTexture + " yok: Final Boss Helikopterini Uygula."); return; }
             string path = AssetDatabase.GetAssetPath(car.gameObject);
             GameObject root = PrefabUtility.LoadPrefabContents(path);
             Transform model = root.transform.Find("Model");
             var body = model.GetComponent<MeshRenderer>();
-            body.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             Bounds b = body.bounds;
+            model.localPosition += Vector3.up * (b.size.y * HoverLift);
 
             GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             Object.DestroyImmediate(quad.GetComponent<Collider>());
-            quad.name = "Shadow";
+            quad.name = "HoverGlow";
             quad.layer = root.layer;
             quad.transform.SetParent(root.transform, false);
-            float spawnY = CarSpawnY();
-            quad.transform.localPosition = new Vector3(b.center.x, HoverShadowY - spawnY, b.center.z);
+            quad.transform.localPosition = new Vector3(b.center.x, HoverGlowY - CarSpawnY(), b.center.z);
             quad.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            quad.transform.localScale = new Vector3(b.size.x * 1.3f, b.size.z * 1.1f, 1f);
+            quad.transform.localScale = new Vector3(b.size.x * 1.15f, b.size.z * 1.05f, 1f);
             var qr = quad.GetComponent<MeshRenderer>();
-            qr.sharedMaterial = material;
+            qr.sharedMaterial = glow;
             qr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             qr.receiveShadows = false;
 
@@ -256,9 +260,37 @@ namespace BlobSurvivor.EditorTools
             var so = new SerializedObject(bob);
             so.FindProperty("_model").objectReferenceValue = model;
             so.FindProperty("_body").objectReferenceValue = body;
+            so.FindProperty("_amplitude").floatValue = HoverBobAmplitude;
             so.ApplyModifiedPropertiesWithoutUndo();
             PrefabUtility.SaveAsPrefabAsset(root, path);
             PrefabUtility.UnloadPrefabContents(root);
+        }
+
+        // Camgöbeği, eklemeli (ışık gibi parlar) URP Unlit: helikopter gölgesinin yumuşak dokusuyla.
+        private static Material HoverGlow()
+        {
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(HoverGlowTexture);
+            if (tex == null) return null;
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(HoverGlowMaterial);
+            if (mat == null)
+            {
+                mat = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "Mat_HoverGlow" };
+                AssetDatabase.CreateAsset(mat, HoverGlowMaterial);
+            }
+            mat.SetTexture("_BaseMap", tex);
+            mat.SetColor("_BaseColor", new Color(0.25f, 0.95f, 1f, 0.7f));
+            mat.SetFloat("_Surface", 1f);   // saydam
+            mat.SetFloat("_Blend", 2f);     // eklemeli
+            mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+            mat.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            mat.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            mat.SetFloat("_ZWrite", 0f);
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         // Arabanın kökü CarData'nın yüksekliğinde doğar (CarController).

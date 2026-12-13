@@ -35,7 +35,6 @@ namespace BlobSurvivor.EditorTools
         private const string DataFolder = "Assets/_Project/ScriptableObjects/Consumables/Crownreach";
         internal const string ScenePath = "Assets/_Project/Scenes/CrownreachScene.unity";
         private const string MinimapAsset = "Assets/_Project/Resources/UI/CrownreachMinimap.png";
-        private const string MinimapResource = "UI/CrownreachMinimap";
         private const string RootName = "Crownreach_Level";
         private static readonly string[] Districts = { "01_Farmland", "02_WalledTown", "03_Garrison", "04_RoyalCastle" };
         private static readonly string[] OldRoots = { "Castle_Level", "City_Level01", "CityShore", "RoadNetwork", RootName };
@@ -372,8 +371,8 @@ namespace BlobSurvivor.EditorTools
 
             var castleMap = level.AddComponent<CastleMap>();
             Vector2 keepXZ = keep != null ? new Vector2(keep.bounds.center.x, keep.bounds.center.z) : new Vector2(0f, zLast - 8f);
-            castleMap.EditorSetup(zLines, side, half, keepXZ);
-            castleMap.EditorSetMinimap(MinimapResource, new Vector2(zFirst - 3f, zLast + 3f));
+            castleMap.EditorSetup(zLines, side, keepXZ);
+            var minimapWorld = Rect.MinMaxRect(-side - 2f, zFirst - 3f, side + 2f, zLast + 3f); // adanın z aralığı + yanlardan pay
 
             Debug.Log("[Crownreach] Trafik: " + SetupTraffic());
             CityKitPipeline.AssignEnemyMapExtent(half - 1f);
@@ -405,7 +404,7 @@ namespace BlobSurvivor.EditorTools
                 if (dataPath != null && !dataPath.Contains("/CrownreachScene/")) surface.navMeshData = null;
             }
             CityKitPipeline.BakeNavMesh();
-            MapBuildTools.RenderMinimap(castleMap.MinimapWorld, MinimapAsset);
+            MapBuildTools.SetupMinimap(minimapWorld, MinimapAsset);
             AddToBuildSettings();
             ApplyLook();
             AssetDatabase.SaveAssets();
@@ -1747,10 +1746,10 @@ namespace BlobSurvivor.EditorTools
         private static void RefreshNavAndMinimap()
         {
             if (EditorSceneManager.GetActiveScene().path != ScenePath) { Debug.LogError("[Crownreach] Önce CrownreachScene'i aç."); return; }
-            var castleMap = Object.FindAnyObjectByType<CastleMap>(FindObjectsInactive.Include);
-            if (castleMap == null) { Debug.LogError("[Crownreach] Sahnede CastleMap yok."); return; }
+            var minimap = Object.FindAnyObjectByType<MapMinimap>(FindObjectsInactive.Include);
+            if (minimap == null) { Debug.LogError("[Crownreach] Sahnede MapMinimap yok: Crownreach Haritasını Kur."); return; }
             CityKitPipeline.BakeNavMesh();
-            MapBuildTools.RenderMinimap(castleMap.MinimapWorld, MinimapAsset);
+            MapBuildTools.SetupMinimap(minimap.World, MinimapAsset);
             EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
             EditorSceneManager.SaveOpenScenes();
             Debug.Log("[Crownreach] NavMesh ve mini harita yenilendi.");

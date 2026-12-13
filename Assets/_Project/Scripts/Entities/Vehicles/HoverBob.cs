@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace BlobSurvivor.Entities.Vehicles
 {
-    // Hover aracın gövdesi yerdeki sahte gölgenin üstünde yavaşça iner kalkar: yukarıdan bakınca da uçtuğu belli olsun.
+    // Hover aracın gövdesi yerdeki hover ışığının üstünde yavaşça iner kalkar: yukarıdan bakınca da uçtuğu belli olsun.
     // Ekran dışındayken poz yazmaz. Kurulum: VesperCoilBuilder (RigHover).
     public class HoverBob : MonoBehaviour
     {

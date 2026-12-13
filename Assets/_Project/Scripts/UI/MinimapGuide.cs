@@ -1,43 +1,47 @@
 using BlobSurvivor.Core;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace BlobSurvivor.UI
 {
-    // Kale haritasında yön: sol altta küçük harita
-    // (önceden çekilmiş üstten görüntü Resources/UI/CastleMinimap + blob, kapılar, burç işaretleri). Şehirde (CastleMap yok)
-    // hiçbir şey göstermez. HudFeedbackLayer kurar.
-    public class GateGuide : MonoBehaviour
+    // Sol altta küçük harita: sahnenin önceden çekilmiş üstten görüntüsü (MapMinimap) + blob; bölgeli haritada (CastleMap)
+    // kapılar (sıradaki zıplar) ve burç. Ayarlardan kapatılır (GameSettings.Minimap). Sahnede MapMinimap yoksa hiçbir şey
+    // göstermez. HudFeedbackLayer kurar.
+    public class MinimapGuide : MonoBehaviour
     {
-        private const float MapWidth = 190f, MapMargin = 26f, MarkerSize = 16f, BlobMarkerSize = 22f;
+        // Harita bu kutuya oranı korunarak sığar (1080 genişlik referansı): kare harita 340, dar ada en çok 600 boy.
+        private const float MaxWidth = 340f, MaxHeight = 600f, MapMargin = 26f, MarkerSize = 16f, BlobMarkerSize = 22f;
         private const float MapInterval = 0.1f;
         private static readonly Color GateLocked = new Color(1f, 0.85f, 0.4f);
         private static readonly Color GateReady = new Color(0.45f, 1f, 0.4f);
         private static readonly Color KeepColor = new Color(0.95f, 0.3f, 0.25f);
 
-        private RectTransform _layer, _map, _blobMarker, _keepMarker;
+        private RectTransform _layer, _frame, _map, _blobMarker;
         private Image[] _gateMarkers;
-        private Canvas _canvas;
-        private bool _built, _castle;
+        private Rect _world;
+        private bool _built;
         private float _mapTimer;
 
-        internal void Init(GameObject hud, RectTransform layer)
+        internal void Init(RectTransform layer) => _layer = layer;
+
+        private void OnEnable() => GameSettings.Changed += ApplySetting;
+        private void OnDisable() => GameSettings.Changed -= ApplySetting;
+
+        private void ApplySetting()
         {
-            _layer = layer;
-            _canvas = layer.GetComponentInParent<Canvas>().rootCanvas;
+            if (_frame != null) _frame.gameObject.SetActive(GameSettings.Minimap);
         }
 
         private void Build()
         {
             _built = true;
-            _castle = CastleMap.Instance != null;
-            if (!_castle) return;
-
-            Texture2D tex = Resources.Load<Texture2D>(CastleMap.Instance.MinimapResource); // sahne kurucusu çeker
+            MapMinimap source = MapMinimap.Instance;
+            if (source == null) return;
+            Texture2D tex = Resources.Load<Texture2D>(source.Resource);
             if (tex == null) return;
-            Rect world = CastleMap.Instance.MinimapWorld;
-            float height = MapWidth * world.height / world.width;
+            _world = source.World;
+            float scale = Mathf.Min(MaxWidth / _world.width, MaxHeight / _world.height);
+            var size = new Vector2(_world.width * scale, _world.height * scale);
 
             var safeGo = new GameObject("GuideSafeArea", typeof(RectTransform));
             safeGo.layer = _layer.gameObject.layer;
@@ -46,25 +50,28 @@ namespace BlobSurvivor.UI
             HudFeedbackLayer.Stretch(safe);
             safeGo.AddComponent<SafeAreaHandler>();
 
-            var frame = NewRect("Minimap", safe, new Vector2(MapWidth + 10f, height + 10f));
-            frame.anchorMin = frame.anchorMax = frame.pivot = Vector2.zero;
-            frame.anchoredPosition = new Vector2(MapMargin, MapMargin);
-            var bg = frame.gameObject.AddComponent<Image>();
+            _frame = NewRect("Minimap", safe, size + new Vector2(10f, 10f));
+            _frame.anchorMin = _frame.anchorMax = _frame.pivot = Vector2.zero;
+            _frame.anchoredPosition = new Vector2(MapMargin, MapMargin);
+            var bg = _frame.gameObject.AddComponent<Image>();
             bg.color = new Color(0.08f, 0.1f, 0.18f, 0.75f);
             bg.raycastTarget = false;
 
-            _map = NewRect("Map", frame, new Vector2(MapWidth, height));
+            _map = NewRect("Map", _frame, size);
             var raw = _map.gameObject.AddComponent<RawImage>();
             raw.texture = tex;
             raw.raycastTarget = false;
             raw.color = new Color(1f, 1f, 1f, 0.92f);
 
-            _gateMarkers = new Image[ZoneGate.All.Count];
-            for (int i = 0; i < _gateMarkers.Length; i++)
-                _gateMarkers[i] = Marker("Gate" + i, MarkerSize, GateLocked);
-            _keepMarker = Marker("Keep", MarkerSize * 1.2f, KeepColor).rectTransform;
+            if (CastleMap.Instance != null)
+            {
+                _gateMarkers = new Image[ZoneGate.All.Count];
+                for (int i = 0; i < _gateMarkers.Length; i++)
+                    _gateMarkers[i] = Marker("Gate" + i, MarkerSize, GateLocked);
+                Marker("Keep", MarkerSize * 1.2f, KeepColor).rectTransform.anchoredPosition = WorldToMap(CastleMap.Instance.Keep);
+            }
             _blobMarker = Marker("Blob", BlobMarkerSize, Color.white).rectTransform;
-            _keepMarker.anchoredPosition = WorldToMap(CastleMap.Instance.Keep);
+            ApplySetting();
         }
 
         private RectTransform NewRect(string name, Transform parent, Vector2 size)
@@ -92,23 +99,22 @@ namespace BlobSurvivor.UI
 
         private Vector2 WorldToMap(Vector3 p)
         {
-            Rect w = CastleMap.Instance.MinimapWorld;
-            float u = Mathf.InverseLerp(w.xMin, w.xMax, p.x) - 0.5f;
-            float v = Mathf.InverseLerp(w.yMin, w.yMax, p.z) - 0.5f;
+            float u = Mathf.InverseLerp(_world.xMin, _world.xMax, p.x) - 0.5f;
+            float v = Mathf.InverseLerp(_world.yMin, _world.yMax, p.z) - 0.5f;
             return new Vector2(u * _map.sizeDelta.x, v * _map.sizeDelta.y);
         }
 
         private void Update()
         {
             if (!_built) Build();
-            if (!_castle || CastleMap.Instance == null) return;
-            if (_map == null) return;
+            if (_map == null || !GameSettings.Minimap) return;
             _mapTimer -= Time.unscaledDeltaTime;
             if (_mapTimer > 0f) return;
             _mapTimer = MapInterval;
             Vector3 blob = MapRegions.BlobPosition;
-            ZoneGate next = ZoneGate.NextFor(blob);
             _blobMarker.anchoredPosition = WorldToMap(blob);
+            if (_gateMarkers == null) return;
+            ZoneGate next = ZoneGate.NextFor(blob);
             for (int i = 0; i < _gateMarkers.Length && i < ZoneGate.All.Count; i++)
             {
                 ZoneGate g = ZoneGate.All[i];

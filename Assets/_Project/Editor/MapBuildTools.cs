@@ -1,10 +1,12 @@
+using BlobSurvivor.Core;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace BlobSurvivor.EditorTools
 {
     // Harita kurulumlarının ortak araçları: bölge kapısı tabelası (Crownreach), nötr gün ışığı (şehir), temas gölgesi
-    // (şehir binaları), küçük harita çekimi (Crownreach).
+    // (şehir binaları), küçük harita (her harita: MapMinimap + üstten görüntü).
     public static class MapBuildTools
     {
         // Kapı üstünde boy işareti (dünya yazısı, kameraya dönük; ZoneGate günceller).
@@ -183,10 +185,58 @@ namespace BlobSurvivor.EditorTools
 
         }
 
-        internal static void RenderMinimap(Rect world, string path)
+        private const string MinimapFolder = "Assets/_Project/Resources/UI/";
+
+        // Açık sahnenin küçük haritası: alan sahnedeki MapMinimap'ten, yoksa harita duvarından (CityBounds). Şehir
+        // yeniden kurulunca tekrar çalıştır (Crownreach ve Vesper kurulumları kendisi çeker).
+        [MenuItem("Tools/Blob.io/Mini Haritayı Çek")]
+        private static void CaptureMinimapMenu()
         {
-            const int width = 256;
-            int height = Mathf.RoundToInt(width * world.height / world.width);
+            var existing = Object.FindAnyObjectByType<MapMinimap>(FindObjectsInactive.Include);
+            bool known = existing != null && existing.World.width > 0f && !string.IsNullOrEmpty(existing.Resource);
+            Rect world = known ? existing.World : BoundsRect();
+            if (world.width <= 0f) { Debug.LogError("[Minimap] Sahnede MapMinimap ya da CityBounds yok."); return; }
+            var scene = EditorSceneManager.GetActiveScene();
+            string path = known ? $"Assets/_Project/Resources/{existing.Resource}.png" : MinimapFolder + scene.name + "Minimap.png";
+            SetupMinimap(world, path);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log($"[Minimap] {scene.name}: {world}");
+        }
+
+        // Harita duvarının (CityBounds) kapladığı alan, duvar kalınlığı kadar içeride.
+        private static Rect BoundsRect()
+        {
+            GameObject walls = GameObject.Find("CityBounds");
+            if (walls == null) return default;
+            Collider[] colliders = walls.GetComponentsInChildren<Collider>();
+            if (colliders.Length == 0) return default;
+            Bounds b = colliders[0].bounds;
+            float thick = float.MaxValue;
+            foreach (Collider c in colliders)
+            {
+                b.Encapsulate(c.bounds);
+                thick = Mathf.Min(thick, Mathf.Min(c.bounds.size.x, c.bounds.size.z));
+            }
+            return Rect.MinMaxRect(b.min.x + thick, b.min.z + thick, b.max.x - thick, b.max.z - thick);
+        }
+
+        // Görüntüyü çeker ve sahnenin MapMinimap'ine (yoksa kökte yeni) yazar.
+        internal static void SetupMinimap(Rect world, string assetPath)
+        {
+            RenderMinimap(world, assetPath);
+            var minimap = Object.FindAnyObjectByType<MapMinimap>(FindObjectsInactive.Include);
+            if (minimap == null) minimap = new GameObject("MapMinimap").AddComponent<MapMinimap>();
+            string resource = assetPath.Substring(assetPath.IndexOf("/Resources/") + "/Resources/".Length);
+            minimap.EditorSet(System.IO.Path.ChangeExtension(resource, null), world);
+            EditorUtility.SetDirty(minimap);
+        }
+
+        private static void RenderMinimap(Rect world, string path)
+        {
+            const int longSide = 512; // ekranda en çok ~600 birim: bulanık durmasın
+            float k = longSide / Mathf.Max(world.width, world.height);
+            int width = Mathf.RoundToInt(world.width * k), height = Mathf.RoundToInt(world.height * k);
             var camGo = new GameObject("MinimapCam");
             var rt = new RenderTexture(width, height, 24);
             try
@@ -199,7 +249,7 @@ namespace BlobSurvivor.EditorTools
                 cam.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
                 cam.clearFlags = CameraClearFlags.SolidColor;
                 cam.backgroundColor = new Color(0.2f, 0.35f, 0.2f);
-                cam.cullingMask = ~(1 << LayerMask.NameToLayer("UI"));
+                cam.cullingMask = ~(1 << LayerMask.NameToLayer("UI") | 1 << Layers.Blob | Layers.EnemyMask); // sahnede duran blob/düşman çizilmesin
                 cam.nearClipPlane = 1f;
                 cam.farClipPlane = 200f;
                 cam.targetTexture = rt;
