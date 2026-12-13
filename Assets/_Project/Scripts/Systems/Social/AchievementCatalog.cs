@@ -52,12 +52,13 @@ namespace BlobSurvivor.Systems.Social
             new Entry(Achievements.WinAll, "Beşi Bir Yerde", "Beş karakterle de kazan", target: 5),
             new Entry(Achievements.WorldTour, "Dünya Turu", "Üç haritayı da kazan", target: 3),
             new Entry(Achievements.Coins, "Kumbara Patladı", "Run'larda toplam 100.000 coin topla", target: Achievements.CoinsTarget),
+            new Entry(Achievements.Pedestrians2, "Kentsel Dönüşüm", "Toplam 5.000 yaya yut", target: Achievements.Pedestrians2Target),
+            new Entry(Achievements.Cars2, "Trafik Tarihe Karıştı", "Toplam 2.500 araç yut (her haritada)", target: Achievements.Cars2Target),
+            new Entry(Achievements.Coins2, "Kumbara Fabrikası", "Run'larda toplam 500.000 coin topla", target: Achievements.Coins2Target),
             new Entry(Achievements.Statue, "Heykel Kesildin", "Bir dakika kıpırdama", hidden: true),
             new Entry(Achievements.Combo, "Toplu Taşıma", "Bir saniyede 10 düşman devir", hidden: true),
             new Entry(Achievements.LastBite, "Son Lokma", "Canın %10'un altındayken kazan", hidden: true),
             new Entry(Achievements.NoPedestrians, "Yaya Dostu", "Tek yaya yemeden kazan"),
-            new Entry(Achievements.OneWeapon, "Tek Silah", "En fazla bir aktif skill'le kazan"),
-            new Entry(Achievements.Flawless, "Dokunulmaz", "Hiç hasar almadan kazan"),
         };
     }
 }

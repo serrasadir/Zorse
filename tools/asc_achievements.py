@@ -1,4 +1,5 @@
 """Game Center rozetlerini App Store Connect API ile yükler (rozet + EN/TR metin + görsel).
+Listede olmayan rozet silinir (sadece yayına girmemişse olur; önce silme: puan sınırını açar).
 Var olan rozetin puanı / gizliliği / metni listeden farklıysa güncellenir (önce bütün güncellemeler: puan düşüşü
 1000 sınırını yeni rozetlerden önce açar), eksik dil ya da görsel tamamlanır: tekrar çalıştırmak güvenli.
 Id'ler Assets/_Project/Scripts/Systems/Social/Achievements.cs, liste OYUN.md §10.1, görseller zorse-blender build_badges.py.
@@ -78,6 +79,12 @@ ACHIEVEMENTS = [
      ("Traffic Cleared", "Swallow 500 vehicles in total.", "First time this city has had no traffic.")),
     ("lnc_coins", 30, False, ("Kumbara Patladı", "Run'larda toplam 100.000 coin topla.", "Kumbara artık sensin."),
      ("Piggy Bank Burst", "Collect 100,000 coins across runs.", "You are the piggy bank now.")),
+    ("lnc_pedestrians_2", 25, False, ("Kentsel Dönüşüm", "Toplam 5.000 yaya yut.", "Mahalle boşaldı, müteahhitler sevinçli."),
+     ("Urban Renewal", "Swallow 5,000 pedestrians in total.", "The neighborhood's empty. Developers are thrilled.")),
+    ("lnc_cars_2", 25, False, ("Trafik Tarihe Karıştı", "Toplam 2.500 araç yut.", "Trafik artık müzede."),
+     ("Traffic Is History", "Swallow 2,500 vehicles in total.", "Traffic now lives in a museum.")),
+    ("lnc_coins_2", 30, False, ("Kumbara Fabrikası", "Run'larda toplam 500.000 coin topla.", "Artık kumbara değil, darphane."),
+     ("Piggy Bank Factory", "Collect 500,000 coins across runs.", "Not a piggy bank anymore. A mint.")),
     ("lnc_dragon", 30, False, ("Ejderha Kebabı", "Krallıkta ejderhayı yut.", "Kendi ateşinde pişti."),
      ("Dragon Kebab", "Swallow the dragon in the Kingdom.", "Cooked on its own fire.")),
     ("lnc_castle_wall", 20, False, ("Kale Kapısı Açık", "Krallıkta kale surundan bir lokma al.", "Kuşatmaya gerek yok, ısırmak yeter."),
@@ -100,10 +107,6 @@ ACHIEVEMENTS = [
      ("Last Bite", "Win with less than 10% health left.", "Heart in your mouth, but the plate is empty.")),
     ("lnc_no_pedestrians", 40, False, ("Yaya Dostu", "Tek yaya yemeden kazan.", "Yayalara yol verdin, belediye teşekkür ediyor."),
      ("Pedestrian Friendly", "Win without swallowing a single pedestrian.", "You yielded to pedestrians. City hall thanks you.")),
-    ("lnc_one_weapon", 40, False, ("Tek Silah", "En fazla bir aktif skill'le kazan.", "Az olsun, öz olsun."),
-     ("One Trick Blob", "Win with at most one active skill.", "Less is more. Much more.")),
-    ("lnc_flawless", 40, False, ("Dokunulmaz", "Hiç hasar almadan kazan.", "Tabak da sen de tertemiz."),
-     ("Untouchable", "Win without taking any damage.", "Spotless plate, spotless blob.")),
 ]
 LOCALES = (("tr", 3), ("en-US", 4))  # dil kodu, ACHIEVEMENTS satırındaki sütun
 
@@ -188,6 +191,16 @@ def main():
 
     if sum(a[1] for a in ACHIEVEMENTS) > 1000:
         sys.exit("Toplam puan 1000'i geçiyor")
+
+    # 0) Listeden çıkanları sil (puanları serbest kalsın).
+    keep = {a[0] for a in ACHIEVEMENTS}
+    for vid, ach in existing.items():
+        if vid in keep:
+            continue
+        print("SİL", vid)
+        if upload:
+            call("DELETE", f"/gameCenterAchievements/{ach['id']}")
+    existing = {vid: ach for vid, ach in existing.items() if vid in keep}
 
     # 1) Var olanları güncelle (puan, gizlilik, metinler).
     for vid, points, hidden, *texts in ACHIEVEMENTS:

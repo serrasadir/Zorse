@@ -336,6 +336,7 @@ Fiyatlar ve ödüller bu hedeflere göre ayarlanır; ölçülen değer hedeften 
 - **Küçük harita** (her haritada, sol altta, `MinimapGuide`): sahnenin önceden çekilmiş üstten görüntüsü (`MapMinimap` + `Resources/UI/*Minimap`) blob'un çevresindeki 64 birimlik kare alanda (300'lük kare, blob hep ortada, harita altında kayar); Krallık'ta kapılar ve burç, sıradaki kapı alan dışındaysa kenara yapışıp yön gösterir. Ayarlardan kapanır.
 - **Ses:** arka planda döngülü yağmur (`Resources/Audio/Ambience/RainLoop`, 60 sn; Müzik sürgüsüne bağlı, müzik gelince aynı kanal). Açılış videosu bitince yavaşça açılır. `AudioManager` kendiliğinden kurulur; henüz efekt sesi yok. Import kuralı `AudioImportRules`: `Resources/Audio/Ambience|Music` Vorbis + streaming, diğerleri Vorbis + açılışta çöz.
 - **Duraklatma:** tuşu sağ üst köşede, skor/coin kutusunun sağında. Panel tüm ekranı koyu perdeyle kaplar (çentik ve alt şerit dahil), menü temasıyla: "MOLA" başlığı, kartta büyük Devam, Yeniden Başla, yan yana Ana Menü / Ayarlar. Yeniden Başla ve Ana Menü iki dokunuşla çalışır (ilki kırmızı "EMİN MİSİN?" sorar, 2,5 sn içinde ikincisi yapar). Ana Menü run'ı terk eder (coin kasaya girmez, run sayılmaz).
+- **Yarım kalan run** (`RunRecovery`): uygulama kapanır ya da telefon kapanırsa (şarj) run ölüm gibi sayılır: skor ve coin run sürerken 5 sn'de bir ve arka plana düşerken kaydedilir; sonraki açılışta rekor güncellenir (Game Center'a girişte gider), coin'in ölüm payı (%50) kasaya, run sayısı +1, toplam coin rozet sayacı. Run kaldığı yerden devam etmez; Ana Menü'den terk edilen run sayılmaz.
 - **Haber bandı** (üstte, Plague Inc. tarzı): 30 sn'de bir yeni başlık; blob büyüdükçe haberler onunla ilgili olur. Metinler harita başına asset'te: şehir `NewsHeadlines.asset` (etiket HABER), Crownreach `Med_NewsHeadlines.asset` (etiket TELLAL, krallık/köy manşetleri; `MedievalSkinSetup` bağlar).
 - Uygulama arka plana atılınca oyun otomatik duraklar.
 - **Ekranlar:** Açılış logosu, ana menü (ana ekran, Karakterler, Market, Rozetler, Rehber), kart seçimi, Game Over / KAZANDIN.
@@ -380,6 +381,9 @@ Açılışta Game Center'a giriş istenir; reddeden oyuncuya Rozetler sayfasınd
 | Nüfus Sayımı Bozuldu | Census Problem | Toplam 1.000 yaya yut | 20 | `lnc_pedestrians` |
 | Trafik Rahatladı | Traffic Cleared | Toplam 500 araç yut (her haritada) | 20 | `lnc_cars` |
 | Kumbara Patladı | Piggy Bank Burst | Run'larda toplam 100.000 coin topla | 30 | `lnc_coins` |
+| Kentsel Dönüşüm | Urban Renewal | Toplam 5.000 yaya yut (Nüfus Sayımı'yla aynı sayaç) | 25 | `lnc_pedestrians_2` |
+| Trafik Tarihe Karıştı | Traffic Is History | Toplam 2.500 araç yut (her haritada) | 25 | `lnc_cars_2` |
+| Kumbara Fabrikası | Piggy Bank Factory | Run'larda toplam 500.000 coin topla | 30 | `lnc_coins_2` |
 | Ejderha Kebabı | Dragon Kebab | Krallıkta ejderhayı yut | 30 | `lnc_dragon` |
 | Kale Kapısı Açık | Gatecrasher | Krallıkta kale surundan bir lokma al (Giant duvar/kule/kapı) | 20 | `lnc_castle_wall` |
 | Saman Alerjisi | Hay Fever | Krallıkta toplam 50 at arabası yut | 20 | `lnc_carts` |
@@ -391,10 +395,8 @@ Açılışta Game Center'a giriş istenir; reddeden oyuncuya Rozetler sayfasınd
 | Toplu Taşıma (gizli) | Rush Hour | Bir saniyede 10 düşman devir (silahla ya da yutarak) | 10 | `lnc_combo` |
 | Son Lokma (gizli) | Last Bite | Canın %10'un altındayken kazan | 10 | `lnc_last_bite` |
 | Yaya Dostu | Pedestrian Friendly | Tek yaya yemeden kazan | 40 | `lnc_no_pedestrians` |
-| Tek Silah | One Trick Blob | En fazla bir aktif skill'le kazan (başlangıç skill'i dahil) | 40 | `lnc_one_weapon` |
-| Dokunulmaz | Untouchable | Hiç hasar almadan kazan | 40 | `lnc_flawless` |
 
-40 rozet, toplam 1.000 puan (Game Center sınırı). Harita: boss, köpek ve özel polis rozetleri (Tank, Helikopter, Çevik kuvvet, Motorlu polis, Robot köpek, Islak Zemin) sadece şehirde sayılır, diğer haritaların kendi rozetleri var; Karakol Kahvaltısı, araç, yaya, coin, skill ve karakter rozetleri her haritada. Harita `MapTheme.Kind`'dan. Toplam sayaçlı rozetler Game Center'da ilerleme çubuğu gösterir. Rozet görselleri oyunun modellerinden render edilir (kategori renginde zemin; mavi ilerleme/yapı, kırmızı boss/polis, mor skill, turkuaz karakter, turuncu toplam, altın kazanma, gece mavisi gizli sürpriz): `zorse-blender/build_badges.py` → `badges/<id>.png` (1024×1024).
+41 rozet, toplam 1.000 puan (Game Center sınırı). Harita: boss, köpek ve özel polis rozetleri (Tank, Helikopter, Çevik kuvvet, Motorlu polis, Robot köpek, Islak Zemin) sadece şehirde sayılır, diğer haritaların kendi rozetleri var; Karakol Kahvaltısı, araç, yaya, coin, skill ve karakter rozetleri her haritada. Harita `MapTheme.Kind`'dan. Toplam sayaçlı rozetler Game Center'da ilerleme çubuğu gösterir. Rozet görselleri oyunun modellerinden render edilir (kategori renginde zemin; mavi ilerleme/yapı, kırmızı boss/polis, mor skill, turkuaz karakter, turuncu toplam (ikinci kademe koyu turuncu), altın kazanma, gece mavisi gizli sürpriz): `zorse-blender/build_badges.py` → `badges/<id>.png` (1024×1024).
 
 ---
 

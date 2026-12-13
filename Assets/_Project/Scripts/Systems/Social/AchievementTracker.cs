@@ -40,7 +40,7 @@ namespace BlobSurvivor.Systems.Social
         private string _character;
         private int _policeEaten;
         private float _lastHealth = -1f, _lastHealthRatio = 1f, _lastDamageTime;
-        private bool _runEnded, _wonThisRun, _tookDamage;
+        private bool _runEnded, _wonThisRun;
         private int _pedestriansThisRun;
         private Transform _blob;
         private Vector3 _stillAnchor;
@@ -151,9 +151,9 @@ namespace BlobSurvivor.Systems.Social
         {
             switch (id)
             {
-                case Achievements.Pedestrians: return _data.pedestrians;
-                case Achievements.Cars: return _data.cars;
-                case Achievements.Coins: return _data.coins;
+                case Achievements.Pedestrians: case Achievements.Pedestrians2: return _data.pedestrians;
+                case Achievements.Cars: case Achievements.Cars2: return _data.cars;
+                case Achievements.Coins: case Achievements.Coins2: return _data.coins;
                 case Achievements.GasKills: return _data.gasKills;
                 case Achievements.SlipDogs: return _data.slips;
                 case Achievements.WinAll: return _data.wonWith.Count;
@@ -212,7 +212,6 @@ namespace BlobSurvivor.Systems.Social
             _lastHealthRatio = 1f;
             _lastDamageTime = 0f;
             _runEnded = false;
-            _tookDamage = false;
             _pedestriansThisRun = 0;
             _blob = blob != null ? blob.transform : null;
             _stillAnchor = _blob != null ? _blob.position : Vector3.zero;
@@ -224,7 +223,7 @@ namespace BlobSurvivor.Systems.Social
 
         private void OnHealthChanged(float current, float max)
         {
-            if (_lastHealth >= 0f && current < _lastHealth - 0.01f) { _lastDamageTime = SurvivalTime; _tookDamage = true; }
+            if (_lastHealth >= 0f && current < _lastHealth - 0.01f) _lastDamageTime = SurvivalTime;
             _lastHealth = current;
             _lastHealthRatio = max > 0f ? current / max : 1f;
         }
@@ -283,6 +282,7 @@ namespace BlobSurvivor.Systems.Social
         private void OnVehicleEaten()
         {
             Count(ref _data.cars, Achievements.CarsTarget, Achievements.Cars);
+            if (_data.cars >= Achievements.Cars2Target) Unlock(Achievements.Cars2);
             if (MapTheme.Kind == MapKind.Medieval) Count(ref _data.carts, Achievements.CartsTarget, Achievements.Carts);
             else if (MapTheme.Kind == MapKind.Future) Count(ref _data.hoverCars, Achievements.HoverCarsTarget, Achievements.HoverCars);
         }
@@ -301,6 +301,7 @@ namespace BlobSurvivor.Systems.Social
         {
             _pedestriansThisRun++;
             Count(ref _data.pedestrians, Achievements.PedestriansTarget, Achievements.Pedestrians);
+            if (_data.pedestrians >= Achievements.Pedestrians2Target) Unlock(Achievements.Pedestrians2);
         }
 
         private void OnUpgradeApplied(UpgradeData data, int level)
@@ -343,6 +344,7 @@ namespace BlobSurvivor.Systems.Social
             {
                 _service.ReportScore(Leaderboards.HighScore, _score.CurrentScore);
                 Count(ref _data.coins, Achievements.CoinsTarget, Achievements.Coins, _score.Coins);
+                if (_data.coins >= Achievements.Coins2Target) Unlock(Achievements.Coins2);
             }
 
             if (won)
@@ -359,9 +361,7 @@ namespace BlobSurvivor.Systems.Social
                 }
                 if (WonWithAll()) Unlock(Achievements.WinAll);
                 if (_lastHealthRatio < Achievements.LastBiteHealth) Unlock(Achievements.LastBite);
-                if (!_tookDamage) Unlock(Achievements.Flawless);
                 if (_pedestriansThisRun == 0) Unlock(Achievements.NoPedestrians);
-                if (UpgradeSystem.Instance != null && UpgradeSystem.Instance.OwnedActives.Count <= 1) Unlock(Achievements.OneWeapon);
             }
             if (MapsWon() >= MapSelection.Count) Unlock(Achievements.WorldTour);
 
@@ -406,6 +406,9 @@ namespace BlobSurvivor.Systems.Social
             Progress(Achievements.Pedestrians, _data.pedestrians, Achievements.PedestriansTarget);
             Progress(Achievements.Cars, _data.cars, Achievements.CarsTarget);
             Progress(Achievements.Coins, _data.coins, Achievements.CoinsTarget);
+            Progress(Achievements.Pedestrians2, _data.pedestrians, Achievements.Pedestrians2Target);
+            Progress(Achievements.Cars2, _data.cars, Achievements.Cars2Target);
+            Progress(Achievements.Coins2, _data.coins, Achievements.Coins2Target);
             Progress(Achievements.GasKills, _data.gasKills, Achievements.GasKillsTarget);
             Progress(Achievements.SlipDogs, _data.slips, Achievements.SlipDogsTarget);
             Progress(Achievements.Carts, _data.carts, Achievements.CartsTarget);
@@ -454,10 +457,19 @@ namespace BlobSurvivor.Systems.Social
 
         private void Load()
         {
-            if (!SafeJsonFile.TryRead(FilePath, out AchievementSaveData loaded, m => EditorWarning(m))) return;
+            if (!SafeJsonFile.TryRead(FilePath, out AchievementSaveData loaded, m => EditorWarning(m))) { AddRecoveredCoins(); return; }
             _data = loaded;
             _data.unlocked ??= new List<string>();
             _data.wonWith ??= new List<string>();
+            AddRecoveredCoins();
+        }
+
+        // Yarım kalan run'ın coin'i toplam coin rozetlerine (dosya yoksa da çağrılır: Load'un başında dönülür).
+        private void AddRecoveredCoins()
+        {
+            int coins = Meta.RunRecovery.TakeCounterCoins();
+            Count(ref _data.coins, Achievements.CoinsTarget, Achievements.Coins, coins);
+            if (_data.coins >= Achievements.Coins2Target) Unlock(Achievements.Coins2);
         }
 
         [System.Diagnostics.Conditional("UNITY_EDITOR")]

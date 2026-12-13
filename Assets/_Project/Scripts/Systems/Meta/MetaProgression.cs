@@ -119,6 +119,13 @@ namespace BlobSurvivor.Systems.Meta
             Instance = this;
             if (transform.parent == null) DontDestroyOnLoad(gameObject); // child ise uyarı basar; tek sahne, gerekmiyor
             Load();
+            int recovered = RunRecovery.TakeCreditCoins(); // yarım kalan run: ölüm gibi
+            if (recovered > 0)
+            {
+                _data.completedRuns++;
+                _data.credit += CreditFor(recovered, false);
+                Save();
+            }
         }
 
         private void OnDestroy()
