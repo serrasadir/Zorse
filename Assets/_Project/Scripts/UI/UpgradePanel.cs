@@ -20,8 +20,8 @@ namespace BlobSurvivor.UI
         [SerializeField] private TMP_Text[] _upgradeDescTexts;
 
         private static readonly Color Backdrop = UiTheme.Hex(0x2A1B3D, 0.78f);
-        // Kompakt düzen (ref px, panel merkezine göre): karartma HUD'un slot şeridinin hemen altından başlar
-        // (çentik/yan ekran fark etmez, FitContent ölçer). Şerit bulunamazsa ekranın üstünden HudClearance.
+        // Kompakt düzen (ref px, panel merkezine göre): karartma tüm ekran, HUD üst bloğu önünde; kartlar HUD'un slot
+        // şeridinin altına sığar (çentik/yan ekran fark etmez, FitContent ölçer). Şerit bulunamazsa ekranın üstünden HudClearance.
         private const float HudClearance = 470f, StripGap = 16f;
         private const float CardTopY = 150f, CardHeight = 290f, CardGap = 16f;
         // İçeriğin üst/alt sınırı (başlık üstü, son kart altı) ve HUD/ekran kenarına bırakılan pay.
@@ -54,10 +54,11 @@ namespace BlobSurvivor.UI
         private Outline[] _outlines;
         private TMP_Text _subtitle, _activeCount, _passiveCount;
         private CanvasGroup _panelGroup;
-        private RectTransform _content, _dim, _hudStrip;
+        private RectTransform _content, _hudStrip;
         private float _fittedHeight = -1f;
         private Sprite _rounded, _circle, _diamond;
         private Entities.Blob.BlobGrowth _growth;
+        private HUDController _hud;
         private float _shownAt = -1f;
 
         // Seçim durumu: _selected >= 0 iken onay animasyonu; _fadeAt >= 0 iken panel sönüyor.
@@ -100,6 +101,7 @@ namespace BlobSurvivor.UI
             _currentChoices = choices;
             if (_panel != null) _panel.SetActive(true);
             if (_panelGroup != null) { _panelGroup.alpha = 1f; _panelGroup.blocksRaycasts = true; }
+            if (_hud != null) _hud.SetRaised(true);
 
             int level = _growth != null ? _growth.CurrentLevel : 0;
             if (_subtitle != null)
@@ -293,6 +295,7 @@ namespace BlobSurvivor.UI
             _shownAt = -1f;
             if (_panelGroup != null) { _panelGroup.alpha = 1f; _panelGroup.blocksRaycasts = true; }
             if (_panel != null) _panel.SetActive(false);
+            if (_hud != null) _hud.SetRaised(false);
         }
 
         // ---------------------------------------------------------------- düzen (bir kez)
@@ -304,7 +307,7 @@ namespace BlobSurvivor.UI
             var panel = (RectTransform)_panel.transform;
             CoverFullScreen(panel);
 
-            // HUD (üst blok + slot şeridi) açık kalır: panel kökü görünmez ama dokunmayı tutar, karartma HUD'un altından başlar.
+            // HUD (üst blok + slot şeridi) açık kalır ve perdenin önüne çıkar: panel kökü görünmez ama dokunmayı tutar.
             Image backdrop = _panel.GetComponent<Image>();
             if (backdrop != null) { backdrop.color = new Color(0f, 0f, 0f, 0f); backdrop.sprite = null; backdrop.raycastTarget = true; }
             Sprite rounded = null;
@@ -315,6 +318,7 @@ namespace BlobSurvivor.UI
             _diamond = Resources.Load<Sprite>("UI/Shapes/UI_Diamond");
             TMP_SpriteAsset glyphs = Resources.Load<TMP_SpriteAsset>("Sprite Assets/UI_Glyphs");
             _growth = FindAnyObjectByType<Entities.Blob.BlobGrowth>();
+            _hud = FindAnyObjectByType<HUDController>();
             _panelGroup = _panel.GetComponent<CanvasGroup>();
             if (_panelGroup == null) _panelGroup = _panel.AddComponent<CanvasGroup>();
 
@@ -322,13 +326,12 @@ namespace BlobSurvivor.UI
             foreach (Transform c in panel)
                 if (c.GetComponent<Button>() == null) c.gameObject.SetActive(false);
             var dim = NewRect("Dim", panel, Vector2.zero, Vector2.zero);
-            _dim = dim;
             SkillSlotStrip strip = FindAnyObjectByType<SkillSlotStrip>();
             if (strip != null) _hudStrip = (RectTransform)strip.transform;
             dim.anchorMin = Vector2.zero;
             dim.anchorMax = Vector2.one;
             dim.offsetMin = Vector2.zero;
-            dim.offsetMax = new Vector2(0f, -HudClearance);
+            dim.offsetMax = Vector2.zero; // tüm ekran; HUD üst bloğu perdenin önüne çıkar (HUDController.SetRaised)
             dim.SetAsFirstSibling();
             Image dimImage = dim.gameObject.AddComponent<Image>();
             dimImage.color = Backdrop;
@@ -451,7 +454,6 @@ namespace BlobSurvivor.UI
                 _hudStrip.GetWorldCorners(corners); // [0] sol alt
                 clearance = panel.rect.yMax - panel.InverseTransformPoint(corners[0]).y + StripGap;
             }
-            _dim.offsetMax = new Vector2(0f, -clearance);
             float top = h * 0.5f - clearance - FitMargin, bottom = -h * 0.5f + FitMargin;
             float scale = 1f, y = 0f;
             if (ContentTop > top || ContentBottom < bottom)

@@ -490,6 +490,25 @@ namespace BlobSurvivor.UI
 
         // HUD'un kendi rect'i sahnede daraltılmış; yazılar ve barlar için güvenli alanı kaplayan bir child açılır —
         // HUD'un daralma/kaymasının tersi uygulanır.
+        // Kart ekranı açıkken üst blok (süre, skor, barlar, slot şeridi) ekranı kaplayan koyu perdenin önüne çıkar:
+        // HUDLayout'a iç içe Canvas, sadece o sırada üst sırada çizilir (duraklatma/oyun sonu perdeleri yine üstte kalır).
+        private Canvas _raiseCanvas;
+
+        public void SetRaised(bool raised)
+        {
+            if (_raiseCanvas == null)
+            {
+                if (!raised) return;
+                RectTransform layout = CreateLayoutRoot();
+                if (layout == null) return;
+                _raiseCanvas = layout.gameObject.AddComponent<Canvas>();
+            }
+            Canvas root = _raiseCanvas.rootCanvas;
+            _raiseCanvas.overrideSorting = raised;
+            _raiseCanvas.sortingLayerID = root.sortingLayerID;
+            _raiseCanvas.sortingOrder = root.sortingOrder + 1;
+        }
+
         private RectTransform CreateLayoutRoot()
         {
             RectTransform hud = transform as RectTransform;
