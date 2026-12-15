@@ -67,6 +67,13 @@ namespace BlobSurvivor.EditorTools
                     return $"YOK\tclick {arg}";
                 case "gameover": BlobSurvivor.Core.GameManager.Instance.TriggerGameOver(); return "OK\tgameover";
                 case "levelup": BlobSurvivor.Core.GameEvents.RaiseLevelUp(2); return "OK\tlevelup"; // kart ekranı
+                case "boss": // "boss <can> <max> [final]": HUD boss barı (sadece olaylar, boss doğmaz)
+                    string[] h = arg.Split(' ');
+                    float cur = float.Parse(h[0], System.Globalization.CultureInfo.InvariantCulture);
+                    float max = float.Parse(h[1], System.Globalization.CultureInfo.InvariantCulture);
+                    if (cur >= max) BlobSurvivor.Core.GameEvents.RaiseBossSpawned("TANK", h.Length > 2);
+                    BlobSurvivor.Core.GameEvents.RaiseBossHealthChanged(cur, max);
+                    return $"OK\tboss {arg}";
                 case "win":
                     BlobSurvivor.Core.GameManager.Instance.TriggerRunComplete(default);
                     return "OK\twin";

@@ -40,7 +40,10 @@ namespace BlobSurvivor.UI
         private Entities.Blob.BlobHealth _blobHealth;
 
         // Yerleşim (hud.md §3.1, safe area üstünden ref px): A boss adı + barı, B süre/skor, C can/kalkan/XP, D slot şeridi.
-        private const float BossNameHeight = 44f, BossBarTop = 50f, BossBarHeight = 24f;
+        private const float BossNameHeight = 50f, BossBarTop = 54f, BossBarHeight = 32f, BossNameSize = 40f;
+        // Boss barı da temada (kontur, domates dolgu); vurulunca giden can krem iz olarak kısa bekleyip erir.
+        private static readonly Color BossFill = UiTheme.Tomato;
+        private const float TrailDelay = 0.35f, TrailSpeed = 0.8f; // iz: bekleme (sn), erime (bar boyu / sn)
         // Barlar menü temasıyla ince: koyu mor kontur (BarBorder), yuvarlak uçlar.
         private const float HealthLeft = 84f;   // solda kalp / düşük can işaretine (48 + 12) yer
         private const float HealthTop = 224f, HealthHeight = 34f;
@@ -137,6 +140,7 @@ namespace BlobSurvivor.UI
         {
             UpdateHealthWidth();
             UpdateBonusShield();
+            UpdateBossTrail();
             if (_bannerTime < 0f || _banner == null) return;
             _bannerTime += Time.unscaledDeltaTime;
             float t = _bannerTime;
@@ -198,7 +202,42 @@ namespace BlobSurvivor.UI
                 boss.offsetMax = new Vector2(-Edge, -BossBarTop);
                 boss.localScale = Vector3.one;
             }
-            if (_bossHealthBar != null) NormalizeSlider(_bossHealthBar);
+            if (_bossHealthBar != null)
+            {
+                NormalizeSlider(_bossHealthBar);
+                StyleBar(_bossHealthBar, BossFill, BossBarHeight * 0.5f);
+                CreateBossTrail();
+            }
+        }
+
+        // Dolgunun arkasında, aynı alanda krem iz (boyu Update'te can oranına iner).
+        private RectTransform _bossTrail;
+        private float _bossRatio = 1f, _trailRatio = 1f, _trailWait;
+
+        private void CreateBossTrail()
+        {
+            RectTransform fill = _bossHealthBar.fillRect;
+            if (fill == null || fill.parent == null) return;
+            var go = new GameObject("Trail", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            go.layer = fill.gameObject.layer;
+            _bossTrail = (RectTransform)go.transform;
+            _bossTrail.SetParent(fill.parent, false);
+            _bossTrail.SetSiblingIndex(fill.GetSiblingIndex()); // dolgunun arkası
+            _bossTrail.anchorMin = Vector2.zero;
+            _bossTrail.anchorMax = Vector2.one;
+            _bossTrail.offsetMin = fill.offsetMin;
+            _bossTrail.offsetMax = fill.offsetMax;
+            Image image = go.GetComponent<Image>();
+            image.raycastTarget = false;
+            Rounded(image, UiTheme.Cream, BossBarHeight * 0.5f - BarBorder);
+        }
+
+        private void UpdateBossTrail()
+        {
+            if (_bossTrail == null || _trailRatio <= _bossRatio) return;
+            if (_trailWait > 0f) { _trailWait -= Time.deltaTime; return; }
+            _trailRatio = Mathf.Max(_bossRatio, _trailRatio - TrailSpeed * Time.deltaTime);
+            _bossTrail.anchorMax = new Vector2(_trailRatio, 1f);
         }
 
         // Can barının solunda kalp (barın ne olduğu bir bakışta anlaşılsın). Barın ilk çocuğu: düşük can "!" rozeti
@@ -376,8 +415,12 @@ namespace BlobSurvivor.UI
             RectTransform layout = CreateLayoutRoot();
             if (layout == null) return;
             _bossName = CreateText("BossName", layout, "");
-            PlaceText(_bossName, layout, new Vector2(0f, 1f), Vector2.one, new Vector2(Edge, -BossNameHeight), new Vector2(-Edge, 0f), 34f,
-                TextAlignmentOptions.Center, Color.white);
+            PlaceText(_bossName, layout, new Vector2(0f, 1f), Vector2.one, new Vector2(Edge, -BossNameHeight), new Vector2(-Edge, 0f), BossNameSize,
+                TextAlignmentOptions.Center, BossFill);
+            // Olay bandıyla aynı: konturlu Baloo (TANK GELDİ!).
+            _bossName.font = UiTheme.Display;
+            if (UiTheme.DisplayOutline != null) _bossName.fontSharedMaterial = UiTheme.DisplayOutline;
+            _bossName.fontStyle = FontStyles.Normal;
             _bossName.gameObject.SetActive(false);
             // NewsTicker kendi CanvasGroup'unu kullanıyor: ona dokunmadan ölçekle gizlenir (geçici; asıl yeri NewsTicker).
             NewsTicker ticker = FindAnyObjectByType<NewsTicker>(FindObjectsInactive.Include);
@@ -386,7 +429,11 @@ namespace BlobSurvivor.UI
 
         private void OnBossSpawned(string hudName, bool isFinal)
         {
-            if (_bossName != null) _bossName.SetText(hudName ?? "");
+            if (_bossName != null)
+            {
+                _bossName.SetText(hudName ?? "");
+                _bossName.color = isFinal ? UiTheme.Mustard : BossFill; // final boss altın (olay bandı gibi)
+            }
         }
 
         // B18: max<=0 => aktif boss yok (A15/A16 bu sözleşmeyle RaiseBossHealthChanged çağırıyor).
@@ -405,6 +452,10 @@ namespace BlobSurvivor.UI
             {
                 _bossHealthBar.maxValue = max;
                 _bossHealthBar.value = current;
+                float ratio = Mathf.Clamp01(current / max);
+                if (ratio < _bossRatio) _trailWait = TrailDelay;
+                else { _trailRatio = ratio; if (_bossTrail != null) _bossTrail.anchorMax = new Vector2(ratio, 1f); } // yeni boss / iyileşme: iz yok
+                _bossRatio = ratio;
             }
         }
 
