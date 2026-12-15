@@ -48,6 +48,7 @@ namespace BlobSurvivor.Core
         public static event Action OnEncirclement; // polis halkası etrafta doğdu
         public static event Action<string> OnWaveStarted; // WaveData.WaveName
         public static event Action<string, string> OnEnemyIntro; // tür run'da ilk kez doğdu: başlık, ipucu
+        public static event Action<BlobTier> OnGateBlocked; // bölge kapısına küçükken çarpıldı: gereken tier
         // Run ölümden (GameOver) ayrı olarak başarıyla kapanınca ateşlenir (final boss yutuldu).
         public static event Action<RunEndReason> OnRunComplete;
 
@@ -87,6 +88,7 @@ namespace BlobSurvivor.Core
         public static void RaiseEncirclement() => OnEncirclement?.Invoke();
         public static void RaiseWaveStarted(string waveName) => OnWaveStarted?.Invoke(waveName);
         public static void RaiseEnemyIntro(string title, string sub) => OnEnemyIntro?.Invoke(title, sub);
+        public static void RaiseGateBlocked(BlobTier required) => OnGateBlocked?.Invoke(required);
         public static void RaiseRunComplete(RunEndReason reason) => OnRunComplete?.Invoke(reason);
     }
 

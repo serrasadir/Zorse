@@ -52,6 +52,9 @@ namespace BlobSurvivor.Core
             }
         }
 
+        // Gövde yarıçapı (BlobGrowth: ölçek = gövde çapı). BlobPosition'dan sonra okunur.
+        public static float BlobRadius => s_blob != null ? s_blob.localScale.x * 0.5f : 0.5f;
+
         // Rastgele doğma adayını blob'un bölgesine ve oyun alanına çeker (bölge yoksa dokunmaz): aday çoğu zaman
         // reddedilmesin, yerdeki yiyecek ve düşman şehirdeki kadar yoğun doğsun.
         public static Vector3 ClampToZone(Vector3 p)

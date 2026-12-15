@@ -116,6 +116,7 @@ namespace BlobSurvivor.UI
             GameEvents.OnEncirclement += OnEncirclement;
             GameEvents.OnWaveStarted += OnWaveStarted;
             GameEvents.OnEnemyIntro += OnEnemyIntro;
+            GameEvents.OnGateBlocked += OnGateBlocked;
             GameEvents.OnMissionStarted += OnMissionStarted;
             GameEvents.OnMissionCompleted += OnMissionCompleted;
             GameEvents.OnSkillUnlocked += OnSkillUnlocked;
@@ -132,6 +133,7 @@ namespace BlobSurvivor.UI
             GameEvents.OnEncirclement -= OnEncirclement;
             GameEvents.OnWaveStarted -= OnWaveStarted;
             GameEvents.OnEnemyIntro -= OnEnemyIntro;
+            GameEvents.OnGateBlocked -= OnGateBlocked;
             GameEvents.OnMissionStarted -= OnMissionStarted;
             GameEvents.OnMissionCompleted -= OnMissionCompleted;
             GameEvents.OnSkillUnlocked -= OnSkillUnlocked;
@@ -181,6 +183,14 @@ namespace BlobSurvivor.UI
         {
             if (!IsPlaying()) return;
             Show(title, sub, BossColor, HoldFinal);
+            Haptics.Impact(1);
+        }
+
+        // Bölge kapısına küçükken çarpıldı (ZoneGate): ne zaman yenebileceğini söyle.
+        private void OnGateBlocked(BlobTier required)
+        {
+            if (!IsPlaying()) return;
+            Show("BÜYÜ VE YE!", $"Kapıyı {TierNames.Get(required)} BOY olunca yiyebilirsin", FinalColor, HoldFinal);
             Haptics.Impact(1);
         }
 

@@ -5,31 +5,10 @@ using UnityEngine;
 
 namespace BlobSurvivor.EditorTools
 {
-    // Harita kurulumlarının ortak araçları: bölge kapısı tabelası (Crownreach), nötr gün ışığı (şehir), temas gölgesi
+    // Harita kurulumlarının ortak araçları: nötr gün ışığı (şehir), temas gölgesi
     // (şehir binaları), küçük harita (her harita: MapMinimap + üstten görüntü).
     public static class MapBuildTools
     {
-        // Kapı üstünde boy işareti (dünya yazısı, kameraya dönük; ZoneGate günceller).
-        internal static void AddGateSign(GameObject gate, int zone)
-        {
-            var sign = new GameObject("GateSign");
-            sign.transform.SetParent(gate.transform, false);
-            float top = 0f;
-            foreach (Renderer r in gate.GetComponentsInChildren<Renderer>()) top = Mathf.Max(top, r.bounds.max.y);
-            sign.transform.position = new Vector3(gate.transform.position.x, top + 0.6f, gate.transform.position.z - 1.2f); // kapının önünde, üstünde
-            sign.transform.localScale = Vector3.one / Mathf.Max(0.01f, gate.transform.lossyScale.x);
-            var tmp = sign.AddComponent<TMPro.TextMeshPro>();
-            tmp.text = "BOY";
-            tmp.fontSize = 6f;
-            tmp.fontStyle = TMPro.FontStyles.Bold;
-            tmp.alignment = TMPro.TextAlignmentOptions.Center;
-            tmp.rectTransform.sizeDelta = new Vector2(12f, 3f);
-            tmp.outlineWidth = 0.25f;
-            tmp.outlineColor = new Color32(30, 20, 10, 255);
-            var zg = gate.AddComponent<BlobSurvivor.UI.ZoneGate>();
-            zg.EditorSetup(zone, tmp);
-        }
-
         // Şehir de aynı sıcak ışığı kullanır (CitySoftSetup), kendi profil kopyasıyla.
         // Nötr gün ışığı (Bahar, 2026-11-21: "sarı ışık filtresini kaldır"): güneş ve ortam beyaza yakın, beyaz dengesi 0.
         internal static void ApplyWarmLighting(string profilePath)

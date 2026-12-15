@@ -66,7 +66,7 @@ namespace BlobSurvivor.EditorTools
         // Tarla zaten yiyecek dolu: yerdeki yiyecek şehirden (40 / 80) az.
         private const int InitialFood = 20;
         private const int MaxFood = 50;
-        private static readonly string[] Stretch = { "wall", "gate", "fence", "crop" };
+        private static readonly string[] Stretch = { "wall", "gate", "fence", "crop", "door" }; // kapı kanadı kemerle aynı ölçekte
         private static readonly Matrix4x4 Turn = Matrix4x4.Rotate(Quaternion.Euler(0f, 180f, 0f));
         private static readonly Matrix4x4 GroundScale = Turn * Matrix4x4.Scale(new Vector3(SpreadScale, WorldScale, SpreadScale));
 
@@ -308,7 +308,7 @@ namespace BlobSurvivor.EditorTools
                 zLines = new[] { -21f * SpreadScale, 7f * SpreadScale, 31f * SpreadScale };
                 gates.Clear();
             }
-            // Duvar, kapı ve çitler blob boyunda parçalara (kapı tabelası kapının ortasındaki parçaya).
+            // Duvar, kapı ve çitler blob boyunda parçalara. Kapı kanadı (door) bölünmez: tek lokma, ZoneGate onda.
             float SegLenFor(Obj o)
             {
                 int line = gates.Contains(o) ? gates.IndexOf(o) : LineOf(o, zLines);
@@ -320,13 +320,12 @@ namespace BlobSurvivor.EditorTools
             {
                 if (o.supporter != null || (o.kind != "wall" && o.kind != "gate" && o.kind != "fence")) continue;
                 List<Obj> parts = Segment(o, SegLenFor(o));
-                int gi = gates.IndexOf(o);
-                if (gi >= 0)
-                    gates[gi] = parts.OrderBy(sg => Mathf.Abs(sg.bounds.center.x - o.bounds.center.x) + Mathf.Abs(sg.bounds.center.z - o.bounds.center.z)).First();
                 objs.Remove(o);
                 objs.AddRange(parts);
             }
-            for (int i = 0; i < gates.Count; i++) gates[i].gateZone = i;
+            foreach (Obj d in objs.Where(o => o.kind == "door"))
+                for (int i = 0; i < zLines.Length; i++)
+                    if (Mathf.Abs(d.bounds.center.z - zLines[i]) < LineReach) d.gateZone = i;
 
             // 6) Ada kenarı: zemin mesh'lerine geçici çarpışma, satır satır yürünebilir genişlik.
             var rows = ScanIsland(groundObjects);
@@ -441,6 +440,8 @@ namespace BlobSurvivor.EditorTools
             BlobTier Max(BlobTier a, BlobTier b) => a > b ? a : b;
             if (o.gateZone >= 0) return Max(size, GateTiers[Mathf.Min(o.gateZone, GateTiers.Length - 1)]);
             int line = LineOf(o, zLines);
+            // Kapı kemeri kanatla aynı anda yensin: parçanın boyu (kiriş + yan tahta) tier'ı büyütmesin, blob kirişe takılıyordu.
+            if (line >= 0 && o.kind == "gate") return GateTiers[Mathf.Min(line, GateTiers.Length - 1)];
             if (line >= 0 && o.kind != "fence") return Max(size, GateTiers[Mathf.Min(line, GateTiers.Length - 1)]);
             // Çitler Little boyunda parçalara bölünür (SegLenFor): boydan tier uçtaki kısa parçayı Tiny, köşedekini Small
             // yapıyordu, çitin bir kısmı yenmeden kalıyordu. Hepsi Little.
@@ -1199,13 +1200,6 @@ namespace BlobSurvivor.EditorTools
             if (Mathf.Max(full.size.x, full.size.y, full.size.z) < SmallProp) MakeSmallProp(root);
 
             List<Bounds> boxes = Boxes(o, origin, full);
-            if (o.kind == "gate") // kemerin altı açık: kapıyı yemeden geçilmesin, kutu yere iner
-                for (int i = 0; i < boxes.Count; i++)
-                {
-                    Bounds g = boxes[i];
-                    g.SetMinMax(new Vector3(g.min.x, -origin.y, g.min.z), g.max);
-                    boxes[i] = g;
-                }
             foreach (Bounds b in boxes)
             {
                 var box = root.AddComponent<BoxCollider>();
@@ -1220,7 +1214,7 @@ namespace BlobSurvivor.EditorTools
             so.FindProperty("_data").objectReferenceValue = data;
             so.FindProperty("_slurpMesh").objectReferenceValue = slurp;
 
-            bool zoneWall = o.gateZone >= 0 || ((o.kind == "wall" || o.kind == "tower" || o.kind == "fence") && TouchesLine(o, zLines));
+            bool zoneWall = o.gateZone >= 0 || ((o.kind == "wall" || o.kind == "tower" || o.kind == "fence" || o.kind == "gate") && TouchesLine(o, zLines));
             bool building = Array.IndexOf(Buildings, o.kind) >= 0 || (o.kind == "detail" && full.size.y > 1.5f && full.size.x * full.size.z > 4f);
             if (building || zoneWall)
             {
@@ -1281,7 +1275,7 @@ namespace BlobSurvivor.EditorTools
             }
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            if (o.gateZone >= 0) MapBuildTools.AddGateSign(root, o.gateZone);
+            if (o.gateZone >= 0) root.AddComponent<BlobSurvivor.UI.ZoneGate>().EditorSetup(o.gateZone);
             return root;
         }
 
