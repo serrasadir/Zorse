@@ -41,13 +41,17 @@ namespace BlobSurvivor.UI
 
         // Yerleşim (hud.md §3.1, safe area üstünden ref px): A boss adı + barı, B süre/skor, C can/kalkan/XP, D slot şeridi.
         private const float BossNameHeight = 44f, BossBarTop = 50f, BossBarHeight = 24f;
-        private const float HealthLeft = 84f;   // solda düşük can işaretine (48 + 12) yer
-        private const float HealthTop = 216f, HealthHeight = 28f;
-        // XP barı sabit boy: dik ekranda 1080 genişlikte eski hâli (sağdan 244 içeride), yan ekranda uzamaz
-        // (can barının en uzun hâlinden biraz uzun). Tier adı barın hemen sağında.
-        private const float XpTop = 296f, XpHeight = 20f, XpLeft = 172f, XpWidth = 1080f - XpLeft - 244f, XpTierGap = 20f;
-        private const float RowTextTop = 286f, RowTextHeight = 40f, LevelTextWidth = 140f, TierTextWidth = 200f;
-        private const float StripTop = 338f, StripSlot = 72f;
+        // Barlar menü temasıyla ince: koyu mor kontur (BarBorder), yuvarlak uçlar.
+        private const float HealthLeft = 84f;   // solda kalp / düşük can işaretine (48 + 12) yer
+        private const float HealthTop = 224f, HealthHeight = 34f;
+        private const float BarBorder = 6f, HpTextGap = 12f, HpTextSize = 30f;
+        // XP barı sabit boy (yan ekranda uzamaz). Solunda "Sv. N" etiketi, hemen sağında tier adı.
+        private const float LevelChipWidth = 116f, LevelChipHeight = 40f, LevelTextSize = 30f, ChipGap = 14f;
+        private const float XpTop = 276f, XpHeight = 26f, XpLeft = 24f + LevelChipWidth + ChipGap, XpWidth = 1080f - XpLeft - 260f;
+        private const float TierTextWidth = 220f, TierTextSize = 28f;
+        private const float StripTop = 324f, StripSlot = 72f;
+        private const float PanelRadius = 18f; // süre / skor kutularının köşesi
+        private static readonly Color HealthFill = UiTheme.Hex(0x3DBE5A);
 
         private void Awake()
         {
@@ -165,7 +169,9 @@ namespace BlobSurvivor.UI
                 _healthRect.localScale = Vector3.one;
                 _healthWidthTarget = HealthBaseWidth;
                 NormalizeSlider(_healthBar);
+                StyleBar(_healthBar, HealthFill, HealthHeight * 0.5f);
                 CreateHeart();
+                CreateHpText();
             }
 
             if (_xpBar != null)
@@ -177,6 +183,7 @@ namespace BlobSurvivor.UI
                 xp.sizeDelta = new Vector2(XpWidth, XpHeight);
                 xp.localScale = Vector3.one;
                 NormalizeSlider(_xpBar);
+                StyleBar(_xpBar, UiTheme.Mustard, XpHeight * 0.5f);
             }
 
             RectTransform boss = _bossHealthContainer != null ? _bossHealthContainer.transform as RectTransform
@@ -201,12 +208,12 @@ namespace BlobSurvivor.UI
             Sprite heart = UiTheme.Icon("HeartFill");
             if (heart == null) return;
             // Koyu mor kalp (kontur) + üstünde biraz küçük domates kalp.
-            RectTransform back = HeartImage("Heart", _healthRect, heart, UiTheme.Ink, 56f);
+            RectTransform back = HeartImage("Heart", _healthRect, heart, UiTheme.Ink, 48f);
             back.SetAsFirstSibling();
             back.anchorMin = back.anchorMax = new Vector2(0f, 0.5f);
             back.pivot = new Vector2(1f, 0.5f);
             back.anchoredPosition = new Vector2(-12f, 0f);
-            RectTransform front = HeartImage("Fill", back, heart, UiTheme.Tomato, 38f);
+            RectTransform front = HeartImage("Fill", back, heart, UiTheme.Tomato, 34f);
             front.anchorMin = front.anchorMax = front.pivot = new Vector2(0.5f, 0.5f);
             front.anchoredPosition = new Vector2(0f, 2f);
         }
@@ -252,6 +259,75 @@ namespace BlobSurvivor.UI
             rect.offsetMin = rect.offsetMax = Vector2.zero;
         }
 
+        // Tema barı: zemin koyu mor kontur, içinde koyu iz; dolgu konturun içinde, yuvarlak uçlu.
+        private static void StyleBar(Slider slider, Color fill, float radius)
+        {
+            Transform background = slider.transform.Find("Background");
+            if (background != null && background.Find("Track") == null)
+            {
+                Rounded(background.GetComponent<Image>(), UiTheme.Ink, radius);
+                var track = new GameObject("Track", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                track.layer = slider.gameObject.layer;
+                var rect = (RectTransform)track.transform;
+                rect.SetParent(background, false);
+                StretchFull(rect);
+                rect.offsetMin = new Vector2(BarBorder, BarBorder);
+                rect.offsetMax = new Vector2(-BarBorder, -BarBorder);
+                Image trackImage = track.GetComponent<Image>();
+                trackImage.raycastTarget = false;
+                Rounded(trackImage, UiTheme.Muted, radius - BarBorder);
+            }
+            RectTransform fillRect = slider.fillRect;
+            if (fillRect == null) return;
+            RectTransform inset = fillRect.parent != slider.transform ? (RectTransform)fillRect.parent : fillRect;
+            inset.offsetMin = new Vector2(BarBorder, BarBorder);
+            inset.offsetMax = new Vector2(-BarBorder, -BarBorder);
+            Rounded(fillRect.GetComponent<Image>(), fill, radius - BarBorder);
+        }
+
+        // Round sprite'ı (9-slice, köşe 32 px) verilen ref px köşe yarıçapıyla.
+        private static void Rounded(Image image, Color color, float radius)
+        {
+            if (image == null) return;
+            image.color = color;
+            Sprite round = UiTheme.Round;
+            if (round == null) return;
+            image.sprite = round;
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = UiTheme.RoundCorner / Mathf.Max(radius, 1f);
+        }
+
+        // Konturlu tema yazısı (Nunito/Baloo). Kontur materyal örneği açar: kurulumda bir kez.
+        private static void ThemeText(TMP_Text text, TMP_FontAsset font, float size, Color color, bool outline)
+        {
+            if (text == null) return;
+            if (font != null) text.font = font;
+            text.fontSize = size;
+            text.fontStyle = FontStyles.Normal; // tema fontları zaten kalın kesim
+            text.color = color;
+            if (outline)
+            {
+                text.outlineWidth = 0.22f;
+                text.outlineColor = UiTheme.Ink;
+            }
+        }
+
+        // Can sayısı barın sağında ("86/120"); kalkan uzantısı varsa onun sağında.
+        private TMP_Text _hpText;
+        private int _shownHp = -1, _shownMaxHp = -1;
+
+        private void CreateHpText()
+        {
+            _hpText = CreateText("HpText", _healthRect, "");
+            PlaceText(_hpText, _healthRect, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, Vector2.zero, HpTextSize,
+                TextAlignmentOptions.Left, UiTheme.Cream);
+            RectTransform rect = _hpText.rectTransform;
+            rect.pivot = new Vector2(0f, 0.5f);
+            rect.sizeDelta = new Vector2(200f, HealthHeight + 10f);
+            rect.anchoredPosition = new Vector2(HpTextGap, 0f);
+            ThemeText(_hpText, UiTheme.Body, HpTextSize, UiTheme.Cream, true);
+        }
+
         // Geçici kalkan (görev ödülü, Geri Dönüşüm): can barının sağ ucunda, can ölçeğinde mavi uzantı.
         // Olayı yok; değer değişince boyu yeniden hesaplanır (float karşılaştırması, ucuz).
         private RectTransform _bonusShield;
@@ -270,7 +346,7 @@ namespace BlobSurvivor.UI
             _bonusShield.anchoredPosition = new Vector2(4f, 0f);
             _bonusShield.sizeDelta = Vector2.zero;
             Image image = go.GetComponent<Image>();
-            image.color = ShieldFillColor;
+            Rounded(image, ShieldFillColor, HealthHeight * 0.5f);
             image.raycastTarget = false;
             go.SetActive(false);
         }
@@ -286,7 +362,9 @@ namespace BlobSurvivor.UI
             _shownBonusPx = px;
             bool show = bonus > 0.01f;
             if (_bonusShield.gameObject.activeSelf != show) _bonusShield.gameObject.SetActive(show);
-            if (show) _bonusShield.sizeDelta = new Vector2(Mathf.Max(6f, px), 0f);
+            float shieldWidth = Mathf.Max(6f, px);
+            if (show) _bonusShield.sizeDelta = new Vector2(shieldWidth, 0f);
+            if (_hpText != null) _hpText.rectTransform.anchoredPosition = new Vector2(HpTextGap + (show ? shieldWidth + 4f : 0f), 0f);
         }
 
         // --- Boss: ad bar üstünde (A bölgesi); boss varken haber bandı gizlenir (bar onun yerini alır). ---
@@ -336,6 +414,13 @@ namespace BlobSurvivor.UI
             {
                 _healthBar.maxValue = max;
                 _healthBar.value = current;
+            }
+            int hp = Mathf.CeilToInt(current), maxHp = Mathf.RoundToInt(max);
+            if (_hpText != null && (hp != _shownHp || maxHp != _shownMaxHp))
+            {
+                _shownHp = hp;
+                _shownMaxHp = maxHp;
+                _hpText.SetText("{0}/{1}", hp, maxHp);
             }
             // Max can arttıkça bar uzar (Can Artışı, Market): 100 can = temel boy, üst sınır ekran payı.
             if (_healthRect != null)
@@ -404,8 +489,10 @@ namespace BlobSurvivor.UI
         private void OnTierChanged(BlobTier tier)
         {
             if (_tierText != null)
-                _tierText.text = TierNames.Get(tier);
+                _tierText.text = TierNames.Get(tier).ToUpper(TurkishCulture);
         }
+
+        private static readonly System.Globalization.CultureInfo TurkishCulture = new System.Globalization.CultureInfo("tr-TR");
 
         private void OnXPChanged(int xp)
         {
@@ -440,11 +527,7 @@ namespace BlobSurvivor.UI
         {
             RectTransform layout = CreateLayoutRoot();
             if (layout == null) return;
-            Sprite rounded = null;
-            Transform background = _healthBar != null ? _healthBar.transform.Find("Background") : null;
-            Image bgImage = background != null ? background.GetComponent<Image>() : null;
-            if (bgImage != null) rounded = bgImage.sprite;
-            _slotStrip = SkillSlotStrip.Create(layout, "SlotStrip", StripSlot, rounded);
+            _slotStrip = SkillSlotStrip.Create(layout, "SlotStrip", StripSlot);
             var rect = (RectTransform)_slotStrip.transform;
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
             rect.anchoredPosition = new Vector2(Edge, -StripTop);
@@ -478,14 +561,20 @@ namespace BlobSurvivor.UI
             PlaceText(_coinText, scorePanel, Vector2.zero, new Vector2(1f, 0f), new Vector2(16f, 6f), new Vector2(-16f, 46f), 32f,
                 TextAlignmentOptions.Right, CoinColor);
 
-            // C bölgesi XP satırı: solda "Sv. N", sağda tier adı (XP barı aralarında).
-            PlaceText(_levelText, layout, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(Edge, -(RowTextTop + RowTextHeight)), new Vector2(Edge + LevelTextWidth, -RowTextTop), 32f,
-                TextAlignmentOptions.Left, Color.white);
-            float tierLeft = XpLeft + XpWidth + XpTierGap;
+            // C bölgesi XP satırı: solda koyu etikette "Sv. N", barın hemen sağında tier adı.
+            float rowCenter = XpTop + XpHeight * 0.5f;
+            RectTransform chip = CreatePanel("LevelChip", layout, new Vector2(0f, 1f),
+                new Vector2(Edge, -(rowCenter - LevelChipHeight * 0.5f)), new Vector2(LevelChipWidth, LevelChipHeight));
+            Rounded(chip.GetComponent<Image>(), UiTheme.Ink, 16f);
+            PlaceText(_levelText, chip, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, LevelTextSize,
+                TextAlignmentOptions.Center, UiTheme.Mustard);
+            ThemeText(_levelText, UiTheme.Display, LevelTextSize, UiTheme.Mustard, false);
+            float tierLeft = XpLeft + XpWidth + ChipGap;
             PlaceText(_tierText, layout, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(tierLeft, -(RowTextTop + RowTextHeight)), new Vector2(tierLeft + TierTextWidth, -RowTextTop), 32f,
-                TextAlignmentOptions.Right, Color.white);
+                new Vector2(tierLeft, -(rowCenter + 24f)), new Vector2(tierLeft + TierTextWidth, -(rowCenter - 24f)), TierTextSize,
+                TextAlignmentOptions.Left, UiTheme.Cream);
+            ThemeText(_tierText, UiTheme.Body, TierTextSize, UiTheme.Cream, true);
+            if (_tierText != null) _tierText.characterSpacing = 4f;
         }
 
         // HUD'un kendi rect'i sahnede daraltılmış; yazılar ve barlar için güvenli alanı kaplayan bir child açılır —
@@ -540,7 +629,7 @@ namespace BlobSurvivor.UI
             rect.anchoredPosition = position;
             rect.sizeDelta = size;
             Image image = go.GetComponent<Image>();
-            image.color = PanelColor;
+            Rounded(image, PanelColor, PanelRadius);
             image.raycastTarget = false;
             return rect;
         }

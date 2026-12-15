@@ -6,19 +6,20 @@ using BlobSurvivor.Data;
 namespace BlobSurvivor.UI
 {
     // K20 olay bandı, P0-d sade (hud.md §4.2, §8): tek band, başlık + alt satır, pop 0.22 + tutma + 0.4 sönme.
-    // Yeni olay mevcudun yerine geçer (kuyruk/birleştirme P1). Playing dışında donar. Zemin yok, yalnız metin + gölge.
+    // Yeni olay mevcudun yerine geçer (kuyruk/birleştirme P1). Playing dışında donar. Zemin yok: menü temasıyla konturlu
+    // Baloo başlık + altında koyu mor kopya, alt satır konturlu Nunito.
     public class EventBanner : MonoBehaviour
     {
         private const float Pop = 0.22f, PopScale = 1.4f, FadeTime = 0.4f;
         private const float HoldTier = 1.6f, HoldBoss = 1.6f, HoldFinal = 2.0f;
-        private const float TitleSize = 72f, TitleMin = 56f, SubSize = 36f, SubMin = 32f, SubOffset = 70f;
+        private const float TitleSize = 80f, TitleMin = 56f, SubSize = 36f, SubMin = 32f, SubOffset = 74f;
         private const float SubAlpha = 0.9f;
 
-        private static readonly Color ShadowColor = new Color(0.05f, 0.05f, 0.17f, 0.85f);
-        private static readonly Color TierColor = Color.white; // spec renk vermiyor
-        private static readonly Color BossColor = new Color(1f, 0.42f, 0.38f);
-        private static readonly Color FinalColor = new Color(1f, 0.82f, 0.25f);
-        private static readonly Vector2 ShadowOffset = new Vector2(0f, -6f);
+        private static readonly Color ShadowColor = UiTheme.Ink;
+        private static readonly Color TierColor = UiTheme.Cream;
+        private static readonly Color BossColor = UiTheme.Tomato;
+        private static readonly Color FinalColor = UiTheme.Mustard;
+        private static readonly Vector2 ShadowOffset = new Vector2(0f, -10f);
 
         private const string FinalSub = "Uzan ve yut!";
         private const string BossSub = "Silahla indir";
@@ -71,16 +72,20 @@ namespace BlobSurvivor.UI
             _band.sizeDelta = new Vector2(1000f, 140f);
 
             TMP_SpriteAsset glyphs = Resources.Load<TMP_SpriteAsset>("Sprite Assets/UI_Glyphs");
-            _titleShadow = MakeText("TitleShadow", ShadowOffset, 120f, TitleSize, TitleMin, FontStyles.Bold, ShadowColor);
-            _title = MakeText("Title", Vector2.zero, 120f, TitleSize, TitleMin, FontStyles.Bold, TierColor);
-            _sub = MakeText("Subtitle", new Vector2(0f, -SubOffset), 56f, SubSize, SubMin, FontStyles.Normal, Color.white);
+            _titleShadow = MakeText("TitleShadow", ShadowOffset, 130f, TitleSize, TitleMin, UiTheme.Display, ShadowColor);
+            _title = MakeText("Title", Vector2.zero, 130f, TitleSize, TitleMin, UiTheme.Display, TierColor);
+            _sub = MakeText("Subtitle", new Vector2(0f, -SubOffset), 56f, SubSize, SubMin, UiTheme.Body, UiTheme.Cream);
+            Material outline = UiTheme.DisplayOutline;
+            if (outline != null) { _titleShadow.fontSharedMaterial = outline; _title.fontSharedMaterial = outline; }
+            _sub.outlineWidth = 0.22f;
+            _sub.outlineColor = UiTheme.Ink;
             _titleShadow.spriteAsset = glyphs;
             _title.spriteAsset = glyphs;
 
             bandGo.SetActive(false);
         }
 
-        private TMP_Text MakeText(string name, Vector2 pos, float height, float size, float min, FontStyles style, Color color)
+        private TMP_Text MakeText(string name, Vector2 pos, float height, float size, float min, TMP_FontAsset font, Color color)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
             go.layer = _band.gameObject.layer;
@@ -90,11 +95,12 @@ namespace BlobSurvivor.UI
             rect.anchoredPosition = pos;
             rect.sizeDelta = new Vector2(1000f, height);
             var text = go.GetComponent<TMP_Text>();
+            if (font != null) text.font = font;
             text.enableAutoSizing = true;
             text.fontSizeMax = size;
             text.fontSizeMin = min;
             text.fontSize = size;
-            text.fontStyle = style;
+            text.fontStyle = FontStyles.Normal; // tema fontları zaten kalın kesim
             text.alignment = TextAlignmentOptions.Center;
             text.color = color;
             text.textWrappingMode = TextWrappingModes.NoWrap;

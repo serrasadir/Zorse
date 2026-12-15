@@ -1,29 +1,36 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 using BlobSurvivor.Core;
 using BlobSurvivor.Systems;
 
 namespace BlobSurvivor.UI
 {
-    // Anlık görev HUD satırı (slot şeridinin altı) + "Sandığı kap" görevinde hedef oku.
+    // Anlık görev HUD şeridi (slot şeridinin altı, sola yaslı): yarı saydam koyu zemin, hardal GÖREV etiketi,
+    // "Polis indir 5/8 0:42" ve altında ince ilerleme çizgisi (sayaçsız görevde kalan süre) + "Sandığı kap" görevinde hedef oku.
     // Ok hedef ekrandaysa üstünde aşağı bakar, değilse ekran kenarında hedefi gösterir.
     // Metin sadece değer değişince yeniden yazılır.
     public class MissionTracker : MonoBehaviour
     {
-        private const float LineTop = 430f, LineHeight = 56f, LineSize = 40f, LineMin = 30f;
+        private const float StripTop = 414f, StripLeft = 24f; // ref px, HUD slot şeridinin altı (HUDController.StripTop + slot)
         private const float ArrowSize = 96f, EdgeInset = 90f, BobHeight = 14f, BobHz = 2.5f;
         private const float AboveTarget = 110f; // ekranda: hedefin bu kadar px üstü
         private const float ResultShow = 1.5f;
 
-        private static readonly Color LineColor = new Color(0.45f, 0.9f, 1f);
+        private static readonly Color ArrowColor = new Color(0.45f, 0.9f, 1f);
+        private static readonly Color StripColor = UiTheme.Hex(0x2A1B3D, 0.55f);
+        private static readonly Color TrackColor = UiTheme.Hex(0xFFF4DF, 0.25f);
+        private static readonly Color ProgressColor = UiTheme.Hex(0x7FE0A0);
         private static readonly Color FailColor = new Color(1f, 0.55f, 0.5f);
         private static readonly Color DoneColor = new Color(0.55f, 1f, 0.55f);
-        private static readonly Color ShadowColor = new Color(0.05f, 0.05f, 0.17f, 0.85f);
+        private const string CountColor = "#FFC93C", TimeColor = "#FFF4DFB3";
 
         private GameObject _hud;
         private RectTransform _layer;
         private Canvas _canvas;
-        private TMP_Text _line, _lineShadow;
+        private GameObject _strip;
+        private TMP_Text _line;
+        private RectTransform _bar;
         private RectTransform _arrow;
         private Camera _camera;
 
@@ -45,8 +52,7 @@ namespace BlobSurvivor.UI
             HudFeedbackLayer.Stretch(safe);
             safeGo.AddComponent<SafeAreaHandler>();
 
-            _lineShadow = MakeLine("MissionLineShadow", safe, new Vector2(0f, -LineTop - 4f), ShadowColor);
-            _line = MakeLine("MissionLine", safe, new Vector2(0f, -LineTop), LineColor);
+            BuildStrip(safe);
 
             TMP_SpriteAsset glyphs = Resources.Load<TMP_SpriteAsset>("Sprite Assets/UI_Glyphs");
             var arrowGo = new GameObject("MissionArrow", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
@@ -60,43 +66,36 @@ namespace BlobSurvivor.UI
             arrowText.text = "<sprite name=\"yukari\" tint=1>";
             arrowText.fontSize = ArrowSize;
             arrowText.alignment = TextAlignmentOptions.Center;
-            arrowText.color = LineColor;
+            arrowText.color = ArrowColor;
             arrowText.raycastTarget = false;
 
             SetVisible(false, false);
         }
 
-        private TMP_Text MakeLine(string name, RectTransform parent, Vector2 pos, Color color)
+        // Boy içerikten (layout grupları + ContentSizeFitter); metin değişince kendiliğinden yeniden ölçülür.
+        private void BuildStrip(RectTransform parent)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
-            go.layer = parent.gameObject.layer;
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(parent, false);
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
-            rect.pivot = new Vector2(0.5f, 1f);
-            rect.anchoredPosition = pos;
-            rect.sizeDelta = new Vector2(1000f, LineHeight);
-            var text = go.GetComponent<TMP_Text>();
-            text.enableAutoSizing = true;
-            text.fontSizeMax = LineSize;
-            text.fontSizeMin = LineMin;
-            text.fontSize = LineSize;
-            text.fontStyle = FontStyles.Bold;
-            text.alignment = TextAlignmentOptions.Center;
-            text.color = color;
-            text.textWrappingMode = TextWrappingModes.NoWrap;
-            text.overflowMode = TextOverflowModes.Ellipsis;
-            text.raycastTarget = false;
-            return text;
+            RectTransform root = UiKit.Node("MissionStrip", parent);
+            root.anchorMin = root.anchorMax = root.pivot = new Vector2(0f, 1f);
+            root.anchoredPosition = new Vector2(StripLeft, -StripTop);
+            UiKit.Shape(root, UiTheme.Round, StripColor, 10f);
+            VerticalLayoutGroup column = UiKit.Column(root, 4f, 9f, 5f, 6f, TextAnchor.UpperLeft);
+            var fitter = root.gameObject.AddComponent<ContentSizeFitter>();
+            fitter.horizontalFit = fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            RectTransform row = UiKit.Node("Row", root);
+            UiKit.Row(row, 6f);
+            UiKit.Pill(row, "GÖREV", UiTheme.Mustard, UiTheme.Ink, 9f).characterSpacing = 4f;
+            _line = UiKit.Text(row, "", 12f, UiTheme.Cream, UiKit.Font.Body, name: "MissionLine");
+            _line.richText = true;
+
+            _bar = UiKit.Bar(root, 3f, TrackColor, ProgressColor);
+            _strip = root.gameObject;
         }
 
         private void SetVisible(bool line, bool arrow)
         {
-            if (_line.gameObject.activeSelf != line)
-            {
-                _line.gameObject.SetActive(line);
-                _lineShadow.gameObject.SetActive(line);
-            }
+            if (_strip.activeSelf != line) _strip.SetActive(line);
             if (_arrow.gameObject.activeSelf != arrow) _arrow.gameObject.SetActive(arrow);
         }
 
@@ -123,7 +122,7 @@ namespace BlobSurvivor.UI
                 if (_shownActive || _shownResult != m.LastResult)
                 {
                     bool done = m.LastResult == MissionResult.Completed;
-                    SetText(done ? "Görev tamam!" : "Süre doldu", done ? DoneColor : FailColor);
+                    SetText(done ? "Görev tamam!" : "Süre doldu", done ? DoneColor : FailColor, -1f);
                     _shownResult = m.LastResult;
                     _shownActive = false;
                 }
@@ -142,16 +141,21 @@ namespace BlobSurvivor.UI
             _shownSeconds = seconds;
             _shownMeters = meters;
 
-            string detail = m.Target > 0 ? $" {m.Progress}/{m.Target}"
-                : m.Type == MissionType.GrabChest ? $" · {meters} m" : "";
-            SetText($"GÖREV · {m.Label}{detail} · {seconds / 60}:{seconds % 60:00}", LineColor);
+            string detail = m.Target > 0 ? $" <color={CountColor}>{m.Progress}/{m.Target}</color>"
+                : m.Type == MissionType.GrabChest ? $" <color={CountColor}>{meters} m</color>" : "";
+            float progress = m.Target > 0 ? (float)m.Progress / m.Target : m.Duration > 0f ? m.TimeLeft / m.Duration : 0f;
+            SetText($"{m.Label}{detail} <color={TimeColor}>{seconds / 60}:{seconds % 60:00}</color>", UiTheme.Cream, progress);
         }
 
-        private void SetText(string text, Color color)
+        // progress < 0: sonuç satırı, ilerleme çizgisi gizli.
+        private void SetText(string text, Color color, float progress)
         {
             _line.text = text;
-            _lineShadow.text = text;
             _line.color = color;
+            bool bar = progress >= 0f;
+            GameObject track = _bar.parent.gameObject;
+            if (track.activeSelf != bar) track.SetActive(bar);
+            if (bar) UiKit.SetBar(_bar, progress);
         }
 
         private void UpdateArrow(Vector3 world)

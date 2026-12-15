@@ -35,6 +35,7 @@ namespace BlobSurvivor.Systems
         public int Progress { get; private set; }
         public int Target { get; private set; }      // 0 = sayaçsız (süre/mesafe görevi)
         public float TimeLeft { get; private set; }
+        public float Duration { get; private set; }
         public Vector3 TargetPoint { get; private set; }
         public MissionResult LastResult { get; private set; }
         public float LastResultTime { get; private set; } = -100f;
@@ -242,7 +243,7 @@ namespace BlobSurvivor.Systems
             }
 
             Type = type;
-            TimeLeft = duration;
+            TimeLeft = Duration = duration;
             Active = true;
             LastResult = MissionResult.None;
             _last = type;

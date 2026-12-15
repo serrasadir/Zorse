@@ -13,12 +13,12 @@ namespace BlobSurvivor.UI
         private const float ChainWindow = 0.75f; // bu kadar sn içinde yeni öldürme gelmezse zincir biter
         private const int MinCombo = 3;
         private const float Pop = 0.16f, HoldAfter = 0.55f, FadeTime = 0.35f;
-        private const float BaseSize = 60f, SubSize = 30f;
+        private const float BaseSize = 72f, SubSize = 36f;
 
         private static readonly string[] Names =
             { "", "", "", "ÜÇLÜ", "DÖRTLÜ", "BEŞLİ", "ALTILI", "YEDİLİ", "SEKİZLİ", "DOKUZLU" };
-        private static readonly Color ShadowColor = new Color(0.05f, 0.05f, 0.17f, 0.85f);
-        private static readonly Vector2 ShadowOffset = new Vector2(0f, -5f);
+        private static readonly Color ShadowColor = UiTheme.Ink;
+        private static readonly Vector2 ShadowOffset = new Vector2(0f, -8f);
 
         private GameObject _hud;
         private RectTransform _root;
@@ -47,13 +47,14 @@ namespace BlobSurvivor.UI
             _root.sizeDelta = new Vector2(800f, 120f);
             _root.localRotation = Quaternion.Euler(0f, 0f, 5f);
 
-            _shadow = MakeText("Shadow", ShadowOffset, BaseSize, FontStyles.Bold | FontStyles.Italic, ShadowColor);
-            _title = MakeText("Title", Vector2.zero, BaseSize, FontStyles.Bold | FontStyles.Italic, Color.white);
-            _sub = MakeText("Sub", new Vector2(0f, -52f), SubSize, FontStyles.Bold, Color.white);
+            // Menü temasıyla konturlu Baloo + altında koyu mor kopya.
+            _shadow = MakeText("Shadow", ShadowOffset, BaseSize, ShadowColor);
+            _title = MakeText("Title", Vector2.zero, BaseSize, Color.white);
+            _sub = MakeText("Sub", new Vector2(0f, -62f), SubSize, Color.white);
             go.SetActive(false);
         }
 
-        private TMP_Text MakeText(string name, Vector2 pos, float size, FontStyles style, Color color)
+        private TMP_Text MakeText(string name, Vector2 pos, float size, Color color)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
             go.layer = _root.gameObject.layer;
@@ -63,8 +64,10 @@ namespace BlobSurvivor.UI
             rect.anchoredPosition = pos;
             rect.sizeDelta = new Vector2(800f, size * 1.4f);
             var text = go.GetComponent<TMP_Text>();
+            text.font = UiTheme.Display;
+            if (UiTheme.DisplayOutline != null) text.fontSharedMaterial = UiTheme.DisplayOutline;
             text.fontSize = size;
-            text.fontStyle = style;
+            text.fontStyle = FontStyles.Normal; // Baloo zaten kalın kesim
             text.alignment = TextAlignmentOptions.Center;
             text.color = color;
             text.textWrappingMode = TextWrappingModes.NoWrap;
