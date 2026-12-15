@@ -885,7 +885,14 @@ namespace BlobSurvivor.EditorTools
             float lo = tb.min[axis], hi = tb.max[axis];
             bool gripAtLo = Mathf.Abs(lo) <= Mathf.Abs(hi); // blob merkezine yakın uç kabza
             Vector3 dirT = Vector3.zero; dirT[axis] = gripAtLo ? 1f : -1f;
-            Vector3 grip = tb.center; grip[axis] = gripAtLo ? lo : hi;
+            // Uçlar gidiş yönü boyunca (merkezden). Şehir sopası 2.-4. formda çift uçlu, ortadan tutulur (arkaya da vurur);
+            // tek kılıç onun boyuna gerilince blob'un içinden (kafasından) geçiyordu. Kılıç gövde yüzeyinden öne uzanır,
+            // sopanın arka kolu varsa arkaya ikinci kılıç (sırt sırta, gövdeye girmez).
+            float nearRaw = gripAtLo ? lo : -hi, far = gripAtLo ? hi : -lo;
+            float near = Mathf.Max(nearRaw, 0f), rear = -nearRaw;
+            float start = near + gripOffset;
+            float length = far - near - (keepReach ? gripOffset : 0f);
+            Vector3 grip = tb.center; grip[axis] = dirT[axis] * start;
 
             Vector3[] v = SourceVerts(src, out Vector3[] nr);
             var sb = new Bounds(v[0], Vector3.zero);
@@ -895,13 +902,41 @@ namespace BlobSurvivor.EditorTools
             Vector3 dirS = Vector3.zero; dirS[sAxis] = tipAtHi ? 1f : -1f;
             Vector3 sGrip = sb.center; sGrip[sAxis] = tipAtHi ? sb.min[sAxis] : sb.max[sAxis];
 
-            float scale = (hi - lo - (keepReach ? gripOffset : 0f)) / Mathf.Max(0.001f, sb.size[sAxis]);
+            float srcLength = Mathf.Max(0.001f, sb.size[sAxis]);
             Quaternion rot = Quaternion.FromToRotation(dirS, dirT);
-            grip += dirT * gripOffset; // kabza gövde yüzeyinde: kılıç blob'un içinden geçmesin
-            for (int i = 0; i < v.Length; i++) v[i] = grip + rot * ((v[i] - sGrip) * scale);
-            for (int i = 0; i < nr.Length; i++) nr[i] = rot * nr[i];
-            SaveMesh(src.sharedMesh, v, nr, outPath);
+            Vector3[] front = new Vector3[v.Length], frontN = new Vector3[nr.Length];
+            for (int i = 0; i < v.Length; i++) front[i] = grip + rot * ((v[i] - sGrip) * (length / srcLength));
+            for (int i = 0; i < nr.Length; i++) frontN[i] = rot * nr[i];
+            if (rear <= gripOffset + 0.2f)
+            {
+                SaveMesh(src.sharedMesh, front, frontN, outPath);
+                return true;
+            }
+            // Arka kılıç: aynı kılıç arka kol boyunda, dikey eksende 180° (sırt sırta).
+            Quaternion back = Quaternion.AngleAxis(180f, Vector3.up) * rot;
+            float backScale = rear / srcLength;
+            Vector3[] rv = new Vector3[v.Length], rn = new Vector3[nr.Length];
+            Vector3 backGrip = Quaternion.AngleAxis(180f, Vector3.up) * grip;
+            for (int i = 0; i < v.Length; i++) rv[i] = backGrip + back * ((v[i] - sGrip) * backScale);
+            for (int i = 0; i < nr.Length; i++) rn[i] = back * nr[i];
+            SaveMesh(src.sharedMesh, Concat(front, rv), Concat(frontN, rn), outPath, copies: 2);
             return true;
+        }
+
+        private static T[] Repeat<T>(T[] a, int copies)
+        {
+            if (copies == 1 || a == null) return a;
+            var r = new T[a.Length * copies];
+            for (int c = 0; c < copies; c++) a.CopyTo(r, c * a.Length);
+            return r;
+        }
+
+        private static Vector3[] Concat(Vector3[] a, Vector3[] b)
+        {
+            var r = new Vector3[a.Length + b.Length];
+            a.CopyTo(r, 0);
+            b.CopyTo(r, a.Length);
+            return r;
         }
 
         private static bool BakeIntoBox(string targetPath, string sourceMesh, string outPath)
@@ -919,15 +954,21 @@ namespace BlobSurvivor.EditorTools
             return true;
         }
 
-        private static void SaveMesh(Mesh source, Vector3[] v, Vector3[] nr, string path)
+        // copies: kaynak mesh'in v'de art arda kaç kopyası var (çift kılıç); uv, renk ve üçgenler tekrarlanır.
+        private static void SaveMesh(Mesh source, Vector3[] v, Vector3[] nr, string path, int copies = 1)
         {
             var mesh = new Mesh { name = System.IO.Path.GetFileNameWithoutExtension(path) };
             mesh.vertices = v;
             if (nr.Length == v.Length) mesh.normals = nr;
-            mesh.uv = source.uv;
-            if (source.colors != null && source.colors.Length == v.Length) mesh.colors = source.colors; // köşe karartması
+            mesh.uv = Repeat(source.uv, copies);
+            Color[] colors = source.colors;
+            if (colors != null && colors.Length * copies == v.Length) mesh.colors = Repeat(colors, copies); // köşe karartması
             mesh.subMeshCount = 1;
-            mesh.triangles = source.triangles;
+            int[] tris = source.triangles, all = new int[tris.Length * copies];
+            int n = source.vertexCount;
+            for (int c = 0; c < copies; c++)
+                for (int i = 0; i < tris.Length; i++) all[c * tris.Length + i] = tris[i] + c * n;
+            mesh.triangles = all;
             if (nr.Length != v.Length) mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             AssetDatabase.DeleteAsset(path);
