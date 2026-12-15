@@ -436,7 +436,7 @@ Açılışta Game Center'a giriş istenir; reddeden oyuncuya Rozetler sayfasınd
 - **Gelir:** rewarded reklam (kart yeniden çekme, run sonu bonus) + küçük kozmetik set. Para mekanik avantaj satın alamaz.
 - **Yayın:** self-publish + organik (TikTok / Reels / Shorts); ana varlık "minik blob polisten kaçar → dev blob polisi yutar" klibi. Önce küçük bir test pazarında soft launch, metrik kapıları D1 ≥ %35, D7 ≥ %12. Ayrıntı `DISCOVERY_STRATEGY.md`.
 - **Yeni haritalar** (her biri bir mekanik getirir; mekanik haritanın tamamına değil bölgelere konur, yaya/araç/polis kalabalığı ve "kaç → büyü → yut" döngüsü korunur):
-  - **4. Korsan Adaları:** güneyden kuzeye ada zinciri, adalar arası köprüler tier'la açılır; iskelede blob **kayığa dönüşür** (sal → kayık → yelkenli), denizde kendisi sürer: kestirme ve gizli adacıklar, ana yol değil. Final boss hayalet gemi. Plan: issue #104.
+  - **4. Korsan Adaları:** dört ada bir lagünün çevresinde **halka** (Balıkçı → Liman → Orman → Kurukafa → yine Balıkçı); köprüler serbest, **boy kısıtı yok** (o mekanik krallıkta). Her adanın lagüne bakan iskelesinde blob **kayığa dönüşür** (sal → kayık → yelkenli): lagün kestirme, ortasında hazine adacığı; ana yol değil. Final boss lagünün üstünde süzülen hayalet gemi. Plan: issue #104; düzen prototipi `tools/pirate/KorsanAdalari.html` (krallık HTML yöntemi, git'te değil).
   - **5. Buzul:** kaygan zemin sadece bölgelerde (donmuş göl, buzlu yokuş), polisler de kayar.
   - **6. Volkan:** önceden haber veren sabit desenli tehlikeler (lav akıntısı); runtime'da değişen alan yok (NavMesh/doğma/performans).
 - **Post-launch içerik:** hava durumu olayları, Grimoire (koleksiyon), NG+ zorlukları, karakter meta ağaçları, yeni boss'lar ve evrimler, PC/Steam premium port.
